@@ -144,7 +144,6 @@ const AppContent: React.FC<AppContentProps> = ({
               transactions={transactions}
               loading={loading}
               error={error}
-              externalSearchQuery={searchQuery}
               onAddTransaction={async (payload) => {
                 await onAddTransaction(payload);
                 await onReloadTransactions();

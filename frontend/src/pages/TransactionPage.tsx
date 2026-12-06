@@ -25,7 +25,6 @@ export interface TransactionPageProps {
     loading?: boolean;
     error?: string | null;
     pageSize?: number;
-    externalSearchQuery?: string;
     onAddTransaction: (
         transaction: Omit<Transaction, "id">
     ) => Promise<Transaction | void> | Transaction | void;
@@ -551,7 +550,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
     loading = false,
     error = null,
     pageSize = 6,
-    externalSearchQuery = "",
     onAddTransaction,
     onSelectTransaction,
     onUpdateTransaction,
@@ -573,11 +571,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
 
     const [selectedMonth, setSelectedMonth] = useState<string>("all");
     const [selectedAccount, setSelectedAccount] = useState("all");
-    const [tableSearch, setTableSearch] = useState(externalSearchQuery);
-
-    useEffect(() => {
-        setTableSearch(externalSearchQuery);
-    }, [externalSearchQuery]);
+    const [tableSearch, setTableSearch] = useState("");
 
     const [filterDialogOpen, setFilterDialogOpen] = useState(false);
     const [draftMonth, setDraftMonth] = useState<string>("all");
@@ -881,6 +875,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
 
     const columnDefs = useMemo<ColDef<Transaction>[]>(
         () => [
+            // Use this pattern inside `columnDefs` instead of `cellStyle` / `headerStyle`:
             {
                 headerName: "",
                 colId: "select",
@@ -891,28 +886,16 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 resizable: false,
                 suppressMovable: true,
                 headerClass: HEADER_BASE_CLASS,
-                cellStyle: {
-                    paddingLeft: "16px",
-                    paddingRight: "8px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                },
-                headerStyle: {
-                    paddingLeft: "16px",
-                    paddingRight: "8px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                },
                 headerComponent: () => (
-                    <input
-                        type="checkbox"
-                        aria-label="Select all transactions on page"
-                        checked={allPageRowsSelected}
-                        onChange={toggleSelectAllPageRows}
-                        className={CHECKBOX_BASE_CLASS}
-                    />
+                    <div className="flex h-full w-full items-center pl-1">
+                        <input
+                            type="checkbox"
+                            aria-label="Select all transactions on page"
+                            checked={allPageRowsSelected}
+                            onChange={toggleSelectAllPageRows}
+                            className={CHECKBOX_BASE_CLASS}
+                        />
+                    </div>
                 ),
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
                     const tx = params.data;
@@ -922,7 +905,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                         <div
                             onMouseDown={(e) => e.stopPropagation()}
                             onClick={(e) => e.stopPropagation()}
-                            className="flex h-full items-center"
+                            className="flex h-full items-center pl-1"
                         >
                             <input
                                 type="checkbox"
@@ -936,83 +919,22 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 },
             },
             {
-                headerName: "TRANSACTION",
-                field: "title",
-                flex: 1.55,
-                minWidth: 210,
-                headerClass: HEADER_BASE_CLASS,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const meta = CATEGORY_META[tx.category] ?? CATEGORY_META.Shopping;
-                    return (
-                        <div className="flex h-full items-center gap-3 py-1">
-                            <span
-                                className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm ${meta.iconBox}`}
-                            >
-                                {meta.icon}
-                            </span>
-                            <div className="min-w-0 leading-tight">
-                                <div className="truncate text-[13px] font-semibold text-stone-900">
-                                    {tx.title}
-                                </div>
-                                <div className="mt-0.5 truncate text-[11.5px] text-stone-500">
-                                    {tx.subtitle}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                headerName: "CATEGORY",
-                field: "category",
-                flex: 1.05,
-                minWidth: 145,
-                headerClass: HEADER_BASE_CLASS,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const meta = CATEGORY_META[tx.category] ?? CATEGORY_META.Shopping;
-                    return (
-                        <div className="flex h-full items-center">
-                            <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${meta.badge}`}
-                            >
-                                <span className="text-[11px] leading-none">{meta.icon}</span>
-                                <span>{tx.category}</span>
-                            </span>
-                        </div>
-                    );
-                },
-            },
-            {
-                headerName: "ACCOUNT",
-                field: "account",
-                flex: 0.95,
-                minWidth: 125,
-                headerClass: HEADER_BASE_CLASS,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => (
-                    <div className="flex h-full items-center text-[12.5px] font-normal text-stone-700">
-                        {params.data?.account}
-                    </div>
-                ),
-            },
-            {
-                headerName: "DATE & TIME",
+                headerName: "Date",
                 field: "date",
-                flex: 1.15,
+                flex: 1.1,
                 minWidth: 145,
-                headerClass: HEADER_BASE_CLASS,
+                sortable: true,
+                cellClass: "ag-left-aligned-cell",
+                headerClass: `ag-left-aligned-header ${HEADER_BASE_CLASS}`,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
                     const tx = params.data;
                     if (!tx) return null;
                     return (
-                        <div className="flex h-full flex-col justify-center leading-tight">
-                            <span className="text-[12.5px] font-medium text-stone-800">
+                        <div className="flex h-full flex-col items-start justify-center text-left leading-[1.35]">
+                            <span className="text-[13px] font-medium text-[#292524]">
                                 {tx.date}
                             </span>
-                            <span className="mt-0.5 text-[11px] text-stone-400">
+                            <span className="mt-0.5 text-[11.5px] font-normal text-[#78716C]">
                                 {tx.time}
                             </span>
                         </div>
@@ -1020,24 +942,124 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 },
             },
             {
-                headerName: "AMOUNT",
-                field: "amount",
-                flex: 0.95,
-                minWidth: 120,
+                headerName: "Description",
+                field: "title",
+                flex: 1.7,
+                minWidth: 190,
+                sortable: true,
                 headerClass: HEADER_BASE_CLASS,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
                     const tx = params.data;
                     if (!tx) return null;
-                    const isIncome = tx.amount > 0;
+                    return (
+                        <div className="flex h-full min-w-0 flex-col justify-center leading-[1.35]">
+                            <div className="flex items-center gap-1.5">
+                                <span className="truncate text-[13.5px] font-semibold text-[#1C1917]">
+                                    {tx.title}
+                                </span>
+                                {tx.receiptDataUrl && (
+                                    <span
+                                        title="Bill attached"
+                                        className="shrink-0 rounded bg-[#FDF3D7] px-1.5 py-0.5 text-[10px] font-medium text-[#9A6B0A]"
+                                    >
+                                        Bill
+                                    </span>
+                                )}
+                            </div>
+                            <span className="mt-0.5 truncate text-[12px] font-normal text-[#78716C]">
+                                {tx.subtitle}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "Category",
+                field: "category",
+                flex: 1.25,
+                minWidth: 160,
+                sortable: true,
+                headerClass: HEADER_BASE_CLASS,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const tx = params.data;
+                    if (!tx) return null;
+                    const meta = CATEGORY_META[tx.category] ?? CATEGORY_META.Shopping;
                     return (
                         <div className="flex h-full items-center">
                             <span
-                                className={`text-[13px] font-semibold tabular-nums ${isIncome ? "text-[#16A34A]" : "text-stone-900"
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${meta.badge}`}
+                            >
+                                <span className="text-[11px]">{meta.icon}</span>
+                                <span>{tx.category}</span>
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "Account",
+                field: "account",
+                flex: 1.1,
+                minWidth: 135,
+                sortable: true,
+                headerClass: HEADER_BASE_CLASS,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => (
+                    <div className="flex h-full items-center">
+                        <span className="text-[12.5px] text-stone-600">
+                            {params.value}
+                        </span>
+                    </div>
+                ),
+            },
+            {
+                headerName: "Amount",
+                field: "amount",
+                flex: 1.1,
+                minWidth: 135,
+                sortable: true,
+                cellClass: "ag-left-aligned-cell",
+                headerClass: `ag-left-aligned-header ${HEADER_BASE_CLASS}`,
+                cellStyle: {
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                },
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const tx = params.data;
+                    if (!tx) return null;
+                    const isNegative = tx.amount < 0;
+                    return (
+                        <div className="flex h-full w-full items-center justify-start">
+                            <span
+                                className={`inline-flex items-center gap-1 text-[13px] font-semibold tabular-nums ${isNegative ? "text-[#C8372D]" : "text-[#1B5E3A]"
                                     }`}
                             >
-                                {isIncome
-                                    ? `+${formatSpacedINR(tx.amount)}`
-                                    : `-${formatSpacedINR(tx.amount)}`}
+                                {isNegative ? (
+                                    <TradingDownArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#C8372D]" />
+                                ) : (
+                                    <TradingUpArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
+                                )}
+                                <span>{formatSpacedINR(tx.amount)}</span>
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "Type",
+                field: "type",
+                flex: 0.9,
+                minWidth: 110,
+                sortable: true,
+                headerClass: HEADER_BASE_CLASS,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const tx = params.data;
+                    if (!tx) return null;
+                    const isIncome = tx.type === "income";
+                    return (
+                        <div className="flex h-full items-center">
+                            <span className="inline-flex items-center rounded-full bg-[#EFECE4] px-2.5 py-1 text-[11px] font-semibold leading-none text-stone-700">
+                                {isIncome ? "Income" : "Expense"}
                             </span>
                         </div>
                     );
@@ -1046,20 +1068,13 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
             {
                 headerName: "",
                 colId: "actions",
-                width: 48,
-                minWidth: 48,
-                maxWidth: 48,
+                width: 56,
+                minWidth: 56,
+                maxWidth: 56,
                 sortable: false,
                 resizable: false,
-                suppressMovable: true,
+                cellClass: "ag-right-aligned-cell",
                 headerClass: HEADER_BASE_CLASS,
-                cellStyle: {
-                    paddingLeft: "4px",
-                    paddingRight: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                },
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
                     const tx = params.data;
                     if (!tx) return null;
@@ -1067,32 +1082,35 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                     return (
                         <div
                             data-row-menu
+                            className="relative flex h-full items-center justify-center"
                             onMouseDown={(e) => e.stopPropagation()}
                             onClick={(e) => e.stopPropagation()}
-                            className="relative flex h-full items-center justify-center"
                         >
                             <button
                                 type="button"
-                                aria-label={`Actions for ${tx.title}`}
+                                aria-label="Row actions"
+                                onMouseDown={(e) => e.stopPropagation()}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     const rect = (
-                                        e.currentTarget as HTMLElement
+                                        e.currentTarget as HTMLButtonElement
                                     ).getBoundingClientRect();
                                     setOpenMenu((prev) =>
                                         prev?.id === tx.id
                                             ? null
                                             : {
                                                 id: tx.id,
-                                                top: rect.bottom + 4,
-                                                left: rect.left - 136,
+                                                top: rect.bottom + 6,
+                                                left: rect.right - 176,
                                             }
                                     );
                                 }}
-                                className={`grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 ${isOpen ? "bg-stone-100 text-stone-800" : ""
+                                className={`grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-xs font-bold tracking-widest transition ${isOpen
+                                    ? "bg-stone-200/80 text-stone-900"
+                                    : "text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                                     }`}
                             >
-                                ⋮
+                                •••
                             </button>
                         </div>
                     );
@@ -1104,7 +1122,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
             toggleSelectAllPageRows,
             selectedIds,
             toggleRowSelection,
-            openMenu,
+            openMenu?.id,
         ]
     );
 
@@ -1116,420 +1134,372 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         [openMenu, activeTransactions]
     );
 
-    const onGridReady = useCallback((params: GridReadyEvent<Transaction>) => {
-        params.api.sizeColumnsToFit();
-    }, []);
-
-    const onCellClicked = useCallback(
+    const handleCellClicked = useCallback(
         (event: CellClickedEvent<Transaction>) => {
             const colId = event.column.getColId();
-            if (colId === "select" || colId === "actions") return;
-            if (!event.data) return;
-
+            if (colId === "actions" || colId === "select" || !event.data) return;
             if (onSelectTransaction) {
                 onSelectTransaction(event.data);
             } else {
                 navigate(`/transactions/${event.data.id}`, {
-                    state: { transaction: event.data },
                 });
             }
         },
         [navigate, onSelectTransaction]
     );
 
-    const pageNumbers = useMemo(() => {
-        if (totalPages <= 5) {
-            return Array.from({ length: totalPages }, (_, idx) => idx + 1);
-        }
-        if (safePage <= 3) {
-            return [1, 2, 3, 4, "...", totalPages];
-        }
-        if (safePage >= totalPages - 2) {
-            return [
-                1,
-                "...",
-                totalPages - 3,
-                totalPages - 2,
-                totalPages - 1,
-                totalPages,
-            ];
-        }
-        return [
-            1,
-            "...",
-            safePage - 1,
-            safePage,
-            safePage + 1,
-            "...",
-            totalPages,
-        ];
-    }, [totalPages, safePage]);
+    const handleGridReady = useCallback(
+        (event: GridReadyEvent<Transaction>) => {
+            event.api.sizeColumnsToFit();
+        },
+        []
+    );
+
+    const startIdx =
+        filteredTransactions.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+    const endIdx = Math.min(safePage * pageSize, filteredTransactions.length);
 
     return (
-        <div className="font-inter min-h-screen bg-[#FAF8F3] text-stone-900">
-            <div className="mx-auto max-w-[1380px] px-5 py-6 sm:px-8 sm:py-7">
-                {/* Page Header */}
-                <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-[28px] font-bold tracking-[-0.025em] text-stone-900">
-                            Transactions
-                        </h1>
-                        <p className="mt-1 text-[13.5px] text-stone-500">
-                            Track every rupee flowing in and out of your accounts
-                        </p>
-                    </div>
+        <div className="font-inter mx-auto w-full max-w-[1400px] px-5 py-6 text-stone-900">
+            {/* Header */}
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+                        Transactions
+                    </h1>
+                    <p className="mt-0.5 text-xs text-stone-500">
+                        Track your income and expenses, stay in control of your money.
+                    </p>
+                </div>
 
-                    <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                        {selectedIds.size > 0 && (
+                <div className="flex items-center gap-2.5">
+                    {selectedIds.size > 0 && (
+                        <button
+                            type="button"
+                            disabled={bulkDeleting}
+                            onClick={handleBulkDelete}
+                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                        >
+                            <span>
+                                {bulkDeleting
+                                    ? "Deleting..."
+                                    : `Delete (${selectedIds.size})`}
+                            </span>
+                        </button>
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={() => setIsAddModalOpen(true)}
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-xs font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE]"
+                    >
+                        <span>Add Transaction</span>
+                    </button>
+                </div>
+            </div>
+
+            {error && (
+                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-600">
+                    {error}
+                </div>
+            )}
+
+            {/* Static Summary Cards */}
+            <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="flex items-center gap-4 rounded-2xl border border-[#EAE5DA] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#E7F3EC] text-[#1B5E3A]">
+                        <TradingUpArrowIcon className="h-5 w-5" />
+                    </span>
+                    <div>
+                        <div className="text-xs font-normal text-stone-500">
+                            Total Income
+                        </div>
+                        <div className="mt-1 text-2xl font-bold tracking-tight text-stone-900 tabular-nums">
+                            ₹{formatINR(totalIncome)}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-2xl border border-[#EAE5DA] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FCEAEA] text-[#C8372D]">
+                        <TradingDownArrowIcon className="h-5 w-5" />
+                    </span>
+                    <div>
+                        <div className="text-xs font-normal text-stone-500">
+                            Total Expenses
+                        </div>
+                        <div className="mt-1 text-2xl font-bold tracking-tight text-stone-900 tabular-nums">
+                            ₹{formatINR(totalExpenses)}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-2xl border border-[#EAE5DA] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FDF3D7] text-[#9A6B0A]">
+                        {netSavings < 0 ? (
+                            <TradingDownArrowIcon className="h-5 w-5" />
+                        ) : (
+                            <TradingUpArrowIcon className="h-5 w-5" />
+                        )}
+                    </span>
+                    <div>
+                        <div className="text-xs font-normal text-stone-500">
+                            Net Savings
+                        </div>
+                        <div className="mt-1 text-2xl font-bold tracking-tight text-stone-900 tabular-nums">
+                            ₹{formatINR(netSavings)}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Filter Toolbar */}
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div
+                    role="group"
+                    aria-label="Filter by transaction type"
+                    className="inline-flex h-10 w-full items-center gap-1 rounded-full border border-[#EAE5DA] bg-[#FCFBF7] p-1 sm:w-auto sm:min-w-[300px]"
+                >
+                    {(
+                        [
+                            { id: "all", label: "All", count: typeCounts.all },
+                            { id: "expense", label: "Expense", count: typeCounts.expense },
+                            { id: "income", label: "Income", count: typeCounts.income },
+                        ] as const
+                    ).map((item) => {
+                        const active = typeFilter === item.id;
+                        return (
                             <button
+                                key={item.id}
                                 type="button"
-                                disabled={bulkDeleting}
-                                onClick={handleBulkDelete}
-                                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50"
+                                onClick={() => setTypeFilter(item.id)}
+                                className={`inline-flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs whitespace-nowrap transition ${active
+                                    ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A] shadow-2xs"
+                                    : "font-medium text-stone-600 hover:bg-[#FAF7F0] hover:text-stone-900"
+                                    }`}
                             >
-                                <TrashIcon className="h-3.5 w-3.5" />
-                                <span>
-                                    {bulkDeleting
-                                        ? "Deleting..."
-                                        : `Delete (${selectedIds.size})`}
+                                <span>{item.label}</span>
+                                <span
+                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${active
+                                        ? "bg-[#F4E3B2]/80 text-[#9A6B0A]"
+                                        : "bg-[#EFECE4] text-stone-700"
+                                        }`}
+                                >
+                                    {item.count}
                                 </span>
                             </button>
+                        );
+                    })}
+                </div>
+
+                <div
+                    data-filter-popover
+                    className="relative ml-auto flex items-center gap-2"
+                >
+                    <input
+                        type="search"
+                        aria-label="Search transactions"
+                        value={tableSearch}
+                        onChange={(e) => setTableSearch(e.target.value)}
+                        placeholder="Search transactions..."
+                        className="h-9 w-44 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A] focus:outline-none sm:w-56"
+                    />
+
+                    <select
+                        aria-label="Filter by category"
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value)}
+                        className="h-9 cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
+                    >
+                        <option value="all">All Categories</option>
+                        {ALL_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                                {cat}
+                            </option>
+                        ))}
+                    </select>
+
+                    <button
+                        type="button"
+                        aria-expanded={filterDialogOpen}
+                        onClick={openFilterDialog}
+                        className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition ${filterDialogOpen || activeOtherFilterCount > 0
+                            ? "border-[#9A6B0A] bg-[#FDF3D7] text-[#9A6B0A]"
+                            : "border-[#EAE5DA] bg-white text-stone-700 hover:bg-[#FAF7F0]"
+                            }`}
+                    >
+                        <FilterIcon className="h-3.5 w-3.5" />
+                        <span>Filter</span>
+                        {activeOtherFilterCount > 0 && (
+                            <span className="rounded-full bg-[#9A6B0A] px-1.5 py-0.5 text-[10.5px] font-semibold text-white tabular-nums">
+                                {activeOtherFilterCount}
+                            </span>
+                        )}
+                    </button>
+
+                    {filterDialogOpen && (
+                        <form
+                            onSubmit={handleApplyOtherFilters}
+                            className="absolute top-11 right-0 z-30 w-72 rounded-2xl border border-[#EAE5DA] bg-white p-4 text-xs text-stone-900 shadow-xl"
+                        >
+                            <div className="mb-3 flex items-center justify-between">
+                                <span className="font-semibold text-stone-900">
+                                    More Filters
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterDialogOpen(false)}
+                                    className="cursor-pointer rounded-md px-1.5 py-0.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+
+                            <div className="space-y-3">
+                                <div>
+                                    <label className="mb-1 block font-medium text-stone-600">
+                                        Month
+                                    </label>
+                                    <select
+                                        value={draftMonth}
+                                        onChange={(e) => setDraftMonth(e.target.value)}
+                                        className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-800 focus:border-[#9A6B0A] focus:outline-none"
+                                    >
+                                        <option value="all">All Months</option>
+                                        {months.map((m) => (
+                                            <option key={m} value={m}>
+                                                {m}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="mb-1 block font-medium text-stone-600">
+                                        Account
+                                    </label>
+                                    <select
+                                        value={draftAccount}
+                                        onChange={(e) => setDraftAccount(e.target.value)}
+                                        className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-800 focus:border-[#9A6B0A] focus:outline-none"
+                                    >
+                                        <option value="all">All Accounts</option>
+                                        {accounts.map((acc) => (
+                                            <option key={acc} value={acc}>
+                                                {acc}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="mb-1 block font-medium text-stone-600">
+                                        Search
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={draftSearch}
+                                        onChange={(e) => setDraftSearch(e.target.value)}
+                                        placeholder="Title, notes, reference..."
+                                        className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-xs text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A] focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#EFECE4] pt-3">
+                                <button
+                                    type="button"
+                                    onClick={handleResetOtherFilters}
+                                    className="h-8 cursor-pointer rounded-full border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-600 hover:bg-stone-50"
+                                >
+                                    Reset
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="h-8 cursor-pointer rounded-full bg-[#9A6B0A] px-4 text-xs font-semibold text-white hover:bg-[#825806]"
+                                >
+                                    Apply
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </div>
+            </div>
+
+            {/* AG Grid + Pagination Card */}
+            <div className="w-full overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+                {loading ? (
+                    <div className="py-12 text-center text-xs text-stone-500">
+                        Loading transactions...
+                    </div>
+                ) : (
+                    <div className="w-full">
+                        <AgGridReact<Transaction>
+                            ref={gridRef}
+                            theme={lightGridTheme}
+                            domLayout="autoHeight"
+                            rowData={paginatedTransactions}
+                            columnDefs={columnDefs}
+                            getRowId={(params) => params.data.id}
+                            onGridReady={handleGridReady}
+                            onCellClicked={handleCellClicked}
+                            suppressCellFocus
+                        />
+                    </div>
+                )}
+
+                {/* Pagination Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-white px-5 py-3 text-xs text-stone-500">
+                    <div>
+                        Showing{" "}
+                        <span className="font-medium text-stone-600 tabular-nums">
+                            {startIdx}-{endIdx}
+                        </span>{" "}
+                        of{" "}
+                        <span className="font-medium text-stone-600 tabular-nums">
+                            {filteredTransactions.length}
+                        </span>{" "}
+                        transactions
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            aria-label="Previous page"
+                            disabled={safePage <= 1}
+                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                            className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl text-sm text-stone-500 transition hover:bg-[#FAF7F0] hover:text-stone-800 disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                            ‹
+                        </button>
+
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                            (pageNum) => (
+                                <button
+                                    key={pageNum}
+                                    type="button"
+                                    onClick={() => setCurrentPage(pageNum)}
+                                    className={`h-8 min-w-8 cursor-pointer rounded-xl px-2.5 text-xs tabular-nums transition ${pageNum === safePage
+                                        ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                        : "font-medium text-stone-600 hover:bg-[#FAF7F0] hover:text-stone-900"
+                                        }`}
+                                >
+                                    {pageNum}
+                                </button>
+                            )
                         )}
 
                         <button
                             type="button"
-                            onClick={() => setIsAddModalOpen(true)}
-                            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-[13px] font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE]"
+                            aria-label="Next page"
+                            disabled={safePage >= totalPages}
+                            onClick={() =>
+                                setCurrentPage((p) => Math.min(totalPages, p + 1))
+                            }
+                            className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl text-sm text-stone-500 transition hover:bg-[#FAF7F0] hover:text-stone-800 disabled:cursor-not-allowed disabled:opacity-35"
                         >
-                            <span className="text-[15px] leading-none font-medium">+</span>
-                            <span>Add Transaction</span>
+                            ›
                         </button>
-                    </div>
-                </div>
-
-                {/* Error Banner */}
-                {error && (
-                    <div className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-600">
-                        {error}
-                    </div>
-                )}
-
-                {/* 3 Summary Cards */}
-                <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-2xl border border-[#EAE5DA] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[13px] font-medium text-stone-500">
-                                Total Income
-                            </span>
-                            <TradingUpArrowIcon className="h-[18px] w-[18px] text-[#16A34A]" />
-                        </div>
-                        <div className="mt-3 text-[28px] leading-none font-bold tracking-[-0.02em] text-stone-900 tabular-nums">
-                            {formatSpacedINR(totalIncome)}
-                        </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#EAE5DA] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[13px] font-medium text-stone-500">
-                                Total Expenses
-                            </span>
-                            <TradingDownArrowIcon className="h-[18px] w-[18px] text-[#EF4444]" />
-                        </div>
-                        <div className="mt-3 text-[28px] leading-none font-bold tracking-[-0.02em] text-stone-900 tabular-nums">
-                            {formatSpacedINR(totalExpenses)}
-                        </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#EAE5DA] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[13px] font-medium text-stone-500">
-                                Net Savings
-                            </span>
-                            <span className="text-[17px] leading-none font-semibold text-[#9A6B0A]">
-                                ₹
-                            </span>
-                        </div>
-                        <div className="mt-3 text-[28px] leading-none font-bold tracking-[-0.02em] text-stone-900 tabular-nums">
-                            {netSavings < 0
-                                ? `-${formatSpacedINR(netSavings)}`
-                                : formatSpacedINR(netSavings)}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Main Table Card */}
-                <div className="rounded-2xl border border-[#EAE5DA] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
-                    {/* Filter Toolbar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE4] px-4 py-3.5 sm:px-5">
-                        <div className="flex flex-wrap items-center gap-2">
-                            {(
-                                [
-                                    { key: "all", label: "All", count: typeCounts.all },
-                                    {
-                                        key: "expense",
-                                        label: "Expenses",
-                                        count: typeCounts.expense,
-                                    },
-                                    {
-                                        key: "income",
-                                        label: "Income",
-                                        count: typeCounts.income,
-                                    },
-                                ] as const
-                            ).map((pill) => {
-                                const active = typeFilter === pill.key;
-                                return (
-                                    <button
-                                        key={pill.key}
-                                        type="button"
-                                        onClick={() => setTypeFilter(pill.key)}
-                                        className={`inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[12.5px] font-medium transition ${active
-                                            ? "border border-[#F4E3B2] bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                            : "border border-[#EAE5DA] bg-[#FCFBF7] text-stone-600 hover:bg-[#FAF6EC]"
-                                            }`}
-                                    >
-                                        <span>{pill.label}</span>
-                                        <span
-                                            className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${active
-                                                ? "bg-white/80 text-[#9A6B0A]"
-                                                : "bg-[#EFECE4] text-stone-600"
-                                                }`}
-                                        >
-                                            {pill.count}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-
-                            <div className="relative">
-                                <select
-                                    aria-label="Filter by category"
-                                    value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.target.value)}
-                                    className="h-8 cursor-pointer appearance-none rounded-full border border-[#EAE5DA] bg-[#FCFBF7] pr-7 pl-3.5 text-[12.5px] font-medium text-stone-700 transition hover:bg-[#FAF6EC] focus:border-[#9A6B0A] focus:outline-none"
-                                >
-                                    <option value="all">All Categories</option>
-                                    {ALL_CATEGORIES.map((cat) => (
-                                        <option key={cat} value={cat}>
-                                            {cat}
-                                        </option>
-                                    ))}
-                                </select>
-                                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-stone-500">
-                                    ▾
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Right Side: Filters Popover Trigger */}
-                        <div className="relative" data-filter-popover>
-                            <button
-                                type="button"
-                                onClick={openFilterDialog}
-                                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-medium transition ${activeOtherFilterCount > 0 || filterDialogOpen
-                                    ? "border-[#F4E3B2] bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                    : "border-[#EAE5DA] bg-[#FCFBF7] text-stone-700 hover:bg-[#FAF6EC]"
-                                    }`}
-                            >
-                                <FilterIcon className="h-3.5 w-3.5" />
-                                <span>Filters</span>
-                                {activeOtherFilterCount > 0 && (
-                                    <span className="ml-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#9A6B0A] px-1 text-[10px] font-semibold text-white">
-                                        {activeOtherFilterCount}
-                                    </span>
-                                )}
-                            </button>
-
-                            {filterDialogOpen && (
-                                <form
-                                    onSubmit={handleApplyOtherFilters}
-                                    className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-[#EAE5DA] bg-white p-4 text-xs text-stone-900 shadow-xl"
-                                >
-                                    <div className="mb-3 flex items-center justify-between">
-                                        <span className="text-[13px] font-semibold text-stone-900">
-                                            Filter Transactions
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setFilterDialogOpen(false)}
-                                            className="cursor-pointer rounded-md px-1.5 py-0.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
-                                        >
-                                            ✕
-                                        </button>
-                                    </div>
-
-                                    <div className="space-y-3">
-                                        <div>
-                                            <label className="mb-1 block font-medium text-stone-600">
-                                                Search
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={draftSearch}
-                                                onChange={(e) => setDraftSearch(e.target.value)}
-                                                placeholder="Title, notes, account..."
-                                                className="h-8 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-900 focus:border-[#9A6B0A] focus:outline-none"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label className="mb-1 block font-medium text-stone-600">
-                                                Month
-                                            </label>
-                                            <select
-                                                value={draftMonth}
-                                                onChange={(e) => setDraftMonth(e.target.value)}
-                                                className="h-8 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-900 focus:border-[#9A6B0A] focus:outline-none"
-                                            >
-                                                <option value="all">All Months</option>
-                                                {months.map((m) => (
-                                                    <option key={m} value={m}>
-                                                        {m}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-
-                                        <div>
-                                            <label className="mb-1 block font-medium text-stone-600">
-                                                Account
-                                            </label>
-                                            <select
-                                                value={draftAccount}
-                                                onChange={(e) => setDraftAccount(e.target.value)}
-                                                className="h-8 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-900 focus:border-[#9A6B0A] focus:outline-none"
-                                            >
-                                                <option value="all">All Accounts</option>
-                                                {accounts.map((acc) => (
-                                                    <option key={acc} value={acc}>
-                                                        {acc}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#EFECE4] pt-3">
-                                        <button
-                                            type="button"
-                                            onClick={handleResetOtherFilters}
-                                            className="cursor-pointer rounded-full px-3 py-1.5 font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
-                                        >
-                                            Reset
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            className="cursor-pointer rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-4 py-1.5 font-semibold text-[#9A6B0A] transition hover:bg-[#FCEBBE]"
-                                        >
-                                            Apply
-                                        </button>
-                                    </div>
-                                </form>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* AG Grid Table */}
-                    <div className="w-full overflow-x-auto">
-                        {loading ? (
-                            <div className="flex h-[320px] items-center justify-center text-xs text-stone-500">
-                                Loading transactions...
-                            </div>
-                        ) : paginatedTransactions.length === 0 ? (
-                            <div className="flex h-[260px] flex-col items-center justify-center gap-2 px-4 text-center">
-                                <p className="text-sm font-medium text-stone-700">
-                                    No transactions found
-                                </p>
-                                <p className="text-xs text-stone-500">
-                                    Try clearing a filter or add a new transaction.
-                                </p>
-                            </div>
-                        ) : (
-                            <div
-                                className="w-full"
-                                style={{ height: paginatedTransactions.length * 58 + 46 }}
-                            >
-                                <AgGridReact<Transaction>
-                                    ref={gridRef}
-                                    theme={lightGridTheme}
-                                    rowData={paginatedTransactions}
-                                    columnDefs={columnDefs}
-                                    getRowId={(params) => params.data.id}
-                                    suppressCellFocus
-                                    animateRows={false}
-                                    headerHeight={44}
-                                    rowHeight={58}
-                                    onGridReady={onGridReady}
-                                    onCellClicked={onCellClicked}
-                                />
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Pagination Footer */}
-                    <div className="flex flex-col items-center justify-between gap-3 border-t border-[#EFECE4] px-4 py-3 text-xs text-stone-500 sm:flex-row sm:px-5">
-                        <div>
-                            Showing{" "}
-                            <span className="font-semibold text-stone-800">
-                                {filteredTransactions.length === 0
-                                    ? 0
-                                    : (safePage - 1) * pageSize + 1}
-                            </span>{" "}
-                            to{" "}
-                            <span className="font-semibold text-stone-800">
-                                {Math.min(safePage * pageSize, filteredTransactions.length)}
-                            </span>{" "}
-                            of{" "}
-                            <span className="font-semibold text-stone-800">
-                                {filteredTransactions.length}
-                            </span>{" "}
-                            transactions
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                disabled={safePage <= 1}
-                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                className="h-8 cursor-pointer rounded-lg border border-[#EAE5DA] bg-white px-2.5 font-medium text-stone-700 transition hover:bg-[#FCFBF7] disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                Prev
-                            </button>
-
-                            {pageNumbers.map((item, idx) =>
-                                item === "..." ? (
-                                    <span
-                                        key={`ellipsis-${idx}`}
-                                        className="px-1.5 text-stone-400"
-                                    >
-                                        …
-                                    </span>
-                                ) : (
-                                    <button
-                                        key={item}
-                                        type="button"
-                                        onClick={() => setCurrentPage(Number(item))}
-                                        className={`h-8 min-w-[32px] cursor-pointer rounded-lg px-2 text-xs font-semibold transition ${safePage === item
-                                            ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
-                                            : "border border-transparent text-stone-600 hover:bg-[#FCFBF7]"
-                                            }`}
-                                    >
-                                        {item}
-                                    </button>
-                                )
-                            )}
-
-                            <button
-                                type="button"
-                                disabled={safePage >= totalPages}
-                                onClick={() =>
-                                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                                }
-                                className="h-8 cursor-pointer rounded-lg border border-[#EAE5DA] bg-white px-2.5 font-medium text-stone-700 transition hover:bg-[#FCFBF7] disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                Next
-                            </button>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -1538,8 +1508,10 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
             {openMenu && activeMenuTransaction && (
                 <div
                     data-row-menu
-                    style={{ top: openMenu.top, left: Math.max(12, openMenu.left) }}
-                    className="font-inter fixed z-40 w-40 rounded-xl border border-[#EAE5DA] bg-white py-1 text-xs shadow-xl"
+                    style={{ top: openMenu.top, left: openMenu.left }}
+                    className="fixed z-50 w-44 rounded-2xl border border-[#EAE5DA] bg-white p-1.5 text-[13px] text-stone-800 shadow-xl"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
                 >
                     <button
                         type="button"
@@ -1554,31 +1526,17 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                                 });
                             }
                         }}
-                        className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FCFBF7]"
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left font-medium text-stone-700 transition hover:bg-[#FCFBF7] hover:text-stone-900"
                     >
-                        <EyeIcon className="h-3.5 w-3.5 text-stone-500" />
+                        <EyeIcon className="h-4 w-4 text-stone-500" />
                         <span>View Details</span>
                     </button>
                     <button
                         type="button"
-                        onClick={() => {
-                            const tx = activeMenuTransaction;
-                            setOpenMenu(null);
-                            setEditingTransaction(tx);
-                        }}
-                        className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FCFBF7]"
+                        onClick={() => handleDeleteTransaction(activeMenuTransaction.id)}
+                        className="mt-0.5 flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left font-medium text-[#C8372D] transition hover:bg-red-50"
                     >
-                        <span>✎</span>
-                        <span>Edit</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            void handleDeleteTransaction(activeMenuTransaction.id)
-                        }
-                        className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-rose-600 transition hover:bg-rose-50"
-                    >
-                        <TrashIcon className="h-3.5 w-3.5" />
+                        <TrashIcon className="h-4 w-4 text-[#C8372D]" />
                         <span>Delete</span>
                     </button>
                 </div>
@@ -1589,7 +1547,11 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 <TransactionFormModal
                     mode="add"
                     accounts={accounts}
-                    defaultMonth={getCurrentMonthLabel()}
+                    defaultMonth={
+                        selectedMonth !== "all"
+                            ? selectedMonth
+                            : getCurrentMonthLabel()
+                    }
                     onClose={() => setIsAddModalOpen(false)}
                     onSave={handleCreateTransaction}
                 />
