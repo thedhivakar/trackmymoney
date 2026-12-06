@@ -1,0 +1,170 @@
+import express from "express";
+import mongoose from "mongoose";
+import { Transaction } from "../models/Transaction.js";
+
+const router = express.Router();
+
+const ALLOWED_FIELDS = [
+    "date",
+    "time",
+    "month",
+    "title",
+    "subtitle",
+    "category",
+    "account",
+    "amount",
+    "type",
+    "referenceId",
+    "notes",
+    "paymentMode",
+    "location",
+    "tags",
+    "receiptName",
+    "receiptDataUrl",
+];
+
+function pickAllowedFields(body = {}) {
+    const clean = {};
+    for (const key of ALLOWED_FIELDS) {
+        if (body[key] !== undefined) {
+            clean[key] = body[key];
+        }
+    }
+    return clean;
+}
+
+// GET /api/transactions
+router.get("/", async (req, res, next) => {
+    try {
+        const query = { userId: req.user._id };
+        if (req.query.month && req.query.month !== "all") {
+            query.month = req.query.month;
+        }
+        if (req.query.account && req.query.account !== "all") {
+            query.account = req.query.account;
+        }
+        if (req.query.category && req.query.category !== "all") {
+            query.category = req.query.category;
+        }
+
+        const transactions = await Transaction.find(query).sort({
+            createdAt: -1,
+            _id: -1,
+        });
+
+        res.json({ transactions });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// GET /api/transactions/:id
+router.get("/:id", async (req, res, next) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid transaction ID" });
+        }
+
+        const tx = await Transaction.findOne({
+            _id: req.params.id,
+            userId: req.user._id,
+        });
+
+        if (!tx) {
+            return res.status(404).json({ message: "Transaction not found" });
+        }
+
+        res.json({ transaction: tx });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// POST /api/transactions
+router.post("/", async (req, res, next) => {
+    try {
+        const data = pickAllowedFields(req.body);
+        const numericAmount = Number(data.amount);
+        if (Number.isNaN(numericAmount)) {
+            return res.status(400).json({ message: "Valid amount is required" });
+        }
+
+        const type = data.type === "income" ? "income" : "expense";
+        const signedAmount =
+            type === "expense" ? -Math.abs(numericAmount) : Math.abs(numericAmount);
+
+        const created = await Transaction.create({
+            ...data,
+            userId: req.user._id,
+            type,
+            amount: signedAmount,
+        });
+
+        res.status(201).json({ transaction: created });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// PATCH /api/transactions/:id
+router.patch("/:id", async (req, res, next) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid transaction ID" });
+        }
+
+        const existing = await Transaction.findOne({
+            _id: req.params.id,
+            userId: req.user._id,
+        });
+
+        if (!existing) {
+            return res.status(404).json({ message: "Transaction not found" });
+        }
+
+        const patch = pickAllowedFields(req.body);
+
+        if (patch.amount !== undefined || patch.type !== undefined) {
+            const nextType = patch.type ?? existing.type;
+            const rawAmount =
+                patch.amount !== undefined ? Number(patch.amount) : existing.amount;
+            if (Number.isNaN(rawAmount)) {
+                return res.status(400).json({ message: "Invalid amount" });
+            }
+            patch.type = nextType;
+            patch.amount =
+                nextType === "expense" ? -Math.abs(rawAmount) : Math.abs(rawAmount);
+        }
+
+        Object.assign(existing, patch);
+        const saved = await existing.save();
+
+        res.json({ transaction: saved });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// DELETE /api/transactions/:id
+router.delete("/:id", async (req, res, next) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid transaction ID" });
+        }
+
+        const deleted = await Transaction.findOneAndDelete({
+            _id: req.params.id,
+            userId: req.user._id,
+        });
+
+        if (!deleted) {
+            return res.status(404).json({ message: "Transaction not found" });
+        }
+
+        res.json({ ok: true, id: req.params.id });
+    } catch (err) {
+        next(err);
+    }
+});
+
+export default router;
