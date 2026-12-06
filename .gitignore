@@ -1,0 +1,8 @@
+(
+  echo node_modules/
+  echo dist/
+  echo build/
+  echo .env
+  echo .env.*
+  echo *.local
+) > .gitignore
