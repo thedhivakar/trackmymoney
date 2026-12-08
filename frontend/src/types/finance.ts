@@ -16,6 +16,7 @@ export type NavSectionId =
     | "overview"
     | "transactions"
     | "budgets"
+    | "goals"
     | "accounts"
     | "reports"
     | "settings";

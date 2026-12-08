@@ -11,8 +11,11 @@ import AppShell from "./components/AppShell";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
+import OverviewPage from "./pages/OverviewPage";
 import TransactionPage from "./pages/TransactionPage";
 import TransactionDetailsPage from "./pages/TransactionDetailsPage";
+import ReportPage from "./pages/ReportPage";
+import GoalsPage from "./pages/GoalsPage";
 import SettingsPage from "./pages/SettingsPage";
 import { transactionApi } from "./services/transactionApi";
 import { authApi } from "./services/authApi";
@@ -64,12 +67,30 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const activeNav: NavSectionId = location.pathname.startsWith("/settings")
     ? "settings"
-    : "transactions";
+    : location.pathname.startsWith("/goals")
+      ? "goals"
+      : location.pathname.startsWith("/reports")
+        ? "reports"
+        : location.pathname.startsWith("/overview")
+          ? "overview"
+          : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
       if (id === "settings") {
         navigate("/settings");
+        return;
+      }
+      if (id === "goals") {
+        navigate("/goals");
+        return;
+      }
+      if (id === "reports") {
+        navigate("/reports");
+        return;
+      }
+      if (id === "overview") {
+        navigate("/overview");
         return;
       }
       if (id === "transactions") {
@@ -134,9 +155,20 @@ const AppContent: React.FC<AppContentProps> = ({
       onSearchChange={setSearchQuery}
     >
       <Routes>
-        <Route path="/" element={<Navigate to="/transactions" replace />} />
-        <Route path="/login" element={<Navigate to="/transactions" replace />} />
-        <Route path="/signup" element={<Navigate to="/transactions" replace />} />
+        <Route path="/" element={<Navigate to="/overview" replace />} />
+        <Route path="/login" element={<Navigate to="/overview" replace />} />
+        <Route path="/signup" element={<Navigate to="/overview" replace />} />
+        <Route
+          path="/overview"
+          element={
+            <OverviewPage
+              transactions={transactions}
+              loading={loading}
+              error={error}
+              user={user}
+            />
+          }
+        />
         <Route
           path="/transactions"
           element={
@@ -144,6 +176,7 @@ const AppContent: React.FC<AppContentProps> = ({
               transactions={transactions}
               loading={loading}
               error={error}
+              externalSearchQuery={searchQuery}
               onAddTransaction={async (payload) => {
                 await onAddTransaction(payload);
                 await onReloadTransactions();
@@ -176,6 +209,17 @@ const AppContent: React.FC<AppContentProps> = ({
           }
         />
         <Route
+          path="/reports"
+          element={
+            <ReportPage
+              transactions={transactions}
+              loading={loading}
+              error={error}
+            />
+          }
+        />
+        <Route path="/goals" element={<GoalsPage />} />
+        <Route
           path="/settings"
           element={
             <SettingsPage
@@ -184,7 +228,7 @@ const AppContent: React.FC<AppContentProps> = ({
             />
           }
         />
-        <Route path="*" element={<Navigate to="/transactions" replace />} />
+        <Route path="*" element={<Navigate to="/overview" replace />} />
       </Routes>
     </AppShell>
   );

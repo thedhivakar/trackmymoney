@@ -25,6 +25,26 @@ export interface SidebarProps {
     onLogout?: () => Promise<void> | void;
 }
 
+const OverviewNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => (
+    <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </svg>
+);
+
 const TransactionsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => (
@@ -40,6 +60,45 @@ const TransactionsNavIcon: React.FC<{ className?: string }> = ({
     >
         <path d="M7 10h14l-4-4" />
         <path d="M17 14H3l4 4" />
+    </svg>
+);
+
+const ReportsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => (
+    <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        <path d="M3 3v18h18" />
+        <path d="M18 17V9" />
+        <path d="M13 17V5" />
+        <path d="M8 17v-3" />
+    </svg>
+);
+
+const GoalsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => (
+    <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+    >
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="5" />
+        <circle cx="12" cy="12" r="1.5" />
     </svg>
 );
 
@@ -82,11 +141,32 @@ const LogoutIcon: React.FC<{ className?: string }> = ({
 
 const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     {
+        id: "overview",
+        label: "Overview",
+        path: "/overview",
+        sectionId: "overview",
+        icon: <OverviewNavIcon className="h-4 w-4" />,
+    },
+    {
         id: "transactions",
         label: "Transactions",
         path: "/transactions",
         sectionId: "transactions",
         icon: <TransactionsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "reports",
+        label: "Reports",
+        path: "/reports",
+        sectionId: "reports",
+        icon: <ReportsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "goals",
+        label: "Goals",
+        path: "/goals",
+        sectionId: "goals",
+        icon: <GoalsNavIcon className="h-4 w-4" />,
     },
     {
         id: "settings",
@@ -120,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     logoIcon,
     showLogoSubtitle = false,
     navItems = DEFAULT_NAV_ITEMS,
-    activePath = "/transactions",
+    activePath = "/overview",
     activeNav,
     user,
     mobileOpen = false,
@@ -183,8 +263,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 type="button"
                                 onClick={() => handleItemClick(item)}
                                 className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition ${isActive
-                                        ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                        : "font-medium text-[#70674f] hover:bg-[#FAF7F0] hover:text-[#1d1809]"
+                                    ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                    : "font-medium text-[#70674f] hover:bg-[#FAF7F0] hover:text-[#1d1809]"
                                     }`}
                             >
                                 {item.icon && (

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { AgGridReact } from "ag-grid-react";
 import {
@@ -25,6 +26,7 @@ export interface TransactionPageProps {
     loading?: boolean;
     error?: string | null;
     pageSize?: number;
+    externalSearchQuery?: string;
     onAddTransaction: (
         transaction: Omit<Transaction, "id">
     ) => Promise<Transaction | void> | Transaction | void;
@@ -39,11 +41,6 @@ type RawTransaction = Transaction & {
     _id?: string;
     id?: string;
 };
-
-const normalizeTransaction = (raw: RawTransaction): Transaction => ({
-    ...raw,
-    id: String(raw.id ?? raw._id ?? ""),
-});
 
 const ALL_CATEGORIES: TransactionCategory[] = [
     "Health",
@@ -140,9 +137,6 @@ const lightGridTheme = themeQuartz.withParams({
 const HEADER_BASE_CLASS =
     "uppercase tracking-[0.06em] text-[11.5px] font-semibold text-[#736E5E]";
 
-const CHECKBOX_BASE_CLASS =
-    "h-3.5 w-3.5 shrink-0 cursor-pointer appearance-none rounded-[4px] border border-[#C8C2B6] bg-white transition checked:border-[#9A6B0A] checked:bg-[#9A6B0A] focus:outline-none";
-
 const formatINR = (value: number): string =>
     new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(
         Math.abs(value)
@@ -157,25 +151,180 @@ const formatMonthKey = (dateObj: Date): string =>
 
 const getCurrentMonthLabel = (): string => formatMonthKey(new Date());
 
-const getTodayFormatted = (): string =>
-    new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-    }).format(new Date());
+const pad2 = (n: number): string => String(n).padStart(2, "0");
 
-const getCurrentTimeFormatted = (): string =>
-    new Intl.DateTimeFormat("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-    }).format(new Date());
+const toDateInputValue = (now: Date = new Date()): string =>
+    `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+
+const toTimeInputValue = (now: Date = new Date()): string =>
+    `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
+const parseDateToLocalDate = (dateStr?: string): Date | null => {
+    const trimmed = dateStr?.trim();
+    if (!trimmed) return null;
+
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (isoMatch) {
+        const y = Number(isoMatch[1]);
+        const m = Number(isoMatch[2]) - 1;
+        const d = Number(isoMatch[3]);
+        const dt = new Date(y, m, d);
+        if (!Number.isNaN(dt.getTime())) return dt;
+    }
+
+    const parsed = Date.parse(trimmed);
+    if (!Number.isNaN(parsed)) {
+        return new Date(parsed);
+    }
+
+    return null;
+};
+
+const formatDisplayDate = (dateStr?: string): string => {
+    const dt = parseDateToLocalDate(dateStr);
+    if (dt) {
+        return new Intl.DateTimeFormat("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+        }).format(dt);
+    }
+    return dateStr?.trim() || formatDisplayDate(toDateInputValue());
+};
+
+const formatDisplayTime = (timeStr?: string): string => {
+    const trimmed = timeStr?.trim();
+    if (!trimmed) {
+        return new Intl.DateTimeFormat("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true,
+        }).format(new Date());
+    }
+
+    const timeMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
+    if (timeMatch) {
+        const hours = Number(timeMatch[1]);
+        const minutes = Number(timeMatch[2]);
+        const seconds = Number(timeMatch[3] ?? 0);
+        if (hours >= 0 && hours < 24 && minutes >= 0 && minutes < 60 && seconds >= 0 && seconds < 60) {
+            const dt = new Date();
+            dt.setHours(hours, minutes, seconds, 0);
+            return new Intl.DateTimeFormat("en-US", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: true,
+            }).format(dt);
+        }
+    }
+
+    return trimmed;
+};
+
+const toTimeInputFromDisplay = (timeStr?: string): string => {
+    const trimmed = timeStr?.trim();
+    if (!trimmed) return toTimeInputValue();
+
+    const timeMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmed);
+    if (timeMatch) {
+        return `${pad2(Number(timeMatch[1]))}:${pad2(Number(timeMatch[2]))}:${pad2(Number(timeMatch[3] ?? 0))}`;
+    }
+
+    const amPmMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i.exec(trimmed);
+    if (amPmMatch) {
+        let hours = Number(amPmMatch[1]) % 12;
+        const minutes = Number(amPmMatch[2]);
+        const seconds = Number(amPmMatch[3] ?? 0);
+        if (amPmMatch[4].toUpperCase() === "PM") {
+            hours += 12;
+        }
+        return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+    }
+
+    return toTimeInputValue();
+};
+
+const parseMonthYearTimestamp = (monthLabel: string): number => {
+    const parsed = Date.parse(`1 ${monthLabel}`);
+    return Number.isNaN(parsed) ? 0 : parsed;
+};
+
+const deriveMonthFromDate = (
+    dateStr?: string,
+    fallbackMonth?: string
+): string => {
+    const trimmed = dateStr?.trim();
+    if (trimmed) {
+        const dt = parseDateToLocalDate(trimmed);
+        if (dt) {
+            return formatMonthKey(dt);
+        }
+        const yearMatch = trimmed.match(/\b(19|20)\d{2}\b/);
+        if (yearMatch) {
+            const baseMonth =
+                fallbackMonth && !/\b(19|20)\d{2}\b/.test(fallbackMonth)
+                    ? fallbackMonth
+                    : fallbackMonth
+                        ?.replace(/\b(19|20)\d{2}\b/, "")
+                        .replace(/[,\s]+$/, "") || "January";
+            return `${baseMonth}, ${yearMatch[0]}`;
+        }
+    }
+    return fallbackMonth?.trim() || getCurrentMonthLabel();
+};
+
+const normalizeTransaction = (raw: RawTransaction): Transaction => ({
+    ...raw,
+    id: String(raw.id ?? raw._id ?? ""),
+    month: deriveMonthFromDate(raw.date, raw.month),
+});
 
 interface OpenMenuState {
-    id: string;
+    transaction: Transaction;
     top: number;
     left: number;
 }
+
+const CheckboxBox: React.FC<{
+    checked: boolean;
+    ariaLabel: string;
+    onChange: () => void;
+}> = ({ checked, ariaLabel, onChange }) => (
+    <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={ariaLabel}
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onChange();
+        }}
+        className={`flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition ${checked
+                ? "border-[#9A6B0A] bg-[#9A6B0A] text-white"
+                : "border-[#C8C2B6] bg-white hover:border-[#9A6B0A]"
+            }`}
+    >
+        {checked && (
+            <svg
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-2.5 w-2.5"
+                aria-hidden="true"
+            >
+                <polyline points="2.2 6.2 4.8 8.8 9.8 3.2" />
+            </svg>
+        )}
+    </button>
+);
 
 const TradingUpArrowIcon: React.FC<{ className?: string }> = ({
     className = "h-5 w-5",
@@ -301,15 +450,37 @@ const TransactionFormModal: React.FC<{
         const [absAmount, setAbsAmount] = useState(
             initialTransaction ? Math.abs(initialTransaction.amount).toString() : ""
         );
-        const [date, setDate] = useState(
-            initialTransaction?.date ?? getTodayFormatted()
+        const [dateInput, setDateInput] = useState(() => {
+            if (mode === "add") return toDateInputValue();
+            const parsed = parseDateToLocalDate(initialTransaction?.date);
+            return parsed ? toDateInputValue(parsed) : toDateInputValue();
+        });
+        const [timeInput, setTimeInput] = useState(() => {
+            if (mode === "add") return toTimeInputValue();
+            return toTimeInputFromDisplay(initialTransaction?.time);
+        });
+        const [dateManuallyEdited, setDateManuallyEdited] = useState(
+            mode === "edit"
         );
-        const [time, setTime] = useState(
-            initialTransaction?.time ?? getCurrentTimeFormatted()
+        const [timeManuallyEdited, setTimeManuallyEdited] = useState(
+            mode === "edit"
         );
-        const [notes, setNotes] = useState(initialTransaction?.notes ?? "");
         const [submitting, setSubmitting] = useState(false);
         const [formError, setFormError] = useState<string | null>(null);
+
+        useEffect(() => {
+            if (mode !== "add") return;
+            const interval = window.setInterval(() => {
+                const now = new Date();
+                if (!dateManuallyEdited) {
+                    setDateInput(toDateInputValue(now));
+                }
+                if (!timeManuallyEdited) {
+                    setTimeInput(toTimeInputValue(now));
+                }
+            }, 1000);
+            return () => window.clearInterval(interval);
+        }, [mode, dateManuallyEdited, timeManuallyEdited]);
 
         const inputClasses =
             "border-[#EAE5DA] bg-[#FCFBF7] text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A]";
@@ -321,6 +492,12 @@ const TransactionFormModal: React.FC<{
             try {
                 const numeric = Math.abs(Number(absAmount) || 0);
                 const signedAmount = type === "expense" ? -numeric : numeric;
+                const displayDate = formatDisplayDate(dateInput);
+                const displayTime = formatDisplayTime(timeInput);
+                const computedMonth = deriveMonthFromDate(
+                    dateInput || displayDate,
+                    initialTransaction?.month ?? defaultMonth
+                );
 
                 await onSave(
                     {
@@ -331,11 +508,11 @@ const TransactionFormModal: React.FC<{
                         account: account.trim() || "UPI",
                         type,
                         amount: signedAmount,
-                        date: date.trim() || getTodayFormatted(),
-                        time: time.trim() || getCurrentTimeFormatted(),
-                        month: initialTransaction?.month ?? defaultMonth,
+                        date: displayDate,
+                        time: displayTime,
+                        month: computedMonth,
                         referenceId: initialTransaction?.referenceId,
-                        notes: notes.trim() || undefined,
+                        notes: initialTransaction?.notes,
                     },
                     initialTransaction ?? undefined
                 );
@@ -486,10 +663,13 @@ const TransactionFormModal: React.FC<{
                                     Date
                                 </label>
                                 <input
-                                    type="text"
-                                    value={date}
-                                    onChange={(e) => setDate(e.target.value)}
-                                    className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
+                                    type="date"
+                                    value={dateInput}
+                                    onChange={(e) => {
+                                        setDateManuallyEdited(true);
+                                        setDateInput(e.target.value);
+                                    }}
+                                    className={`h-9 w-full cursor-pointer rounded-xl border px-3 focus:outline-none ${inputClasses}`}
                                 />
                             </div>
                             <div>
@@ -497,25 +677,16 @@ const TransactionFormModal: React.FC<{
                                     Time
                                 </label>
                                 <input
-                                    type="text"
-                                    value={time}
-                                    onChange={(e) => setTime(e.target.value)}
-                                    className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
+                                    type="time"
+                                    step="1"
+                                    value={timeInput}
+                                    onChange={(e) => {
+                                        setTimeManuallyEdited(true);
+                                        setTimeInput(e.target.value);
+                                    }}
+                                    className={`h-9 w-full cursor-pointer rounded-xl border px-3 focus:outline-none ${inputClasses}`}
                                 />
                             </div>
-                        </div>
-
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Notes
-                            </label>
-                            <textarea
-                                rows={2}
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                placeholder="Optional notes..."
-                                className={`w-full rounded-xl border p-2.5 focus:outline-none ${inputClasses}`}
-                            />
                         </div>
 
                         <div className="mt-4 flex justify-end gap-2 pt-1">
@@ -602,12 +773,24 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         if (!openMenu) return;
         const handleOutsideClick = (event: MouseEvent) => {
             const target = event.target as HTMLElement | null;
-            if (target && !target.closest("[data-row-menu]")) {
+            if (
+                target &&
+                !target.closest("[data-row-menu]") &&
+                !target.closest("[data-row-menu-popup]")
+            ) {
                 setOpenMenu(null);
             }
         };
+        const handleScrollOrResize = () => setOpenMenu(null);
+
         document.addEventListener("mousedown", handleOutsideClick);
-        return () => document.removeEventListener("mousedown", handleOutsideClick);
+        window.addEventListener("scroll", handleScrollOrResize, true);
+        window.addEventListener("resize", handleScrollOrResize);
+        return () => {
+            document.removeEventListener("mousedown", handleOutsideClick);
+            window.removeEventListener("scroll", handleScrollOrResize, true);
+            window.removeEventListener("resize", handleScrollOrResize);
+        };
     }, [openMenu]);
 
     useEffect(() => {
@@ -641,7 +824,14 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
     const months = useMemo(
         () =>
             Array.from(
-                new Set(activeTransactions.map((t) => t.month).filter(Boolean))
+                new Set(
+                    activeTransactions
+                        .map((t) => deriveMonthFromDate(t.date, t.month))
+                        .filter(Boolean)
+                )
+            ).sort(
+                (a, b) =>
+                    parseMonthYearTimestamp(b) - parseMonthYearTimestamp(a)
             ),
         [activeTransactions]
     );
@@ -691,7 +881,8 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         const q = tableSearch.toLowerCase().trim();
 
         return activeTransactions.filter((tx) => {
-            if (selectedMonth !== "all" && tx.month !== selectedMonth) return false;
+            const txMonth = deriveMonthFromDate(tx.date, tx.month);
+            if (selectedMonth !== "all" && txMonth !== selectedMonth) return false;
             if (selectedAccount !== "all" && tx.account !== selectedAccount)
                 return false;
             if (selectedCategory !== "all" && tx.category !== selectedCategory)
@@ -699,7 +890,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
 
             if (q) {
                 const hay =
-                    `${tx.title} ${tx.subtitle} ${tx.category} ${tx.account} ${tx.type} ${tx.referenceId ?? ""} ${tx.paymentMode ?? ""} ${tx.location ?? ""} ${(tx.tags ?? []).join(" ")} ${tx.notes ?? ""}`.toLowerCase();
+                    `${tx.title} ${tx.subtitle} ${tx.category} ${tx.account} ${tx.type} ${txMonth} ${tx.date} ${tx.referenceId ?? ""} ${tx.paymentMode ?? ""} ${tx.location ?? ""} ${(tx.tags ?? []).join(" ")} ${tx.notes ?? ""}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
             return true;
@@ -873,241 +1064,223 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         };
     }, [activeTransactions]);
 
+    const toggleRowMenu = useCallback(
+        (row: Transaction, buttonEl: HTMLButtonElement) => {
+            const rect = buttonEl.getBoundingClientRect();
+            const menuWidth = 148;
+            const left = Math.max(
+                12,
+                Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth)
+            );
+            const top = Math.min(window.innerHeight - 96, rect.bottom + 4);
+
+            setOpenMenu((prev) =>
+                prev?.transaction.id === row.id
+                    ? null
+                    : {
+                        transaction: row,
+                        top,
+                        left,
+                    }
+            );
+        },
+        []
+    );
+
     const columnDefs = useMemo<ColDef<Transaction>[]>(
         () => [
-            // Use this pattern inside `columnDefs` instead of `cellStyle` / `headerStyle`:
             {
-                headerName: "",
                 colId: "select",
+                headerName: "",
+                field: "id",
                 width: 46,
                 minWidth: 46,
                 maxWidth: 46,
+                pinned: "left",
                 sortable: false,
+                filter: false,
                 resizable: false,
-                suppressMovable: true,
-                headerClass: HEADER_BASE_CLASS,
                 headerComponent: () => (
-                    <div className="flex h-full w-full items-center pl-1">
-                        <input
-                            type="checkbox"
-                            aria-label="Select all transactions on page"
+                    <div className="flex h-full w-full items-center justify-center">
+                        <CheckboxBox
+                            ariaLabel="Select all rows on page"
                             checked={allPageRowsSelected}
                             onChange={toggleSelectAllPageRows}
-                            className={CHECKBOX_BASE_CLASS}
                         />
                     </div>
                 ),
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const checked = selectedIds.has(tx.id);
+                    const id = params.data?.id ?? "";
+                    const checked = selectedIds.has(id);
                     return (
-                        <div
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex h-full items-center pl-1"
-                        >
-                            <input
-                                type="checkbox"
-                                aria-label={`Select ${tx.title}`}
+                        <div className="flex h-full w-full items-center justify-center">
+                            <CheckboxBox
+                                ariaLabel={`Select ${params.data?.title ?? "transaction"}`}
                                 checked={checked}
-                                onChange={() => toggleRowSelection(tx.id)}
-                                className={CHECKBOX_BASE_CLASS}
+                                onChange={() => id && toggleRowSelection(id)}
                             />
                         </div>
                     );
                 },
             },
             {
-                headerName: "Date",
+                headerName: "DATE",
                 field: "date",
-                flex: 1.1,
-                minWidth: 145,
-                sortable: true,
-                cellClass: "ag-left-aligned-cell",
-                headerClass: `ag-left-aligned-header ${HEADER_BASE_CLASS}`,
+                minWidth: 135,
+                flex: 1,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
+                    const row = params.data;
+                    if (!row) return null;
                     return (
-                        <div className="flex h-full flex-col items-start justify-center text-left leading-[1.35]">
-                            <span className="text-[13px] font-medium text-[#292524]">
-                                {tx.date}
+                        <div className="flex h-full flex-col justify-center leading-snug">
+                            <span className="text-[13px] font-medium text-[#1C1917]">
+                                {row.date}
                             </span>
-                            <span className="mt-0.5 text-[11.5px] font-normal text-[#78716C]">
-                                {tx.time}
+                            <span className="text-[11.5px] text-[#78716C]">
+                                {row.time}
                             </span>
                         </div>
                     );
                 },
             },
             {
-                headerName: "Description",
+                headerName: "DESCRIPTION",
                 field: "title",
-                flex: 1.7,
                 minWidth: 190,
-                sortable: true,
-                headerClass: HEADER_BASE_CLASS,
+                flex: 1.5,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
+                    const row = params.data;
+                    if (!row) return null;
                     return (
-                        <div className="flex h-full min-w-0 flex-col justify-center leading-[1.35]">
-                            <div className="flex items-center gap-1.5">
-                                <span className="truncate text-[13.5px] font-semibold text-[#1C1917]">
-                                    {tx.title}
-                                </span>
-                                {tx.receiptDataUrl && (
-                                    <span
-                                        title="Bill attached"
-                                        className="shrink-0 rounded bg-[#FDF3D7] px-1.5 py-0.5 text-[10px] font-medium text-[#9A6B0A]"
-                                    >
-                                        Bill
-                                    </span>
-                                )}
-                            </div>
-                            <span className="mt-0.5 truncate text-[12px] font-normal text-[#78716C]">
-                                {tx.subtitle}
+                        <div className="flex h-full flex-col justify-center leading-snug">
+                            <span className="truncate text-[13px] font-semibold text-[#1C1917]">
+                                {row.title}
+                            </span>
+                            <span className="truncate text-[11.5px] text-[#78716C]">
+                                {row.subtitle}
                             </span>
                         </div>
                     );
                 },
             },
             {
-                headerName: "Category",
+                headerName: "CATEGORY",
                 field: "category",
-                flex: 1.25,
-                minWidth: 160,
-                sortable: true,
-                headerClass: HEADER_BASE_CLASS,
+                minWidth: 155,
+                flex: 1.1,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const meta = CATEGORY_META[tx.category] ?? CATEGORY_META.Shopping;
+                    const cat = params.data?.category;
+                    if (!cat) return null;
+                    const meta = CATEGORY_META[cat] ?? CATEGORY_META.Shopping;
                     return (
                         <div className="flex h-full items-center">
                             <span
                                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${meta.badge}`}
                             >
-                                <span className="text-[11px]">{meta.icon}</span>
-                                <span>{tx.category}</span>
+                                <span>{meta.icon}</span>
+                                <span>{cat}</span>
                             </span>
                         </div>
                     );
                 },
             },
             {
-                headerName: "Account",
+                headerName: "ACCOUNT",
                 field: "account",
-                flex: 1.1,
                 minWidth: 135,
-                sortable: true,
-                headerClass: HEADER_BASE_CLASS,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => (
-                    <div className="flex h-full items-center">
-                        <span className="text-[12.5px] text-stone-600">
-                            {params.value}
-                        </span>
-                    </div>
-                ),
-            },
-            {
-                headerName: "Amount",
-                field: "amount",
-                flex: 1.1,
-                minWidth: 135,
-                sortable: true,
-                cellClass: "ag-left-aligned-cell",
-                headerClass: `ag-left-aligned-header ${HEADER_BASE_CLASS}`,
-                cellStyle: {
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                },
+                flex: 1,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const isNegative = tx.amount < 0;
-                    return (
-                        <div className="flex h-full w-full items-center justify-start">
-                            <span
-                                className={`inline-flex items-center gap-1 text-[13px] font-semibold tabular-nums ${isNegative ? "text-[#C8372D]" : "text-[#1B5E3A]"
-                                    }`}
-                            >
-                                {isNegative ? (
-                                    <TradingDownArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#C8372D]" />
-                                ) : (
-                                    <TradingUpArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
-                                )}
-                                <span>{formatSpacedINR(tx.amount)}</span>
-                            </span>
-                        </div>
-                    );
-                },
-            },
-            {
-                headerName: "Type",
-                field: "type",
-                flex: 0.9,
-                minWidth: 110,
-                sortable: true,
-                headerClass: HEADER_BASE_CLASS,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const isIncome = tx.type === "income";
+                    const acc = params.data?.account;
+                    if (!acc) return null;
                     return (
                         <div className="flex h-full items-center">
-                            <span className="inline-flex items-center rounded-full bg-[#EFECE4] px-2.5 py-1 text-[11px] font-semibold leading-none text-stone-700">
-                                {isIncome ? "Income" : "Expense"}
+                            <span className="text-[13px] font-normal text-[#44403C]">
+                                {acc}
                             </span>
                         </div>
                     );
                 },
             },
             {
-                headerName: "",
-                colId: "actions",
-                width: 56,
-                minWidth: 56,
-                maxWidth: 56,
-                sortable: false,
-                resizable: false,
-                cellClass: "ag-right-aligned-cell",
-                headerClass: HEADER_BASE_CLASS,
+                headerName: "AMOUNT",
+                field: "amount",
+                minWidth: 135,
+                flex: 1,
                 cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const tx = params.data;
-                    if (!tx) return null;
-                    const isOpen = openMenu?.id === tx.id;
+                    const row = params.data;
+                    if (!row) return null;
+                    const isExpense = row.amount < 0;
+                    return (
+                        <div className="flex h-full items-center gap-1.5">
+                            {isExpense ? (
+                                <TradingDownArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#C8372D]" />
+                            ) : (
+                                <TradingUpArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
+                            )}
+                            <span
+                                className={`text-[13px] font-semibold tabular-nums ${isExpense ? "text-[#C8372D]" : "text-[#1B5E3A]"
+                                    }`}
+                            >
+                                {formatSpacedINR(row.amount)}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "TYPE",
+                field: "type",
+                minWidth: 105,
+                flex: 0.8,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const t = params.data?.type;
+                    if (!t) return null;
+                    return (
+                        <div className="flex h-full items-center">
+                            <span className="inline-flex items-center rounded-full bg-[#F3F1EC] px-2.5 py-1 text-[11px] font-medium capitalize leading-none text-[#57534E]">
+                                {t}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                colId: "actions",
+                headerName: "",
+                width: 58,
+                minWidth: 58,
+                maxWidth: 58,
+                pinned: "right",
+                sortable: false,
+                filter: false,
+                resizable: false,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const row = params.data;
+                    if (!row) return null;
+                    const isOpen = openMenu?.transaction.id === row.id;
                     return (
                         <div
                             data-row-menu
-                            className="relative flex h-full items-center justify-center"
-                            onMouseDown={(e) => e.stopPropagation()}
-                            onClick={(e) => e.stopPropagation()}
+                            className="flex h-full w-full items-center justify-center"
                         >
                             <button
                                 type="button"
                                 aria-label="Row actions"
-                                onMouseDown={(e) => e.stopPropagation()}
-                                onClick={(e) => {
+                                aria-expanded={isOpen}
+                                onPointerDown={(e) => {
                                     e.stopPropagation();
-                                    const rect = (
-                                        e.currentTarget as HTMLButtonElement
-                                    ).getBoundingClientRect();
-                                    setOpenMenu((prev) =>
-                                        prev?.id === tx.id
-                                            ? null
-                                            : {
-                                                id: tx.id,
-                                                top: rect.bottom + 6,
-                                                left: rect.right - 176,
-                                            }
-                                    );
                                 }}
-                                className={`grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-xs font-bold tracking-widest transition ${isOpen
-                                    ? "bg-stone-200/80 text-stone-900"
-                                    : "text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                                onMouseDown={(e) => {
+                                    e.stopPropagation();
+                                }}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    toggleRowMenu(row, e.currentTarget);
+                                }}
+                                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-sm font-bold tracking-tight transition ${isOpen
+                                        ? "bg-[#FDF3D7] text-[#9A6B0A]"
+                                        : "text-[#78716C] hover:bg-[#FAF7F0] hover:text-[#1C1917]"
                                     }`}
                             >
                                 •••
@@ -1122,64 +1295,74 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
             toggleSelectAllPageRows,
             selectedIds,
             toggleRowSelection,
-            openMenu?.id,
+            openMenu,
+            toggleRowMenu,
         ]
     );
 
-    const activeMenuTransaction = useMemo(
-        () =>
-            openMenu
-                ? activeTransactions.find((t) => t.id === openMenu.id) ?? null
-                : null,
-        [openMenu, activeTransactions]
+    const defaultColDef = useMemo<ColDef<Transaction>>(
+        () => ({
+            sortable: true,
+            resizable: true,
+            suppressMovable: true,
+            headerClass: HEADER_BASE_CLASS,
+        }),
+        []
     );
 
     const handleCellClicked = useCallback(
         (event: CellClickedEvent<Transaction>) => {
             const colId = event.column.getColId();
-            if (colId === "actions" || colId === "select" || !event.data) return;
-            if (onSelectTransaction) {
-                onSelectTransaction(event.data);
-            } else {
-                navigate(`/transactions/${event.data.id}`, {
-                });
-            }
+            if (colId === "select" || colId === "actions" || !event.data) return;
+            onSelectTransaction?.(event.data);
+            navigate(`/transactions/${event.data.id}`, {
+                state: { transaction: event.data },
+            });
         },
         [navigate, onSelectTransaction]
     );
 
     const handleGridReady = useCallback(
-        (event: GridReadyEvent<Transaction>) => {
-            event.api.sizeColumnsToFit();
+        (_params: GridReadyEvent<Transaction>) => {
+            fitGridColumns();
         },
-        []
+        [fitGridColumns]
     );
 
-    const startIdx =
+    const showingStart =
         filteredTransactions.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-    const endIdx = Math.min(safePage * pageSize, filteredTransactions.length);
+    const showingEnd = Math.min(
+        filteredTransactions.length,
+        safePage * pageSize
+    );
+
+    const gridContainerHeight = Math.max(
+        44,
+        44 + paginatedTransactions.length * 58
+    );
 
     return (
-        <div className="font-inter mx-auto w-full max-w-[1400px] px-5 py-6 text-stone-900">
-            {/* Header */}
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="font-inter space-y-5 p-6 text-stone-900 sm:p-8">
+            {/* Page Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+                    <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
                         Transactions
                     </h1>
-                    <p className="mt-0.5 text-xs text-stone-500">
+                    <p className="mt-0.5 text-xs text-[#78716C]">
                         Track your income and expenses, stay in control of your money.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2">
                     {selectedIds.size > 0 && (
                         <button
                             type="button"
                             disabled={bulkDeleting}
-                            onClick={handleBulkDelete}
-                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                            onClick={() => void handleBulkDelete()}
+                            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-[#C8372D] transition hover:bg-rose-100 disabled:opacity-50"
                         >
+                            <TrashIcon className="h-3.5 w-3.5" />
                             <span>
                                 {bulkDeleting
                                     ? "Deleting..."
@@ -1191,118 +1374,109 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                     <button
                         type="button"
                         onClick={() => setIsAddModalOpen(true)}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-xs font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE]"
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-xs font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE]"
                     >
+                        <span>+</span>
                         <span>Add Transaction</span>
                     </button>
                 </div>
             </div>
 
             {error && (
-                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-600">
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
                     {error}
                 </div>
             )}
 
-            {/* Static Summary Cards */}
-            <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="flex items-center gap-4 rounded-2xl border border-[#EAE5DA] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#E7F3EC] text-[#1B5E3A]">
+            {/* Summary Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#E6F4EC] text-[#1B5E3A]">
                         <TradingUpArrowIcon className="h-5 w-5" />
                     </span>
                     <div>
-                        <div className="text-xs font-normal text-stone-500">
-                            Total Income
-                        </div>
-                        <div className="mt-1 text-2xl font-bold tracking-tight text-stone-900 tabular-nums">
-                            ₹{formatINR(totalIncome)}
-                        </div>
+                        <span className="text-xs text-[#78716C]">Total Income</span>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#1C1917]">
+                            {formatSpacedINR(totalIncome)}
+                        </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4 rounded-2xl border border-[#EAE5DA] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FCEAEA] text-[#C8372D]">
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FCEAEA] text-[#C8372D]">
                         <TradingDownArrowIcon className="h-5 w-5" />
                     </span>
                     <div>
-                        <div className="text-xs font-normal text-stone-500">
-                            Total Expenses
-                        </div>
-                        <div className="mt-1 text-2xl font-bold tracking-tight text-stone-900 tabular-nums">
-                            ₹{formatINR(totalExpenses)}
-                        </div>
+                        <span className="text-xs text-[#78716C]">Total Expenses</span>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#1C1917]">
+                            {formatSpacedINR(totalExpenses)}
+                        </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4 rounded-2xl border border-[#EAE5DA] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FDF3D7] text-[#9A6B0A]">
-                        {netSavings < 0 ? (
-                            <TradingDownArrowIcon className="h-5 w-5" />
-                        ) : (
-                            <TradingUpArrowIcon className="h-5 w-5" />
-                        )}
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FDF3D7] text-[#9A6B0A]">
+                        <TradingUpArrowIcon className="h-5 w-5" />
                     </span>
                     <div>
-                        <div className="text-xs font-normal text-stone-500">
-                            Net Savings
-                        </div>
-                        <div className="mt-1 text-2xl font-bold tracking-tight text-stone-900 tabular-nums">
-                            ₹{formatINR(netSavings)}
-                        </div>
+                        <span className="text-xs text-[#78716C]">Net Savings</span>
+                        <p className="mt-0.5 text-lg font-bold tabular-nums text-[#1C1917]">
+                            {formatSpacedINR(netSavings)}
+                        </p>
                     </div>
                 </div>
             </div>
 
-            {/* Filter Toolbar */}
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div
-                    role="group"
-                    aria-label="Filter by transaction type"
-                    className="inline-flex h-10 w-full items-center gap-1 rounded-full border border-[#EAE5DA] bg-[#FCFBF7] p-1 sm:w-auto sm:min-w-[300px]"
-                >
+            {/* Filter Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center rounded-full border border-[#EAE5DA] bg-white p-1 text-xs">
                     {(
                         [
                             { id: "all", label: "All", count: typeCounts.all },
-                            { id: "expense", label: "Expense", count: typeCounts.expense },
-                            { id: "income", label: "Income", count: typeCounts.income },
+                            {
+                                id: "expense",
+                                label: "Expense",
+                                count: typeCounts.expense,
+                            },
+                            {
+                                id: "income",
+                                label: "Income",
+                                count: typeCounts.income,
+                            },
                         ] as const
-                    ).map((item) => {
-                        const active = typeFilter === item.id;
+                    ).map((tab) => {
+                        const active = typeFilter === tab.id;
                         return (
                             <button
-                                key={item.id}
+                                key={tab.id}
                                 type="button"
-                                onClick={() => setTypeFilter(item.id)}
-                                className={`inline-flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs whitespace-nowrap transition ${active
-                                    ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A] shadow-2xs"
-                                    : "font-medium text-stone-600 hover:bg-[#FAF7F0] hover:text-stone-900"
+                                onClick={() => setTypeFilter(tab.id)}
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${active
+                                        ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                        : "text-[#78716C] hover:text-[#1C1917]"
                                     }`}
                             >
-                                <span>{item.label}</span>
+                                <span>{tab.label}</span>
                                 <span
-                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums ${active
-                                        ? "bg-[#F4E3B2]/80 text-[#9A6B0A]"
-                                        : "bg-[#EFECE4] text-stone-700"
+                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums ${active
+                                            ? "bg-[#FCEBBE] text-[#9A6B0A]"
+                                            : "bg-[#F5F2EB] text-[#78716C]"
                                         }`}
                                 >
-                                    {item.count}
+                                    {tab.count}
                                 </span>
                             </button>
                         );
                     })}
                 </div>
 
-                <div
-                    data-filter-popover
-                    className="relative ml-auto flex items-center gap-2"
-                >
+                <div className="relative flex flex-wrap items-center gap-2" data-filter-popover>
                     <input
-                        type="search"
-                        aria-label="Search transactions"
+                        type="text"
                         value={tableSearch}
                         onChange={(e) => setTableSearch(e.target.value)}
                         placeholder="Search transactions..."
-                        className="h-9 w-44 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A] focus:outline-none sm:w-56"
+                        className="h-9 w-48 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-stone-800 placeholder-[#A8A29E] focus:border-[#9A6B0A] focus:outline-none sm:w-56"
                     />
 
                     <select
@@ -1321,17 +1495,13 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
 
                     <button
                         type="button"
-                        aria-expanded={filterDialogOpen}
                         onClick={openFilterDialog}
-                        className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition ${filterDialogOpen || activeOtherFilterCount > 0
-                            ? "border-[#9A6B0A] bg-[#FDF3D7] text-[#9A6B0A]"
-                            : "border-[#EAE5DA] bg-white text-stone-700 hover:bg-[#FAF7F0]"
-                            }`}
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-[#FCFBF7]"
                     >
-                        <FilterIcon className="h-3.5 w-3.5" />
+                        <FilterIcon className="h-3.5 w-3.5 text-[#78716C]" />
                         <span>Filter</span>
                         {activeOtherFilterCount > 0 && (
-                            <span className="rounded-full bg-[#9A6B0A] px-1.5 py-0.5 text-[10.5px] font-semibold text-white tabular-nums">
+                            <span className="rounded-full bg-[#FDF3D7] px-1.5 py-0.5 text-[10px] font-semibold text-[#9A6B0A]">
                                 {activeOtherFilterCount}
                             </span>
                         )}
@@ -1340,83 +1510,68 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                     {filterDialogOpen && (
                         <form
                             onSubmit={handleApplyOtherFilters}
-                            className="absolute top-11 right-0 z-30 w-72 rounded-2xl border border-[#EAE5DA] bg-white p-4 text-xs text-stone-900 shadow-xl"
+                            className="absolute top-11 right-0 z-40 w-72 space-y-3 rounded-2xl border border-[#EAE5DA] bg-white p-4 text-xs shadow-xl"
                         >
-                            <div className="mb-3 flex items-center justify-between">
-                                <span className="font-semibold text-stone-900">
-                                    More Filters
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setFilterDialogOpen(false)}
-                                    className="cursor-pointer rounded-md px-1.5 py-0.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                            <div>
+                                <label className="mb-1 block font-medium text-stone-700">
+                                    Month
+                                </label>
+                                <select
+                                    value={draftMonth}
+                                    onChange={(e) => setDraftMonth(e.target.value)}
+                                    className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 focus:border-[#9A6B0A] focus:outline-none"
                                 >
-                                    ✕
-                                </button>
+                                    <option value="all">All Months</option>
+                                    {months.map((m) => (
+                                        <option key={m} value={m}>
+                                            {m}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
-                            <div className="space-y-3">
-                                <div>
-                                    <label className="mb-1 block font-medium text-stone-600">
-                                        Month
-                                    </label>
-                                    <select
-                                        value={draftMonth}
-                                        onChange={(e) => setDraftMonth(e.target.value)}
-                                        className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-800 focus:border-[#9A6B0A] focus:outline-none"
-                                    >
-                                        <option value="all">All Months</option>
-                                        {months.map((m) => (
-                                            <option key={m} value={m}>
-                                                {m}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="mb-1 block font-medium text-stone-600">
-                                        Account
-                                    </label>
-                                    <select
-                                        value={draftAccount}
-                                        onChange={(e) => setDraftAccount(e.target.value)}
-                                        className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-800 focus:border-[#9A6B0A] focus:outline-none"
-                                    >
-                                        <option value="all">All Accounts</option>
-                                        {accounts.map((acc) => (
-                                            <option key={acc} value={acc}>
-                                                {acc}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="mb-1 block font-medium text-stone-600">
-                                        Search
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={draftSearch}
-                                        onChange={(e) => setDraftSearch(e.target.value)}
-                                        placeholder="Title, notes, reference..."
-                                        className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-xs text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A] focus:outline-none"
-                                    />
-                                </div>
+                            <div>
+                                <label className="mb-1 block font-medium text-stone-700">
+                                    Account
+                                </label>
+                                <select
+                                    value={draftAccount}
+                                    onChange={(e) => setDraftAccount(e.target.value)}
+                                    className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 focus:border-[#9A6B0A] focus:outline-none"
+                                >
+                                    <option value="all">All Accounts</option>
+                                    {accounts.map((acc) => (
+                                        <option key={acc} value={acc}>
+                                            {acc}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
-                            <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#EFECE4] pt-3">
+                            <div>
+                                <label className="mb-1 block font-medium text-stone-700">
+                                    Keyword
+                                </label>
+                                <input
+                                    type="text"
+                                    value={draftSearch}
+                                    onChange={(e) => setDraftSearch(e.target.value)}
+                                    placeholder="Merchant, tag, ref..."
+                                    className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 focus:border-[#9A6B0A] focus:outline-none"
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-between pt-1">
                                 <button
                                     type="button"
                                     onClick={handleResetOtherFilters}
-                                    className="h-8 cursor-pointer rounded-full border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-600 hover:bg-stone-50"
+                                    className="cursor-pointer text-xs font-medium text-[#78716C] hover:text-[#1C1917]"
                                 >
                                     Reset
                                 </button>
                                 <button
                                     type="submit"
-                                    className="h-8 cursor-pointer rounded-full bg-[#9A6B0A] px-4 text-xs font-semibold text-white hover:bg-[#825806]"
+                                    className="h-8 cursor-pointer rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-3.5 text-xs font-semibold text-[#9A6B0A] hover:bg-[#FCEBBE]"
                                 >
                                     Apply
                                 </button>
@@ -1426,20 +1581,24 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 </div>
             </div>
 
-            {/* AG Grid + Pagination Card */}
-            <div className="w-full overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+            {/* AG Grid Table Card */}
+            <div className="overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
                 {loading ? (
-                    <div className="py-12 text-center text-xs text-stone-500">
+                    <div className="flex h-52 items-center justify-center text-xs text-[#78716C]">
                         Loading transactions...
                     </div>
+                ) : paginatedTransactions.length === 0 ? (
+                    <div className="flex h-44 items-center justify-center text-xs text-[#78716C]">
+                        No matching transactions found.
+                    </div>
                 ) : (
-                    <div className="w-full">
+                    <div style={{ height: `${gridContainerHeight}px` }} className="w-full">
                         <AgGridReact<Transaction>
                             ref={gridRef}
                             theme={lightGridTheme}
-                            domLayout="autoHeight"
                             rowData={paginatedTransactions}
                             columnDefs={columnDefs}
+                            defaultColDef={defaultColDef}
                             getRowId={(params) => params.data.id}
                             onGridReady={handleGridReady}
                             onCellClicked={handleCellClicked}
@@ -1449,54 +1608,50 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 )}
 
                 {/* Pagination Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-white px-5 py-3 text-xs text-stone-500">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-[#FCFBF7] px-5 py-3 text-xs text-[#78716C]">
                     <div>
                         Showing{" "}
-                        <span className="font-medium text-stone-600 tabular-nums">
-                            {startIdx}-{endIdx}
+                        <span className="font-semibold text-[#1C1917]">
+                            {showingStart}–{showingEnd}
                         </span>{" "}
                         of{" "}
-                        <span className="font-medium text-stone-600 tabular-nums">
+                        <span className="font-semibold text-[#1C1917]">
                             {filteredTransactions.length}
                         </span>{" "}
                         transactions
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                         <button
                             type="button"
-                            aria-label="Previous page"
                             disabled={safePage <= 1}
                             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                            className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl text-sm text-stone-500 transition hover:bg-[#FAF7F0] hover:text-stone-800 disabled:cursor-not-allowed disabled:opacity-35"
+                            className="h-8 w-8 cursor-pointer rounded-full border border-[#EAE5DA] bg-white text-stone-700 transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             ‹
                         </button>
-
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                        {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
                             (pageNum) => (
                                 <button
                                     key={pageNum}
                                     type="button"
                                     onClick={() => setCurrentPage(pageNum)}
-                                    className={`h-8 min-w-8 cursor-pointer rounded-xl px-2.5 text-xs tabular-nums transition ${pageNum === safePage
-                                        ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                        : "font-medium text-stone-600 hover:bg-[#FAF7F0] hover:text-stone-900"
+                                    className={`h-8 w-8 cursor-pointer rounded-full text-xs font-semibold transition ${pageNum === safePage
+                                            ? "bg-[#FDF3D7] text-[#9A6B0A] border border-[#F4E3B2]"
+                                            : "text-[#78716C] hover:bg-[#FAF7F0]"
                                         }`}
                                 >
                                     {pageNum}
                                 </button>
                             )
                         )}
-
                         <button
                             type="button"
-                            aria-label="Next page"
                             disabled={safePage >= totalPages}
                             onClick={() =>
                                 setCurrentPage((p) => Math.min(totalPages, p + 1))
                             }
-                            className="grid h-8 w-8 cursor-pointer place-items-center rounded-xl text-sm text-stone-500 transition hover:bg-[#FAF7F0] hover:text-stone-800 disabled:cursor-not-allowed disabled:opacity-35"
+                            className="h-8 w-8 cursor-pointer rounded-full border border-[#EAE5DA] bg-white text-stone-700 transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             ›
                         </button>
@@ -1504,60 +1659,58 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 </div>
             </div>
 
-            {/* Row Action Menu */}
-            {openMenu && activeMenuTransaction && (
-                <div
-                    data-row-menu
-                    style={{ top: openMenu.top, left: openMenu.left }}
-                    className="fixed z-50 w-44 rounded-2xl border border-[#EAE5DA] bg-white p-1.5 text-[13px] text-stone-800 shadow-xl"
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <button
-                        type="button"
-                        onClick={() => {
-                            const tx = activeMenuTransaction;
-                            setOpenMenu(null);
-                            if (onSelectTransaction) {
-                                onSelectTransaction(tx);
-                            } else {
-                                navigate(`/transactions/${tx.id}`, {
-                                    state: { transaction: tx },
-                                });
-                            }
+            {openMenu &&
+                typeof document !== "undefined" &&
+                createPortal(
+                    <div
+                        data-row-menu-popup
+                        style={{
+                            top: `${openMenu.top}px`,
+                            left: `${openMenu.left}px`,
+                            width: "148px",
                         }}
-                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left font-medium text-stone-700 transition hover:bg-[#FCFBF7] hover:text-stone-900"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-inter fixed z-[9999] rounded-xl border border-[#EAE5DA] bg-white py-1 text-xs shadow-xl"
                     >
-                        <EyeIcon className="h-4 w-4 text-stone-500" />
-                        <span>View Details</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleDeleteTransaction(activeMenuTransaction.id)}
-                        className="mt-0.5 flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left font-medium text-[#C8372D] transition hover:bg-red-50"
-                    >
-                        <TrashIcon className="h-4 w-4 text-[#C8372D]" />
-                        <span>Delete</span>
-                    </button>
-                </div>
-            )}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetTx = openMenu.transaction;
+                                setOpenMenu(null);
+                                onSelectTransaction?.(targetTx);
+                                navigate(`/transactions/${targetTx.id}`, {
+                                    state: { transaction: targetTx },
+                                });
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 hover:bg-[#FAF7F0]"
+                        >
+                            <EyeIcon className="h-3.5 w-3.5 text-stone-500" />
+                            <span>View Details</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => void handleDeleteTransaction(openMenu.transaction.id)}
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[#C8372D] hover:bg-[#FCEAEA]"
+                        >
+                            <TrashIcon className="h-3.5 w-3.5 text-[#C8372D]" />
+                            <span>Delete</span>
+                        </button>
+                    </div>,
+                    document.body
+                )}
 
-            {/* Add Modal */}
             {isAddModalOpen && (
                 <TransactionFormModal
                     mode="add"
                     accounts={accounts}
-                    defaultMonth={
-                        selectedMonth !== "all"
-                            ? selectedMonth
-                            : getCurrentMonthLabel()
-                    }
+                    defaultMonth={getCurrentMonthLabel()}
                     onClose={() => setIsAddModalOpen(false)}
                     onSave={handleCreateTransaction}
                 />
             )}
 
-            {/* Edit Modal */}
             {editingTransaction && (
                 <TransactionFormModal
                     mode="edit"
