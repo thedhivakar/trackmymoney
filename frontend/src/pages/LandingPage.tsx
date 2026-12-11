@@ -1,5 +1,22 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+    ArrowLeftRight,
+    ArrowRight,
+    ChartColumn,
+    Check,
+    CircleUserRound,
+    Coins,
+    Gauge,
+    LayoutDashboard,
+    PiggyBank,
+    Play,
+    Receipt,
+    Repeat,
+    Search,
+    Settings,
+    X,
+} from "lucide-react";
 
 export interface LandingPageProps {
     onOpenAuth?: (mode: "login" | "signup") => void;
@@ -8,37 +25,37 @@ export interface LandingPageProps {
 
 const FEATURES = [
     {
-        icon: "≡",
+        icon: Receipt,
         title: "Expense tracking",
         description:
             "Log income and spending in seconds, with categories, accounts, notes and a searchable history.",
     },
     {
-        icon: "◔",
+        icon: Gauge,
         title: "Budgets that warn you",
         description:
             "Set a monthly limit per category and watch the progress bar turn red before you overspend.",
     },
     {
-        icon: "◈",
+        icon: PiggyBank,
         title: "Savings goals",
         description:
             "Create savings pots for a trip, an emergency fund or a new laptop, and add money as you go.",
     },
     {
-        icon: "▤",
+        icon: Repeat,
         title: "Bills & EMI",
         description:
             "Mark any transaction as monthly. Rent, subscriptions and loan EMIs add themselves on time.",
     },
     {
-        icon: "▥",
+        icon: ChartColumn,
         title: "Reports & export",
         description:
             "See six months of income vs spending, then export to CSV or print a clean PDF report.",
     },
     {
-        icon: "¤",
+        icon: Coins,
         title: "Any currency",
         description:
             "Switch between INR, USD, EUR, GBP, JPY and more. Light and dark themes included.",
@@ -187,7 +204,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             onClick={() => handleAuthAction("signup")}
                             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#9a6300] px-[22px] py-[11px] text-[13px] font-semibold whitespace-nowrap text-white shadow-[0_8px_20px_rgba(154,99,0,0.25)] transition hover:-translate-y-px hover:bg-[#6f4700]"
                         >
-                            Get started free →
+                            Get started free
+                            <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                     </div>
                 </nav>
@@ -225,28 +243,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                 onClick={() => handleAuthAction("signup")}
                                 className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#9a6300] px-[26px] py-[13px] text-[14px] font-semibold whitespace-nowrap text-white shadow-[0_8px_20px_rgba(154,99,0,0.25)] transition hover:-translate-y-px hover:bg-[#6f4700]"
                             >
-                                Start tracking free →
+                                Start tracking free
+                                <ArrowRight className="h-4 w-4" />
                             </button>
                             <a
                                 href="#how"
                                 className="inline-flex items-center justify-center gap-2.5 rounded-full border border-[#e6cf84] bg-white px-[26px] py-[13px] text-[14px] font-semibold whitespace-nowrap text-[#9a6300] transition hover:bg-[#fff1bd]"
                             >
-                                ▷ See how it works
+                                <Play className="h-3.5 w-3.5" />
+                                <span>See how it works</span>
                             </a>
                         </div>
 
                         <div className="flex flex-col gap-2 text-[11px] text-[#70674f] sm:flex-row sm:gap-[22px]">
-                            <span>
-                                <strong className="font-bold text-[#9a6300]">✓</strong>{" "}
-                                Free to start
+                            <span className="inline-flex items-center gap-1.5">
+                                <Check className="h-3.5 w-3.5 text-[#9a6300]" />
+                                <span>Free to start</span>
                             </span>
-                            <span>
-                                <strong className="font-bold text-[#9a6300]">✓</strong>{" "}
-                                Works in any currency
+                            <span className="inline-flex items-center gap-1.5">
+                                <Check className="h-3.5 w-3.5 text-[#9a6300]" />
+                                <span>Works in any currency</span>
                             </span>
-                            <span>
-                                <strong className="font-bold text-[#9a6300]">✓</strong>{" "}
-                                Real-time transaction sync
+                            <span className="inline-flex items-center gap-1.5">
+                                <Check className="h-3.5 w-3.5 text-[#9a6300]" />
+                                <span>Real-time transaction sync</span>
                             </span>
                         </div>
                     </div>
@@ -262,36 +282,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                     <span>TrackMyMoney</span>
                                 </div>
                                 <ul className="space-y-0.5 text-[#5f573f]">
-                                    <li className="rounded-[6px] bg-[#fff1bd] px-2 py-1.5 font-semibold text-[#9a6300]">
-                                        ⌂ Overview
+                                    <li className="flex items-center gap-1 rounded-[6px] bg-[#fff1bd] px-2 py-1.5 font-semibold text-[#9a6300]">
+                                        <LayoutDashboard className="h-2.5 w-2.5" />
+                                        <span>Overview</span>
                                     </li>
-                                    <li className="rounded-[6px] px-2 py-1.5">
-                                        ≡ Transactions
+                                    <li className="flex items-center gap-1 rounded-[6px] px-2 py-1.5">
+                                        <ArrowLeftRight className="h-2.5 w-2.5" />
+                                        <span>Transactions</span>
                                     </li>
-                                    <li className="rounded-[6px] px-2 py-1.5">
-                                        ◔ Budgets
+                                    <li className="flex items-center gap-1 rounded-[6px] px-2 py-1.5">
+                                        <Gauge className="h-2.5 w-2.5" />
+                                        <span>Budgets</span>
                                     </li>
-                                    <li className="rounded-[6px] px-2 py-1.5">
-                                        ▥ Reports
+                                    <li className="flex items-center gap-1 rounded-[6px] px-2 py-1.5">
+                                        <ChartColumn className="h-2.5 w-2.5" />
+                                        <span>Reports</span>
                                     </li>
-                                    <li className="rounded-[6px] px-2 py-1.5">
-                                        ◈ Savings
+                                    <li className="flex items-center gap-1 rounded-[6px] px-2 py-1.5">
+                                        <PiggyBank className="h-2.5 w-2.5" />
+                                        <span>Savings</span>
                                     </li>
-                                    <li className="rounded-[6px] px-2 py-1.5">
-                                        ▤ Bills &amp; EMI
+                                    <li className="flex items-center gap-1 rounded-[6px] px-2 py-1.5">
+                                        <Receipt className="h-2.5 w-2.5" />
+                                        <span>Bills &amp; EMI</span>
                                     </li>
-                                    <li className="rounded-[6px] px-2 py-1.5">
-                                        ⚙ Settings
+                                    <li className="flex items-center gap-1 rounded-[6px] px-2 py-1.5">
+                                        <Settings className="h-2.5 w-2.5" />
+                                        <span>Settings</span>
                                     </li>
                                 </ul>
                             </aside>
 
                             <div className="p-3.5">
                                 <div className="mb-3 flex items-center justify-between">
-                                    <div className="w-[60%] rounded-[6px] bg-[#fcf8e8] px-3 py-1.5 text-[#a89ea8]">
-                                        Search transactions...
+                                    <div className="flex w-[60%] items-center gap-1.5 rounded-[6px] bg-[#fcf8e8] px-3 py-1.5 text-[#a89ea8]">
+                                        <Search className="h-2.5 w-2.5" />
+                                        <span>Search transactions...</span>
                                     </div>
-                                    <span>◐ 👤</span>
+                                    <CircleUserRound className="h-3.5 w-3.5 text-[#70674f]" />
                                 </div>
 
                                 <h4 className="text-[12px] font-bold text-[#1d1809]">
@@ -412,22 +440,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </p>
 
                     <div className="mt-[34px] grid grid-cols-1 gap-5 text-left md:grid-cols-3">
-                        {FEATURES.map((item) => (
-                            <div
-                                key={item.title}
-                                className="rounded-2xl border border-[#ece3c6] bg-white p-6 shadow-[0_10px_30px_rgba(154,99,0,0.08)]"
-                            >
-                                <div className="mb-3.5 grid h-11 w-11 place-items-center rounded-xl bg-[#fff1bd] text-[20px] font-bold text-[#9a6300]">
-                                    {item.icon}
+                        {FEATURES.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <div
+                                    key={item.title}
+                                    className="rounded-2xl border border-[#ece3c6] bg-white p-6 shadow-[0_10px_30px_rgba(154,99,0,0.08)]"
+                                >
+                                    <div className="mb-3.5 grid h-11 w-11 place-items-center rounded-xl bg-[#fff1bd] text-[#9a6300]">
+                                        <Icon className="h-5 w-5" />
+                                    </div>
+                                    <h3 className="mb-1.5 text-[17px] font-bold text-[#1d1809]">
+                                        {item.title}
+                                    </h3>
+                                    <p className="text-[14px] text-[#70674f]">
+                                        {item.description}
+                                    </p>
                                 </div>
-                                <h3 className="mb-1.5 text-[17px] font-bold text-[#1d1809]">
-                                    {item.title}
-                                </h3>
-                                <p className="text-[14px] text-[#70674f]">
-                                    {item.description}
-                                </p>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
             </section>
@@ -501,8 +532,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                     <ul className="mt-2 space-y-2.5 text-[14px] text-[#4d4630]">
                                         {plan.perks.map((perk) => (
                                             <li key={perk} className="flex items-center gap-2.5">
-                                                <span className="font-bold text-[#9a6300]">
-                                                    ✓
+                                                <span className="text-[#9a6300]">
+                                                    <Check className="h-4 w-4" />
                                                 </span>
                                                 <span>{perk}</span>
                                             </li>
@@ -571,9 +602,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <button
                             type="button"
                             onClick={() => handleAuthAction("signup")}
-                            className="inline-flex cursor-pointer items-center justify-center rounded-full bg-white px-[26px] py-[13px] text-[14px] font-semibold text-[#7a4f00] transition hover:-translate-y-px hover:bg-[#fff8e1]"
+                            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-[26px] py-[13px] text-[14px] font-semibold text-[#7a4f00] transition hover:-translate-y-px hover:bg-[#fff8e1]"
                         >
-                            Get started free →
+                            Get started free
+                            <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                     </div>
                 </div>
@@ -629,7 +661,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             onClick={() => setInfoModal(null)}
                             className="absolute top-3 right-4 cursor-pointer text-lg text-[#70674f] hover:text-[#9a6300]"
                         >
-                            ×
+                            <X className="h-4 w-4" />
                         </button>
                         <h3 className="mb-1.5 text-[22px] font-bold">
                             {infoModal === "terms" ? "Terms" : "Privacy"}

@@ -1,28 +1,277 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, SearchX } from "lucide-react";
+import { toast } from "sonner";
 import type { Transaction } from "../types/finance";
+import { TransactionFormModal } from "../components/transactions/TransactionFormModal";
+import {
+    normalizeTransaction,
+    formatSpacedINR,
+} from "../components/transactions/transactionUtils";
+import { ConfirmDeleteDialog } from "../components/transaction-details/ConfirmDeleteDialog";
+import { DetailsCompleteness } from "../components/transaction-details/DetailsCompleteness";
+import { DetailsHeader } from "../components/transaction-details/DetailsHeader";
+import { DetailsHero } from "../components/transaction-details/DetailsHero";
+import { DetailsQuickFacts } from "../components/transaction-details/DetailsQuickFacts";
+import {
+    ExtraDetailsForm,
+    type ExtraDetailsPatch,
+} from "../components/transaction-details/ExtraDetailsForm";
+import { ReceiptAttachment } from "../components/transaction-details/ReceiptAttachment";
 
 export interface TransactionDetailsPageProps {
     transactions: Transaction[];
     onUpdateTransaction: (
         updated: Transaction
     ) => Promise<Transaction | void> | Transaction | void;
+    onAddTransaction?: (
+        transaction: Omit<Transaction, "id">
+    ) => Promise<Transaction | void> | Transaction | void;
     onDeleteTransaction?: (id: string) => Promise<void> | void;
 }
 
-const formatINR = (value: number): string =>
-    new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(
-        Math.abs(value)
+interface TransactionDetailsViewProps extends TransactionDetailsPageProps {
+    transaction: Transaction;
+}
+
+interface ReceiptState {
+    name?: string;
+    dataUrl?: string;
+}
+
+const TransactionDetailsView: React.FC<TransactionDetailsViewProps> = ({
+    transaction,
+    transactions,
+    onUpdateTransaction,
+    onAddTransaction,
+    onDeleteTransaction,
+}) => {
+    const navigate = useNavigate();
+
+    const [receipt, setReceipt] = useState<ReceiptState>(() => ({
+        name: transaction.receiptName,
+        dataUrl: transaction.receiptDataUrl,
+    }));
+    const [receiptBaseline, setReceiptBaseline] = useState<ReceiptState>(() => ({
+        name: transaction.receiptName,
+        dataUrl: transaction.receiptDataUrl,
+    }));
+    const [savingExtra, setSavingExtra] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [editing, setEditing] = useState(false);
+
+    const accounts = useMemo(
+        () =>
+            Array.from(
+                new Set(
+                    transactions.map((item) => item.account).filter(Boolean)
+                )
+            ),
+        [transactions]
     );
 
-const formatSignedSpacedINR = (amount: number): string => {
-    const formatted = formatINR(amount);
-    return amount < 0 ? `- ₹${formatted}` : `+ ₹${formatted}`;
+    const receiptChanged =
+        receipt.name !== receiptBaseline.name ||
+        receipt.dataUrl !== receiptBaseline.dataUrl;
+
+    const goBack = useCallback(() => navigate("/transactions"), [navigate]);
+
+    const handleCopyId = useCallback(async () => {
+        try {
+            await navigator.clipboard.writeText(transaction.id);
+            toast.success("Transaction ID copied", {
+                id: "transaction-copy-id",
+            });
+        } catch {
+            toast.error("Could not copy the ID", {
+                description: "Your browser blocked clipboard access.",
+                id: "transaction-copy-id",
+            });
+        }
+    }, [transaction.id]);
+
+    const handleSaveExtra = useCallback(
+        async (patch: ExtraDetailsPatch): Promise<boolean> => {
+            setSavingExtra(true);
+            try {
+                const updated: Transaction = {
+                    ...transaction,
+                    ...patch,
+                    receiptName: receipt.name?.trim() || undefined,
+                    receiptDataUrl: receipt.dataUrl,
+                };
+                await onUpdateTransaction(updated);
+                setReceiptBaseline(receipt);
+                toast.success("Transaction details saved", {
+                    id: "transaction-save-extra",
+                });
+                return true;
+            } catch (err) {
+                toast.error("Failed to save transaction details", {
+                    id: "transaction-save-extra",
+                    description:
+                        err instanceof Error ? err.message : "Please try again.",
+                });
+                return false;
+            } finally {
+                setSavingExtra(false);
+            }
+        },
+        [onUpdateTransaction, receipt, transaction]
+    );
+
+    const handleSaveCore = useCallback(
+        async (payload: Omit<Transaction, "id">, existing?: Transaction) => {
+            if (!existing) return;
+            try {
+                const updated = normalizeTransaction({
+                    ...existing,
+                    ...payload,
+                    id: existing.id,
+                });
+                await onUpdateTransaction(updated);
+                setEditing(false);
+                toast.success("Transaction updated", {
+                    description: updated.title,
+                    id: "transaction-save-core",
+                });
+            } catch (err) {
+                toast.error("Could not update transaction", {
+                    id: "transaction-save-core",
+                    description:
+                        err instanceof Error ? err.message : "Please try again.",
+                });
+            }
+        },
+        [onUpdateTransaction]
+    );
+
+    const handleDuplicate = useCallback(async () => {
+        if (!onAddTransaction) {
+            toast.info("Duplicating is unavailable right now");
+            return;
+        }
+        try {
+            const { id: ignoredId, ...rest } = transaction;
+            void ignoredId;
+            const created = await onAddTransaction({
+                ...rest,
+                title: `${transaction.title} (copy)`,
+            });
+            toast.success("Transaction duplicated", {
+                description: transaction.title,
+                id: "transaction-duplicate",
+            });
+            if (created) {
+                navigate(`/transactions/${created.id}`, {
+                    state: { transaction: created },
+                });
+            }
+        } catch (err) {
+            toast.error("Could not duplicate transaction", {
+                id: "transaction-duplicate",
+                description:
+                    err instanceof Error ? err.message : "Please try again.",
+            });
+        }
+    }, [navigate, onAddTransaction, transaction]);
+
+    const handleDelete = useCallback(async () => {
+        if (!onDeleteTransaction) return;
+        setDeleting(true);
+        try {
+            await onDeleteTransaction(transaction.id);
+            toast.success("Transaction deleted", {
+                id: "transaction-delete",
+                description: transaction.title,
+            });
+            navigate("/transactions");
+        } catch (err) {
+            toast.error("Failed to delete transaction", {
+                id: "transaction-delete",
+                description:
+                    err instanceof Error ? err.message : "Please try again.",
+            });
+            setDeleting(false);
+            setConfirmingDelete(false);
+        }
+    }, [navigate, onDeleteTransaction, transaction]);
+
+    return (
+        <div className="font-inter min-h-full bg-[#FAF8F3] text-stone-900 antialiased">
+            <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+                <DetailsHeader
+                    transactionId={transaction.id}
+                    canDelete={Boolean(onDeleteTransaction)}
+                    saving={deleting}
+                    onBack={goBack}
+                    onEdit={() => setEditing(true)}
+                    onDuplicate={() => void handleDuplicate()}
+                    onCopyId={() => void handleCopyId()}
+                    onDelete={() => setConfirmingDelete(true)}
+                />
+
+                <DetailsHero transaction={transaction} />
+                <DetailsQuickFacts transaction={transaction} />
+
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                    <ExtraDetailsForm
+                        transaction={transaction}
+                        saving={savingExtra}
+                        dirtyOverride={receiptChanged}
+                        onSave={handleSaveExtra}
+                        onCancel={goBack}
+                    />
+
+                    <div className="space-y-4 lg:sticky lg:top-4">
+                        <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-[0_1px_2px_rgba(28,25,23,0.02)]">
+                            <ReceiptAttachment
+                                receiptName={receipt.name}
+                                receiptDataUrl={receipt.dataUrl}
+                                onChange={(name, dataUrl) =>
+                                    setReceipt({ name, dataUrl })
+                                }
+                            />
+                        </div>
+
+                        <DetailsCompleteness
+                            transaction={transaction}
+                            hasReceipt={Boolean(receipt.dataUrl)}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            {editing && (
+                <TransactionFormModal
+                    mode="edit"
+                    initialTransaction={transaction}
+                    accounts={accounts}
+                    defaultMonth={transaction.month}
+                    onClose={() => setEditing(false)}
+                    onSave={handleSaveCore}
+                />
+            )}
+
+            {confirmingDelete && (
+                <ConfirmDeleteDialog
+                    title={`${transaction.title} · ${formatSpacedINR(
+                        transaction.amount
+                    )}`}
+                    saving={deleting}
+                    onCancel={() => setConfirmingDelete(false)}
+                    onConfirm={() => void handleDelete()}
+                />
+            )}
+        </div>
+    );
 };
 
 export const TransactionDetailsPage: React.FC<TransactionDetailsPageProps> = ({
     transactions,
     onUpdateTransaction,
+    onAddTransaction,
     onDeleteTransaction,
 }) => {
     const { id } = useParams<{ id: string }>();
@@ -30,374 +279,42 @@ export const TransactionDetailsPage: React.FC<TransactionDetailsPageProps> = ({
 
     const transaction = transactions.find((t) => t.id === id) ?? null;
 
-    const [paymentMode, setPaymentMode] = useState("");
-    const [referenceId, setReferenceId] = useState("");
-    const [location, setLocation] = useState("");
-    const [tagsInput, setTagsInput] = useState("");
-    const [notes, setNotes] = useState("");
-    const [receiptName, setReceiptName] = useState<string | undefined>(undefined);
-    const [receiptDataUrl, setReceiptDataUrl] = useState<string | undefined>(
-        undefined
-    );
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [savedBanner, setSavedBanner] = useState(false);
-
-    useEffect(() => {
-        if (!transaction) return;
-        setPaymentMode(transaction.paymentMode ?? "");
-        setReferenceId(transaction.referenceId ?? "");
-        setLocation(transaction.location ?? "");
-        setTagsInput((transaction.tags ?? []).join(", "));
-        setNotes(transaction.notes ?? "");
-        setReceiptName(transaction.receiptName);
-        setReceiptDataUrl(transaction.receiptDataUrl);
-        setSavedBanner(false);
-        setError(null);
-    }, [transaction]);
-
     if (!transaction) {
         return (
             <div className="font-inter min-h-full bg-[#FAF8F3] px-4 py-8 text-stone-900 sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-3xl rounded-2xl border border-[#EAE5DA] bg-white p-8 text-center shadow-[0_1px_2px_rgba(28,25,23,0.02)]">
-                    <h1 className="text-lg font-bold text-stone-900">
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FDF3D7] text-[#9A6B0A]">
+                        <SearchX className="h-6 w-6" />
+                    </span>
+                    <h1 className="mt-3 text-lg font-bold text-stone-900">
                         Transaction Not Found
                     </h1>
                     <p className="mt-1 text-xs text-stone-500">
-                        No transaction matched ID <span className="font-mono">{id}</span>.
+                        No transaction matched ID{" "}
+                        <span className="font-mono">{id}</span>.
                     </p>
                     <button
                         type="button"
                         onClick={() => navigate("/transactions")}
-                        className="mt-4 inline-flex h-9 cursor-pointer items-center rounded-full bg-[#9A6B0A] px-5 text-xs font-semibold text-white transition hover:bg-[#825806]"
+                        className="mt-4 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#9A6B0A] px-5 text-xs font-semibold text-white transition hover:bg-[#825806]"
                     >
-                        ← Back to Transactions
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back to Transactions</span>
                     </button>
                 </div>
             </div>
         );
     }
 
-    const inputClasses =
-        "border-[#EAE5DA] bg-[#FCFBF7] text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A]";
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (typeof reader.result === "string") {
-                setReceiptName(file.name);
-                setReceiptDataUrl(reader.result);
-                setSavedBanner(false);
-            }
-        };
-        reader.readAsDataURL(file);
-    };
-
-    const handleRemoveReceipt = () => {
-        setReceiptName(undefined);
-        setReceiptDataUrl(undefined);
-        setSavedBanner(false);
-    };
-
-    const handleSaveExtraDetails = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setError(null);
-        setSavedBanner(false);
-        setSaving(true);
-
-        try {
-            const parsedTags = tagsInput
-                .split(",")
-                .map((tag) => tag.trim())
-                .filter(Boolean);
-
-            const updated: Transaction = {
-                ...transaction,
-                paymentMode: paymentMode.trim() || undefined,
-                referenceId: referenceId.trim() || undefined,
-                location: location.trim() || undefined,
-                tags: parsedTags.length > 0 ? parsedTags : undefined,
-                notes: notes.trim() || undefined,
-                receiptName,
-                receiptDataUrl,
-            };
-
-            await onUpdateTransaction(updated);
-            setSavedBanner(true);
-        } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to save transaction details."
-            );
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!onDeleteTransaction) return;
-        setSaving(true);
-        try {
-            await onDeleteTransaction(transaction.id);
-            navigate("/transactions");
-        } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to delete transaction."
-            );
-            setSaving(false);
-        }
-    };
-
-    const isImageReceipt =
-        Boolean(receiptDataUrl) &&
-        (receiptDataUrl?.startsWith("data:image/") ||
-            Boolean(receiptName?.match(/\.(png|jpe?g|webp|gif)$/i)));
-
     return (
-        <div className="font-inter min-h-full bg-[#FAF8F3] text-stone-900 antialiased">
-            <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <button
-                        type="button"
-                        onClick={() => navigate("/transactions")}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#EAE5DA] bg-white px-4 text-xs font-medium text-stone-700 transition hover:bg-[#FCFBF7]"
-                    >
-                        <span>←</span>
-                        <span>Back to Transactions</span>
-                    </button>
-
-                    <div className="flex items-center gap-2">
-                        <span className="rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-3 py-1 font-mono text-[11px] text-stone-500">
-                            ID: {transaction.id}
-                        </span>
-                        {onDeleteTransaction && (
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={handleDelete}
-                                className="h-9 cursor-pointer rounded-full border border-rose-200 bg-rose-50 px-4 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50"
-                            >
-                                Delete
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                {error && (
-                    <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-600">
-                        {error}
-                    </div>
-                )}
-
-                <div className="mb-5 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.02)]">
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                        <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-lg font-bold tracking-tight text-stone-900">
-                                    {transaction.title}
-                                </h1>
-                                <span className="rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
-                                    {transaction.category}
-                                </span>
-                                <span className="rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
-                                    {transaction.account}
-                                </span>
-                            </div>
-                            <p className="mt-1 text-xs text-stone-500">
-                                {transaction.subtitle} · {transaction.date} ·{" "}
-                                {transaction.time}
-                            </p>
-                        </div>
-
-                        <div className="rounded-xl border border-[#EFECE4] bg-[#FAF8F3] px-4 py-2 text-left sm:text-right">
-                            <span className="block text-[11px] text-stone-500">
-                                Amount
-                            </span>
-                            <span
-                                className={`mt-0.5 block text-lg font-bold tabular-nums ${transaction.amount < 0
-                                        ? "text-rose-600"
-                                        : "text-amber-700"
-                                    }`}
-                            >
-                                {formatSignedSpacedINR(transaction.amount)}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <form
-                    onSubmit={handleSaveExtraDetails}
-                    className="space-y-5 rounded-2xl border border-[#EAE5DA] bg-white p-6 shadow-[0_1px_2px_rgba(28,25,23,0.02)]"
-                >
-                    <div className="flex items-center justify-between border-b border-[#EFECE4] pb-3.5">
-                        <div>
-                            <h2 className="text-sm font-semibold text-stone-900">
-                                Add More Details &amp; Bill Photo
-                            </h2>
-                            <p className="mt-0.5 text-xs text-stone-500">
-                                Attach a bill/invoice photo, payment channel, reference number,
-                                tags, and detailed notes for this transaction.
-                            </p>
-                        </div>
-                        {savedBanner && (
-                            <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-[#9A6B0A]">
-                                ✓ Extra details saved
-                            </span>
-                        )}
-                    </div>
-
-                    <div className="rounded-xl border border-dashed border-[#DFD6C3] bg-[#FCFBF7] p-4">
-                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                            <div>
-                                <div className="text-xs font-semibold text-stone-800">
-                                    Bill / Receipt Attachment
-                                </div>
-                                <p className="mt-0.5 text-[11px] text-stone-500">
-                                    Upload a photo (JPG, PNG, WEBP) or PDF copy of your bill.
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <label className="inline-flex h-8 cursor-pointer items-center rounded-full bg-[#9A6B0A] px-4 text-xs font-semibold text-white transition hover:bg-[#825806]">
-                                    <span>
-                                        {receiptDataUrl ? "Replace Bill" : "Upload Bill Photo"}
-                                    </span>
-                                    <input
-                                        type="file"
-                                        accept="image/*,.pdf"
-                                        onChange={handleFileChange}
-                                        className="hidden"
-                                    />
-                                </label>
-
-                                {receiptDataUrl && (
-                                    <button
-                                        type="button"
-                                        onClick={handleRemoveReceipt}
-                                        className="h-8 cursor-pointer rounded-full border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-600 transition hover:bg-stone-50"
-                                    >
-                                        Remove
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-
-                        {receiptDataUrl && (
-                            <div className="mt-4 rounded-xl border border-[#EFECE4] bg-white p-3">
-                                <div className="mb-2 flex items-center justify-between text-xs">
-                                    <span className="font-medium text-stone-800">
-                                        {receiptName ?? "Attached Bill"}
-                                    </span>
-                                    {!isImageReceipt && (
-                                        <a
-                                            href={receiptDataUrl}
-                                            download={receiptName ?? "bill-attachment"}
-                                            className="font-medium text-[#9A6B0A] underline"
-                                        >
-                                            Download File
-                                        </a>
-                                    )}
-                                </div>
-
-                                {isImageReceipt && (
-                                    <img
-                                        src={receiptDataUrl}
-                                        alt={receiptName ?? "Transaction bill"}
-                                        className="max-h-72 w-full rounded-lg bg-[#FAF8F3] object-contain"
-                                    />
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Payment Channel / Mode
-                            </label>
-                            <input
-                                type="text"
-                                value={paymentMode}
-                                onChange={(e) => setPaymentMode(e.target.value)}
-                                placeholder="e.g., UPI QR, GPay, IMPS, Auto-Debit"
-                                className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Reference / UTR / Invoice ID
-                            </label>
-                            <input
-                                type="text"
-                                value={referenceId}
-                                onChange={(e) => setReferenceId(e.target.value)}
-                                placeholder="e.g., UTR/634910442190 or INV-104"
-                                className={`h-9 w-full rounded-xl border px-3 font-mono text-[11px] focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Location / Branch
-                            </label>
-                            <input
-                                type="text"
-                                value={location}
-                                onChange={(e) => setLocation(e.target.value)}
-                                placeholder="e.g., T. Nagar, Chennai"
-                                className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Tags (comma-separated)
-                            </label>
-                            <input
-                                type="text"
-                                value={tagsInput}
-                                onChange={(e) => setTagsInput(e.target.value)}
-                                placeholder="e.g., bill-attached, reimbursable, monthly"
-                                className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-
-                        <div className="sm:col-span-2">
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Detailed Notes / Breakdown
-                            </label>
-                            <textarea
-                                rows={4}
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                placeholder="Add itemized notes, warranty info, split share, or reminder details..."
-                                className={`w-full rounded-xl border p-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="flex justify-end gap-2.5 pt-1 text-xs">
-                        <button
-                            type="button"
-                            onClick={() => navigate("/transactions")}
-                            className="h-9 cursor-pointer rounded-full border border-[#EAE5DA] bg-white px-4 font-medium text-stone-700 transition hover:bg-stone-50"
-                        >
-                            Back
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={saving}
-                            className="h-9 cursor-pointer rounded-full bg-[#9A6B0A] px-5 font-semibold text-white shadow-xs transition hover:bg-[#825806] disabled:opacity-50"
-                        >
-                            {saving ? "Saving..." : "Save Extra Details"}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <TransactionDetailsView
+            key={transaction.id}
+            transaction={transaction}
+            transactions={transactions}
+            onUpdateTransaction={onUpdateTransaction}
+            onAddTransaction={onAddTransaction}
+            onDeleteTransaction={onDeleteTransaction}
+        />
     );
 };
 

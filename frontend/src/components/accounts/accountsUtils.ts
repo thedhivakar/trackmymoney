@@ -1,0 +1,327 @@
+import {
+    Banknote,
+    CreditCard,
+    Landmark,
+    Smartphone,
+    TrendingUp,
+    type LucideIcon,
+} from "lucide-react";
+import type { Transaction } from "../../types/finance";
+import {
+    formatSpacedINR,
+    parseDateToLocalDate,
+} from "../transactions/transactionUtils";
+
+export type AccountType =
+    | "bank"
+    | "cash"
+    | "wallet"
+    | "credit"
+    | "investment";
+
+export interface StoredAccount {
+    id: string;
+    name: string;
+    type: AccountType;
+    institution?: string;
+    openingBalance: number;
+}
+
+export interface AccountDraft {
+    name: string;
+    type: AccountType;
+    institution?: string;
+    openingBalance: number;
+}
+
+export interface AccountSummary extends StoredAccount {
+    transactionCount: number;
+    totalIn: number;
+    totalOut: number;
+    balance: number;
+    lastActivity: string | null;
+    manual: boolean;
+}
+
+export interface AccountTotals {
+    netWorth: number;
+    totalIn: number;
+    totalOut: number;
+    accountCount: number;
+}
+
+export interface AccountTypeSummary {
+    type: AccountType;
+    count: number;
+    balance: number;
+}
+
+export interface AccountTypeMeta {
+    label: string;
+    icon: LucideIcon;
+    badge: string;
+    iconBox: string;
+}
+
+export const DEFAULT_ACCOUNTS_STORAGE_KEY = "tmm_accounts_v1";
+
+export const ACCOUNT_TYPES: AccountType[] = [
+    "bank",
+    "cash",
+    "wallet",
+    "credit",
+    "investment",
+];
+
+export const ACCOUNT_TYPE_META: Record<AccountType, AccountTypeMeta> = {
+    bank: {
+        label: "Bank",
+        icon: Landmark,
+        badge: "border-[#CBD8EE] bg-[#E8EEF9] text-[#2F5AA8]",
+        iconBox: "bg-[#E8EEF9] text-[#2F5AA8]",
+    },
+    cash: {
+        label: "Cash",
+        icon: Banknote,
+        badge: "border-[#CBE6D6] bg-[#E6F4EC] text-[#1B5E3A]",
+        iconBox: "bg-[#E6F4EC] text-[#1B5E3A]",
+    },
+    wallet: {
+        label: "Wallet / UPI",
+        icon: Smartphone,
+        badge: "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]",
+        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+    },
+    credit: {
+        label: "Credit Card",
+        icon: CreditCard,
+        badge: "border-[#F3C7C3] bg-[#FCEAEA] text-[#C8372D]",
+        iconBox: "bg-[#FCEAEA] text-[#C8372D]",
+    },
+    investment: {
+        label: "Investment",
+        icon: TrendingUp,
+        badge: "border-[#DED1F5] bg-[#F0EAFB] text-[#6B46C1]",
+        iconBox: "bg-[#F0EAFB] text-[#6B46C1]",
+    },
+};
+
+export const ACCOUNT_INPUT_CLASSES =
+    "h-9 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-xs text-stone-800 placeholder:text-[#78716C] focus:border-[#9A6B0A] focus:outline-none";
+
+export { formatSpacedINR };
+
+export const normalizeAccountName = (name: string): string =>
+    name.trim().toLowerCase().replace(/\s+/g, " ");
+
+export const makeAccountId = (name: string): string => {
+    const slug = normalizeAccountName(name)
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    return `acc-${slug || "account"}`;
+};
+
+export const inferAccountType = (name: string): AccountType => {
+    const value = name.toLowerCase();
+    if (/credit|card|visa|mastercard/.test(value)) return "credit";
+    if (/cash|hand/.test(value)) return "cash";
+    if (/wallet|upi|paytm|phonepe|gpay|google pay/.test(value)) return "wallet";
+    if (/invest|mutual|stock|equity|sip|nps|ppf/.test(value)) return "investment";
+    return "bank";
+};
+
+const isAccountType = (value: unknown): value is AccountType =>
+    typeof value === "string" &&
+    ACCOUNT_TYPES.includes(value as AccountType);
+
+export const loadStoredAccounts = (storageKey: string): StoredAccount[] => {
+    try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return [];
+
+        const parsed = JSON.parse(raw) as unknown;
+        if (!Array.isArray(parsed)) return [];
+
+        return parsed
+            .map((item): StoredAccount | null => {
+                if (!item || typeof item !== "object") return null;
+                const record = item as Record<string, unknown>;
+                const name =
+                    typeof record.name === "string" ? record.name.trim() : "";
+                if (!name) return null;
+
+                const openingBalance = Number(record.openingBalance);
+                return {
+                    id:
+                        typeof record.id === "string" && record.id
+                            ? record.id
+                            : makeAccountId(name),
+                    name,
+                    type: isAccountType(record.type)
+                        ? record.type
+                        : inferAccountType(name),
+                    institution:
+                        typeof record.institution === "string" &&
+                        record.institution.trim()
+                            ? record.institution.trim()
+                            : undefined,
+                    openingBalance: Number.isFinite(openingBalance)
+                        ? Math.round(openingBalance)
+                        : 0,
+                } satisfies StoredAccount;
+            })
+            .filter((item): item is StoredAccount => item !== null);
+    } catch {
+        return [];
+    }
+};
+
+/**
+ * Persists account metadata and returns a human-readable error, if any.
+ */
+export const persistStoredAccounts = (
+    storageKey: string,
+    accounts: StoredAccount[]
+): string | null => {
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(accounts));
+        return null;
+    } catch {
+        return "Your browser storage is full or unavailable.";
+    }
+};
+
+interface TransactionAggregate {
+    displayName: string;
+    totalIn: number;
+    totalOut: number;
+    count: number;
+    lastActivity: string | null;
+    lastTimestamp: number;
+}
+
+const getTimestamp = (dateStr: string): number =>
+    parseDateToLocalDate(dateStr)?.getTime() ?? 0;
+
+export const buildAccountSummaries = (
+    storedAccounts: StoredAccount[],
+    transactions: Transaction[]
+): AccountSummary[] => {
+    const txAggregates = new Map<string, TransactionAggregate>();
+
+    for (const transaction of transactions) {
+        const name = transaction.account?.trim();
+        if (!name) continue;
+        const key = normalizeAccountName(name);
+        const existing = txAggregates.get(key);
+
+        const totalIn =
+            (existing?.totalIn ?? 0) +
+            (transaction.amount > 0 ? transaction.amount : 0);
+        const totalOut =
+            (existing?.totalOut ?? 0) +
+            (transaction.amount < 0 ? Math.abs(transaction.amount) : 0);
+        const timestamp = getTimestamp(transaction.date);
+
+        txAggregates.set(key, {
+            displayName: existing?.displayName ?? name,
+            totalIn,
+            totalOut,
+            count: (existing?.count ?? 0) + 1,
+            lastActivity:
+                timestamp >= (existing?.lastTimestamp ?? 0)
+                    ? transaction.date
+                    : (existing?.lastActivity ?? null),
+            lastTimestamp: Math.max(
+                existing?.lastTimestamp ?? 0,
+                timestamp
+            ),
+        });
+    }
+
+    const storedByKey = new Map<string, StoredAccount>();
+    for (const account of storedAccounts) {
+        storedByKey.set(normalizeAccountName(account.name), account);
+    }
+
+    const keys = new Set<string>([
+        ...storedByKey.keys(),
+        ...txAggregates.keys(),
+    ]);
+
+    const summaries: AccountSummary[] = [];
+
+    for (const key of keys) {
+        const stored = storedByKey.get(key);
+        const aggregate = txAggregates.get(key);
+
+        const name = stored?.name ?? aggregate?.displayName ?? key;
+        const openingBalance = stored?.openingBalance ?? 0;
+        const totalIn = aggregate?.totalIn ?? 0;
+        const totalOut = aggregate?.totalOut ?? 0;
+
+        summaries.push({
+            id: stored?.id ?? makeAccountId(name),
+            name,
+            type: stored?.type ?? inferAccountType(name),
+            institution: stored?.institution,
+            openingBalance,
+            transactionCount: aggregate?.count ?? 0,
+            totalIn,
+            totalOut,
+            balance: openingBalance + totalIn - totalOut,
+            lastActivity: aggregate?.lastActivity ?? null,
+            manual: !aggregate,
+        });
+    }
+
+    return summaries.sort((a, b) => {
+        if (b.transactionCount !== a.transactionCount) {
+            return b.transactionCount - a.transactionCount;
+        }
+        return a.name.localeCompare(b.name);
+    });
+};
+
+export const getAccountTotals = (
+    summaries: AccountSummary[]
+): AccountTotals =>
+    summaries.reduce<AccountTotals>(
+        (totals, account) => ({
+            netWorth: totals.netWorth + account.balance,
+            totalIn: totals.totalIn + account.totalIn,
+            totalOut: totals.totalOut + account.totalOut,
+            accountCount: totals.accountCount + 1,
+        }),
+        { netWorth: 0, totalIn: 0, totalOut: 0, accountCount: 0 }
+    );
+
+export const getAccountTypeSummaries = (
+    summaries: AccountSummary[]
+): AccountTypeSummary[] => {
+    const totals = new Map<AccountType, AccountTypeSummary>();
+
+    for (const account of summaries) {
+        const entry =
+            totals.get(account.type) ??
+            ({ type: account.type, count: 0, balance: 0 } satisfies AccountTypeSummary);
+        entry.count += 1;
+        entry.balance += account.balance;
+        totals.set(account.type, entry);
+    }
+
+    return Array.from(totals.values()).sort(
+        (a, b) => Math.abs(b.balance) - Math.abs(a.balance)
+    );
+};
+
+export const formatAccountActivity = (dateStr: string | null): string => {
+    if (!dateStr) return "No activity yet";
+    const parsed = parseDateToLocalDate(dateStr);
+    if (!parsed) return dateStr;
+    return new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    }).format(parsed);
+};

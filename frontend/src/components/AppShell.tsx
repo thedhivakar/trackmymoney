@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
 import type { AuthUser, NavSectionId } from "../types/finance";
 
@@ -40,7 +41,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         onClick={() => setMobileSidebarOpen(true)}
                         className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl border border-[#EAE5DA] bg-white text-xs font-semibold text-[#1d1809] transition hover:bg-[#FCFBF7]"
                     >
-                        ☰
+                        <Menu className="h-4 w-4" />
                     </button>
                 </div>
 

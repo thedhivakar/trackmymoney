@@ -1,5 +1,15 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+    ArrowLeftRight,
+    ChartColumn,
+    Landmark,
+    LayoutDashboard,
+    LogOut,
+    Settings,
+    Target,
+    Wallet,
+} from "lucide-react";
 import type { AuthUser, NavSectionId } from "../types/finance";
 
 export interface SidebarNavItem {
@@ -27,117 +37,35 @@ export interface SidebarProps {
 
 const OverviewNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => (
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-        aria-hidden="true"
-    >
-        <rect x="3" y="3" width="7" height="9" rx="1.5" />
-        <rect x="14" y="3" width="7" height="5" rx="1.5" />
-        <rect x="14" y="12" width="7" height="9" rx="1.5" />
-        <rect x="3" y="16" width="7" height="5" rx="1.5" />
-    </svg>
-);
+}) => <LayoutDashboard className={className} />;
 
 const TransactionsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => (
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-        aria-hidden="true"
-    >
-        <path d="M7 10h14l-4-4" />
-        <path d="M17 14H3l4 4" />
-    </svg>
-);
+}) => <ArrowLeftRight className={className} />;
 
 const ReportsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => (
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-        aria-hidden="true"
-    >
-        <path d="M3 3v18h18" />
-        <path d="M18 17V9" />
-        <path d="M13 17V5" />
-        <path d="M8 17v-3" />
-    </svg>
-);
+}) => <ChartColumn className={className} />;
+
+const BudgetsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <Wallet className={className} />;
+
+const AccountsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <Landmark className={className} />;
 
 const GoalsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => (
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-        aria-hidden="true"
-    >
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="5" />
-        <circle cx="12" cy="12" r="1.5" />
-    </svg>
-);
+}) => <Target className={className} />;
 
 const SettingsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => (
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-        aria-hidden="true"
-    >
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-);
+}) => <Settings className={className} />;
 
 const LogoutIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => (
-    <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-        aria-hidden="true"
-    >
-        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-        <polyline points="16 17 21 12 16 7" />
-        <line x1="21" y1="12" x2="9" y2="12" />
-    </svg>
-);
+}) => <LogOut className={className} />;
 
 const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     {
@@ -155,11 +83,11 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
         icon: <TransactionsNavIcon className="h-4 w-4" />,
     },
     {
-        id: "reports",
-        label: "Reports",
-        path: "/reports",
-        sectionId: "reports",
-        icon: <ReportsNavIcon className="h-4 w-4" />,
+        id: "budgets",
+        label: "Budgets",
+        path: "/budgets",
+        sectionId: "budgets",
+        icon: <BudgetsNavIcon className="h-4 w-4" />,
     },
     {
         id: "goals",
@@ -167,6 +95,20 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
         path: "/goals",
         sectionId: "goals",
         icon: <GoalsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "reports",
+        label: "Reports",
+        path: "/reports",
+        sectionId: "reports",
+        icon: <ReportsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "accounts",
+        label: "Accounts",
+        path: "/accounts",
+        sectionId: "accounts",
+        icon: <AccountsNavIcon className="h-4 w-4" />,
     },
     {
         id: "settings",

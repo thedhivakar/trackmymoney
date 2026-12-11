@@ -16,9 +16,12 @@ import TransactionPage from "./pages/TransactionPage";
 import TransactionDetailsPage from "./pages/TransactionDetailsPage";
 import ReportPage from "./pages/ReportPage";
 import GoalsPage from "./pages/GoalsPage";
+import BudgetsPage from "./pages/BudgetsPage";
+import AccountsPage from "./pages/AccountsPage";
 import SettingsPage from "./pages/SettingsPage";
 import { transactionApi } from "./services/transactionApi";
 import { authApi } from "./services/authApi";
+import { Toaster } from "sonner";
 import type {
   AuthUser,
   NavSectionId,
@@ -67,13 +70,17 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const activeNav: NavSectionId = location.pathname.startsWith("/settings")
     ? "settings"
-    : location.pathname.startsWith("/goals")
-      ? "goals"
-      : location.pathname.startsWith("/reports")
-        ? "reports"
-        : location.pathname.startsWith("/overview")
-          ? "overview"
-          : "transactions";
+    : location.pathname.startsWith("/budgets")
+      ? "budgets"
+      : location.pathname.startsWith("/accounts")
+        ? "accounts"
+        : location.pathname.startsWith("/goals")
+          ? "goals"
+          : location.pathname.startsWith("/reports")
+            ? "reports"
+            : location.pathname.startsWith("/overview")
+              ? "overview"
+              : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
@@ -197,6 +204,10 @@ const AppContent: React.FC<AppContentProps> = ({
           element={
             <TransactionDetailsPage
               transactions={transactions}
+              onAddTransaction={async (payload) => {
+                await onAddTransaction(payload);
+                await onReloadTransactions();
+              }}
               onUpdateTransaction={async (updated) => {
                 await onUpdateTransaction(updated);
                 await onReloadTransactions();
@@ -218,13 +229,23 @@ const AppContent: React.FC<AppContentProps> = ({
             />
           }
         />
+        <Route
+          path="/budgets"
+          element={<BudgetsPage transactions={transactions} />}
+        />
         <Route path="/goals" element={<GoalsPage />} />
+        <Route
+          path="/accounts"
+          element={<AccountsPage transactions={transactions} />}
+        />
         <Route
           path="/settings"
           element={
             <SettingsPage
               user={user}
               onUpdatePreferences={onUpdatePreferences}
+              onLogout={onLogout}
+              transactions={transactions}
             />
           }
         />
@@ -260,7 +281,6 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    setAuthLoading(true);
     authApi
       .me()
       .then((profile) => {
@@ -373,6 +393,19 @@ export function App() {
         onAddTransaction={handleAddTransaction}
         onUpdateTransaction={handleUpdateTransaction}
         onDeleteTransaction={handleDeleteTransaction}
+      />
+      <Toaster
+        position="top-right"
+        richColors
+        closeButton
+        duration={4000}
+        toastOptions={{
+          classNames: {
+            toast: "font-inter",
+            title: "text-xs font-semibold",
+            description: "text-[11px]",
+          },
+        }}
       />
     </BrowserRouter>
   );

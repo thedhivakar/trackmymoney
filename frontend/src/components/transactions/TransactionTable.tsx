@@ -1,0 +1,636 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { AgGridReact } from "ag-grid-react";
+import {
+    AllCommunityModule,
+    ModuleRegistry,
+    type CellClickedEvent,
+    type ColDef,
+    type ICellRendererParams,
+} from "ag-grid-community";
+import {
+    ChevronLeft,
+    ChevronRight,
+    Copy,
+    Eye,
+    Inbox,
+    Loader2,
+    MoreHorizontal,
+    Pencil,
+    Trash2,
+    TrendingDown,
+    TrendingUp,
+} from "lucide-react";
+import type { Transaction } from "../../types/finance";
+import { CheckboxBox } from "./CheckboxBox";
+import {
+    CATEGORY_META,
+    HEADER_BASE_CLASS,
+    formatSpacedINR,
+    lightGridTheme,
+} from "./transactionUtils";
+
+ModuleRegistry.registerModules([AllCommunityModule]);
+
+interface OpenMenuState {
+    transaction: Transaction;
+    top: number;
+    left: number;
+}
+
+export interface TransactionTableProps {
+    loading: boolean;
+    transactions: Transaction[];
+    filteredCount: number;
+    pageSize: number;
+    currentPage: number;
+    totalPages: number;
+    dense?: boolean;
+    selectedIds: Set<string>;
+    onToggleRowSelection: (id: string) => void;
+    onToggleSelectAllPageRows: () => void;
+    onViewTransaction: (transaction: Transaction) => void;
+    onDuplicateTransaction: (transaction: Transaction) => void;
+    onEditTransaction: (transaction: Transaction) => void;
+    onDeleteTransaction: (id: string) => void;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+}
+
+const PAGE_SIZE_OPTIONS = [6, 10, 20, 50];
+
+const buildPageItems = (
+    currentPage: number,
+    totalPages: number
+): (number | "ellipsis")[] => {
+    if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    const pages = new Set<number>([
+        1,
+        totalPages,
+        currentPage - 1,
+        currentPage,
+        currentPage + 1,
+    ]);
+    if (currentPage <= 3) {
+        pages.add(2);
+        pages.add(3);
+        pages.add(4);
+    }
+    if (currentPage >= totalPages - 2) {
+        pages.add(totalPages - 1);
+        pages.add(totalPages - 2);
+        pages.add(totalPages - 3);
+    }
+
+    const sorted = Array.from(pages)
+        .filter((page) => page >= 1 && page <= totalPages)
+        .sort((a, b) => a - b);
+
+    const items: (number | "ellipsis")[] = [];
+    sorted.forEach((page, index) => {
+        if (index > 0 && page - sorted[index - 1] > 1) {
+            items.push("ellipsis");
+        }
+        items.push(page);
+    });
+    return items;
+};
+
+export const TransactionTable: React.FC<TransactionTableProps> = ({
+    loading,
+    transactions,
+    filteredCount,
+    pageSize,
+    currentPage,
+    totalPages,
+    dense = false,
+    selectedIds,
+    onToggleRowSelection,
+    onToggleSelectAllPageRows,
+    onViewTransaction,
+    onDuplicateTransaction,
+    onEditTransaction,
+    onDeleteTransaction,
+    onPageChange,
+    onPageSizeChange,
+}) => {
+    const gridRef = useRef<AgGridReact<Transaction>>(null);
+    const [openMenu, setOpenMenu] = useState<OpenMenuState | null>(null);
+
+    const fitGridColumns = useCallback(() => {
+        gridRef.current?.api?.sizeColumnsToFit();
+    }, []);
+
+    useEffect(() => {
+        window.addEventListener("resize", fitGridColumns);
+        return () => window.removeEventListener("resize", fitGridColumns);
+    }, [fitGridColumns]);
+
+    useEffect(() => {
+        const raf = window.requestAnimationFrame(() => {
+            fitGridColumns();
+        });
+        return () => window.cancelAnimationFrame(raf);
+    }, [transactions, currentPage, fitGridColumns]);
+
+    useEffect(() => {
+        if (!openMenu) return;
+        const handleOutsideClick = (event: MouseEvent) => {
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                !target.closest("[data-row-menu]") &&
+                !target.closest("[data-row-menu-popup]")
+            ) {
+                setOpenMenu(null);
+            }
+        };
+        const handleScrollOrResize = () => setOpenMenu(null);
+
+        document.addEventListener("mousedown", handleOutsideClick);
+        window.addEventListener("scroll", handleScrollOrResize, true);
+        window.addEventListener("resize", handleScrollOrResize);
+        return () => {
+            document.removeEventListener("mousedown", handleOutsideClick);
+            window.removeEventListener("scroll", handleScrollOrResize, true);
+            window.removeEventListener("resize", handleScrollOrResize);
+        };
+    }, [openMenu]);
+
+    const allPageRowsSelected = useMemo(
+        () =>
+            transactions.length > 0 &&
+            transactions.every((tx) => selectedIds.has(tx.id)),
+        [transactions, selectedIds]
+    );
+
+    const toggleRowMenu = useCallback(
+        (row: Transaction, buttonEl: HTMLButtonElement) => {
+            const rect = buttonEl.getBoundingClientRect();
+            const menuWidth = 160;
+            const left = Math.max(
+                12,
+                Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth)
+            );
+            const top = Math.min(window.innerHeight - 212, rect.bottom + 4);
+
+            setOpenMenu((prev) =>
+                prev?.transaction.id === row.id
+                    ? null
+                    : {
+                        transaction: row,
+                        top,
+                        left,
+                    }
+            );
+        },
+        []
+    );
+
+    const columnDefs = useMemo<ColDef<Transaction>[]>(
+        () => [
+            {
+                colId: "select",
+                headerName: "",
+                field: "id",
+                width: 46,
+                minWidth: 46,
+                maxWidth: 46,
+                pinned: "left",
+                sortable: false,
+                filter: false,
+                resizable: false,
+                headerComponent: () => (
+                    <div className="flex h-full w-full items-center justify-center">
+                        <CheckboxBox
+                            ariaLabel="Select all rows on page"
+                            checked={allPageRowsSelected}
+                            onChange={onToggleSelectAllPageRows}
+                        />
+                    </div>
+                ),
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const id = params.data?.id ?? "";
+                    const checked = selectedIds.has(id);
+                    return (
+                        <div className="flex h-full w-full items-center justify-center">
+                            <CheckboxBox
+                                ariaLabel={`Select ${params.data?.title ?? "transaction"}`}
+                                checked={checked}
+                                onChange={() => id && onToggleRowSelection(id)}
+                            />
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "DATE",
+                field: "date",
+                minWidth: 135,
+                flex: 1,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const row = params.data;
+                    if (!row) return null;
+                    return (
+                        <div className="flex h-full flex-col justify-center leading-snug">
+                            <span className="text-[13px] font-medium text-[#1C1917]">
+                                {row.date}
+                            </span>
+                            <span className="text-[11.5px] text-[#78716C]">
+                                {row.time}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "DESCRIPTION",
+                field: "title",
+                minWidth: 190,
+                flex: 1.5,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const row = params.data;
+                    if (!row) return null;
+                    return (
+                        <div className="flex h-full flex-col justify-center leading-snug">
+                            <span className="truncate text-[13px] font-semibold text-[#1C1917]">
+                                {row.title}
+                            </span>
+                            <span className="truncate text-[11.5px] text-[#78716C]">
+                                {row.subtitle}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "CATEGORY",
+                field: "category",
+                minWidth: 155,
+                flex: 1.1,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const category = params.data?.category;
+                    if (!category) return null;
+                    const meta = CATEGORY_META[category] ?? CATEGORY_META.Shopping;
+                    const CategoryIcon = meta.icon;
+                    return (
+                        <div className="flex h-full items-center">
+                            <span
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${meta.badge}`}
+                            >
+                                <CategoryIcon className="h-3.5 w-3.5" />
+                                <span>{category}</span>
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "ACCOUNT",
+                field: "account",
+                minWidth: 135,
+                flex: 1,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const account = params.data?.account;
+                    if (!account) return null;
+                    return (
+                        <div className="flex h-full items-center">
+                            <span className="text-[13px] font-normal text-[#44403C]">
+                                {account}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "AMOUNT",
+                field: "amount",
+                minWidth: 135,
+                flex: 1,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const row = params.data;
+                    if (!row) return null;
+                    const isExpense = row.amount < 0;
+                    return (
+                        <div className="flex h-full items-center gap-1.5">
+                            {isExpense ? (
+                                <TrendingDown className="h-3.5 w-3.5 shrink-0 text-[#C8372D]" />
+                            ) : (
+                                <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
+                            )}
+                            <span
+                                className={`text-[13px] font-semibold tabular-nums ${
+                                    isExpense
+                                        ? "text-[#C8372D]"
+                                        : "text-[#1B5E3A]"
+                                }`}
+                            >
+                                {formatSpacedINR(row.amount)}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                headerName: "TYPE",
+                field: "type",
+                minWidth: 105,
+                flex: 0.8,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const type = params.data?.type;
+                    if (!type) return null;
+                    return (
+                        <div className="flex h-full items-center">
+                            <span className="inline-flex items-center rounded-full bg-[#F3F1EC] px-2.5 py-1 text-[11px] font-medium capitalize leading-none text-[#57534E]">
+                                {type}
+                            </span>
+                        </div>
+                    );
+                },
+            },
+            {
+                colId: "actions",
+                headerName: "",
+                width: 58,
+                minWidth: 58,
+                maxWidth: 58,
+                pinned: "right",
+                sortable: false,
+                filter: false,
+                resizable: false,
+                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                    const row = params.data;
+                    if (!row) return null;
+                    const isOpen = openMenu?.transaction.id === row.id;
+                    return (
+                        <div
+                            data-row-menu
+                            className="flex h-full w-full items-center justify-center"
+                        >
+                            <button
+                                type="button"
+                                aria-label="Row actions"
+                                aria-expanded={isOpen}
+                                onPointerDown={(e) => {
+                                    e.stopPropagation();
+                                }}
+                                onMouseDown={(e) => {
+                                    e.stopPropagation();
+                                }}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    toggleRowMenu(row, e.currentTarget);
+                                }}
+                                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
+                                    isOpen
+                                        ? "bg-[#FDF3D7] text-[#9A6B0A]"
+                                        : "text-[#78716C] hover:bg-[#FAF7F0] hover:text-[#1C1917]"
+                                }`}
+                            >
+                                <MoreHorizontal className="h-4 w-4" />
+                            </button>
+                        </div>
+                    );
+                },
+            },
+        ],
+        [
+            allPageRowsSelected,
+            onToggleSelectAllPageRows,
+            selectedIds,
+            onToggleRowSelection,
+            openMenu,
+            toggleRowMenu,
+        ]
+    );
+
+    const defaultColDef = useMemo<ColDef<Transaction>>(
+        () => ({
+            sortable: true,
+            resizable: true,
+            suppressMovable: true,
+            headerClass: HEADER_BASE_CLASS,
+        }),
+        []
+    );
+
+    const handleCellClicked = useCallback(
+        (event: CellClickedEvent<Transaction>) => {
+            const colId = event.column.getColId();
+            if (colId === "select" || colId === "actions" || !event.data) return;
+            onViewTransaction(event.data);
+        },
+        [onViewTransaction]
+    );
+
+    const handleGridReady = useCallback(() => {
+        fitGridColumns();
+    }, [fitGridColumns]);
+
+    const showingStart =
+        filteredCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    const showingEnd = Math.min(filteredCount, currentPage * pageSize);
+    const rowHeight = dense ? 46 : 58;
+    const gridContainerHeight = Math.max(44, 44 + transactions.length * rowHeight);
+    const pageItems = buildPageItems(currentPage, totalPages);
+
+    return (
+        <>
+            <div className="overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
+                {loading ? (
+                    <div className="flex h-52 items-center justify-center gap-2 text-xs text-[#78716C]">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Loading transactions...</span>
+                    </div>
+                ) : transactions.length === 0 ? (
+                    <div className="flex h-44 flex-col items-center justify-center gap-2 text-xs text-[#78716C]">
+                        <Inbox className="h-6 w-6 text-[#C8C2B6]" />
+                        <span>No matching transactions found.</span>
+                    </div>
+                ) : (
+                    <div
+                        style={{ height: `${gridContainerHeight}px` }}
+                        className="w-full"
+                    >
+                        <AgGridReact<Transaction>
+                            ref={gridRef}
+                            theme={lightGridTheme}
+                            rowData={transactions}
+                            columnDefs={columnDefs}
+                            defaultColDef={defaultColDef}
+                            rowHeight={rowHeight}
+                            headerHeight={44}
+                            getRowId={(params) => params.data.id}
+                            onGridReady={handleGridReady}
+                            onCellClicked={handleCellClicked}
+                            suppressCellFocus
+                        />
+                    </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-[#FCFBF7] px-5 py-3 text-xs text-[#78716C]">
+                    <div>
+                        Showing{" "}
+                        <span className="font-semibold text-[#1C1917]">
+                            {showingStart}–{showingEnd}
+                        </span>{" "}
+                        of{" "}
+                        <span className="font-semibold text-[#1C1917]">
+                            {filteredCount}
+                        </span>{" "}
+                        transactions
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                        <label className="flex items-center gap-1.5">
+                            <span className="text-[11.5px] text-[#78716C]">
+                                Rows
+                            </span>
+                            <select
+                                value={pageSize}
+                                onChange={(e) =>
+                                    onPageSizeChange(Number(e.target.value))
+                                }
+                                className="h-8 cursor-pointer rounded-lg border border-[#EAE5DA] bg-white px-2 text-[11.5px] font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
+                            >
+                                {PAGE_SIZE_OPTIONS.map((option) => (
+                                    <option key={option} value={option}>
+                                        {option}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                aria-label="Previous page"
+                                disabled={currentPage <= 1}
+                                onClick={() =>
+                                    onPageChange(Math.max(1, currentPage - 1))
+                                }
+                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-[#EAE5DA] bg-white text-stone-700 transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            {pageItems.map((item, index) =>
+                                item === "ellipsis" ? (
+                                    <span
+                                        key={`ellipsis-${index}`}
+                                        className="grid h-8 w-6 place-items-center text-[#A8A29E]"
+                                    >
+                                        …
+                                    </span>
+                                ) : (
+                                    <button
+                                        key={item}
+                                        type="button"
+                                        onClick={() => onPageChange(item)}
+                                        aria-current={
+                                            item === currentPage
+                                                ? "page"
+                                                : undefined
+                                        }
+                                        className={`h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-semibold transition ${
+                                            item === currentPage
+                                                ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                                                : "text-[#78716C] hover:bg-[#FAF7F0]"
+                                        }`}
+                                    >
+                                        {item}
+                                    </button>
+                                )
+                            )}
+                            <button
+                                type="button"
+                                aria-label="Next page"
+                                disabled={currentPage >= totalPages}
+                                onClick={() =>
+                                    onPageChange(
+                                        Math.min(totalPages, currentPage + 1)
+                                    )
+                                }
+                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-[#EAE5DA] bg-white text-stone-700 transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <ChevronRight className="h-4 w-4" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {openMenu &&
+                typeof document !== "undefined" &&
+                createPortal(
+                    <div
+                        data-row-menu-popup
+                        style={{
+                            top: `${openMenu.top}px`,
+                            left: `${openMenu.left}px`,
+                            width: "160px",
+                        }}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-inter fixed z-[9999] rounded-xl border border-[#EAE5DA] bg-white py-1 text-xs shadow-xl"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetTx = openMenu.transaction;
+                                setOpenMenu(null);
+                                onViewTransaction(targetTx);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
+                        >
+                            <Eye className="h-3.5 w-3.5 text-stone-500" />
+                            <span>View Details</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetTx = openMenu.transaction;
+                                setOpenMenu(null);
+                                onEditTransaction(targetTx);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
+                        >
+                            <Pencil className="h-3.5 w-3.5 text-stone-500" />
+                            <span>Edit</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetTx = openMenu.transaction;
+                                setOpenMenu(null);
+                                onDuplicateTransaction(targetTx);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
+                        >
+                            <Copy className="h-3.5 w-3.5 text-stone-500" />
+                            <span>Duplicate</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetId = openMenu.transaction.id;
+                                setOpenMenu(null);
+                                onDeleteTransaction(targetId);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[#C8372D] transition hover:bg-[#FCEAEA]"
+                        >
+                            <Trash2 className="h-3.5 w-3.5 text-[#C8372D]" />
+                            <span>Delete</span>
+                        </button>
+                    </div>,
+                    document.body
+                )}
+        </>
+    );
+};
+
+export default TransactionTable;

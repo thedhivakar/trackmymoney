@@ -1,5 +1,16 @@
-import React, { useMemo } from "react";
+import React, { useEffect } from "react";
+import { toast } from "sonner";
 import type { AuthUser, Transaction } from "../types/finance";
+import { OverviewCashFlow } from "../components/overview/OverviewCashFlow";
+import { OverviewCategories } from "../components/overview/OverviewCategories";
+import { OverviewGoals } from "../components/overview/OverviewGoals";
+import { OverviewHeader } from "../components/overview/OverviewHeader";
+import { OverviewRecentTransactions } from "../components/overview/OverviewRecentTransactions";
+import { OverviewSkeleton } from "../components/overview/OverviewSkeleton";
+import { OverviewStatCards } from "../components/overview/OverviewStatCards";
+import { useOverviewData } from "../components/overview/useOverviewData";
+import { useOverviewGreeting } from "../components/overview/useOverviewGreeting";
+import { useStoredGoals } from "../components/overview/useStoredGoals";
 
 export interface OverviewPageProps {
     transactions?: Transaction[];
@@ -8,44 +19,60 @@ export interface OverviewPageProps {
     user?: AuthUser | null;
 }
 
-const MONEY_QUOTES = [
-    "Do not save what is left after spending, but spend what is left after saving.",
-    "Small daily habits with money compound into lasting freedom.",
-    "A budget is telling your money where to go instead of wondering where it went.",
-    "Beware of little expenses; a small leak will sink a great ship.",
-    "Clarity on every rupee today makes tomorrow easier.",
-] as const;
+export const OverviewPage: React.FC<OverviewPageProps> = ({
+    transactions = [],
+    loading = false,
+    error = null,
+    user,
+}) => {
+    const { greeting, quote, dateLabel, loginLabel } =
+        useOverviewGreeting(user);
+    const { stats, monthlyCashFlow, categorySpending, recentTransactions } =
+        useOverviewData(transactions);
+    const goals = useStoredGoals();
 
-const getTimeGreeting = (date: Date = new Date()): string => {
-    const hour = date.getHours();
-    if (hour >= 5 && hour < 12) return "Good morning";
-    if (hour >= 12 && hour < 17) return "Good afternoon";
-    if (hour >= 17 && hour < 22) return "Good evening";
-    return "Good night";
-};
+    useEffect(() => {
+        if (!error) return;
+        toast.error("Could not load your transactions", {
+            id: "overview-load-error",
+            description: error,
+        });
+    }, [error]);
 
-export const OverviewPage: React.FC<OverviewPageProps> = ({ user }) => {
-    const greeting = useMemo(() => getTimeGreeting(), []);
-    const subtitleQuote = useMemo(() => {
-        const now = new Date();
-        const dayIndex =
-            Math.floor(now.getTime() / (1000 * 60 * 60 * 24)) % MONEY_QUOTES.length;
-        return MONEY_QUOTES[dayIndex];
-    }, []);
-
-    const cleanUsername = user?.username?.trim().replace(/^@/, "") || "";
-    const loginLabel = cleanUsername
-        ? `@${cleanUsername}`
-        : user?.name?.trim() || "";
+    const showSkeleton = loading && transactions.length === 0;
 
     return (
-        <div className="font-inter p-6 text-stone-900 sm:p-8">
-            <div>
-                <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                    {loginLabel ? `${greeting}, ${loginLabel}` : greeting}
-                </h1>
-                <p className="mt-1 text-xs text-[#78716C]">{subtitleQuote}</p>
-            </div>
+        <div className="font-inter space-y-6 p-6 text-stone-900 sm:p-8">
+            <OverviewHeader
+                greeting={greeting}
+                loginLabel={loginLabel}
+                quote={quote}
+                dateLabel={dateLabel}
+            />
+
+            {showSkeleton ? (
+                <OverviewSkeleton />
+            ) : (
+                <>
+                    <OverviewStatCards stats={stats} />
+
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        <div className="lg:col-span-2">
+                            <OverviewCashFlow rows={monthlyCashFlow} />
+                        </div>
+                        <OverviewCategories items={categorySpending} />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        <div className="lg:col-span-2">
+                            <OverviewRecentTransactions
+                                items={recentTransactions}
+                            />
+                        </div>
+                        <OverviewGoals goals={goals} />
+                    </div>
+                </>
+            )}
         </div>
     );
 };

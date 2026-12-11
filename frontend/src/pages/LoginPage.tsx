@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import type { AuthUser } from "../types/finance";
 
 export interface LoginPageProps {
@@ -11,18 +13,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setSubmitting(true);
         try {
             await onLogin(username.trim().toLowerCase(), password);
+            toast.success("Welcome back!", {
+                description: "You are now signed in.",
+            });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Invalid username or password."
-            );
+            toast.error("Login failed", {
+                description:
+                    err instanceof Error
+                        ? err.message
+                        : "Invalid username or password.",
+            });
         } finally {
             setSubmitting(false);
         }
@@ -45,12 +51,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                         Enter your username and password to continue.
                     </p>
                 </div>
-
-                {error && (
-                    <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-600">
-                        {error}
-                    </div>
-                )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 text-xs">
                     <div>
@@ -95,9 +95,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                             <button
                                 type="button"
                                 onClick={() => setShowPassword((prev) => !prev)}
-                                className="absolute right-3 cursor-pointer text-[11px] font-medium text-[#70674f] hover:text-[#1d1809]"
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                className="absolute right-3 cursor-pointer text-[#70674f] transition hover:text-[#1d1809]"
                             >
-                                {showPassword ? "Hide" : "Show"}
+                                {showPassword ? (
+                                    <EyeOff className="h-4 w-4" />
+                                ) : (
+                                    <Eye className="h-4 w-4" />
+                                )}
                             </button>
                         </div>
                     </div>
