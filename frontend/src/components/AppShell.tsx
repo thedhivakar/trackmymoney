@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
-import type { AuthUser, NavSectionId } from "../types/finance";
+import TopNavbar from "./TopNavbar";
+import { MoneyCoachWidget } from "./coach/MoneyCoachWidget";
+import { useWhatsAppContextSync } from "./whatsapp/useWhatsAppContextSync";
+import type { AuthUser, NavSectionId, Transaction } from "../types/finance";
 
 export interface AppShellProps {
     activeNav: NavSectionId;
@@ -10,20 +12,25 @@ export interface AppShellProps {
     onSearchChange?: (query: string) => void;
     onSelectNav: (id: NavSectionId) => void;
     onLogout: () => void | Promise<void>;
+    transactions?: Transaction[];
     children: React.ReactNode;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({
     activeNav,
     user,
+    searchQuery = "",
+    onSearchChange,
     onSelectNav,
     onLogout,
+    transactions = [],
     children,
 }) => {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    useWhatsAppContextSync(Boolean(user), transactions);
 
     return (
-        <div className="font-inter flex min-h-screen bg-[#FAF8F3] text-[#1d1809] antialiased">
+        <div className="app-shell font-inter flex h-dvh w-full overflow-hidden bg-[#FAF8F3] text-[#1d1809] antialiased">
             <Sidebar
                 activeNav={activeNav}
                 user={user}
@@ -33,20 +40,21 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onLogout={onLogout}
             />
 
-            <main className="min-w-0 flex-1">
-                <div className="flex items-center px-5 pt-4 lg:hidden">
-                    <button
-                        type="button"
-                        aria-label="Open navigation menu"
-                        onClick={() => setMobileSidebarOpen(true)}
-                        className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl border border-[#EAE5DA] bg-white text-xs font-semibold text-[#1d1809] transition hover:bg-[#FCFBF7]"
-                    >
-                        <Menu className="h-4 w-4" />
-                    </button>
-                </div>
+            <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                <TopNavbar
+                    user={user}
+                    searchQuery={searchQuery}
+                    onSearchChange={onSearchChange ?? (() => undefined)}
+                    onLogout={onLogout}
+                    onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+                />
 
-                {children}
+                <div className="app-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                    {children}
+                </div>
             </main>
+
+            <MoneyCoachWidget transactions={transactions} />
         </div>
     );
 };

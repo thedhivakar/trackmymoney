@@ -89,6 +89,7 @@ export const getMonthlySpendingByCategory = (
     const totals = new Map<TransactionCategory, number>();
 
     for (const transaction of transactions) {
+        if (transaction.type === "transaction") continue;
         if (transaction.amount >= 0) continue;
         if (!isInCurrentMonth(transaction, now)) continue;
 

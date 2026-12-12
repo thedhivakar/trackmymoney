@@ -19,3 +19,90 @@
 .ag-theme-quartz .ag-left-aligned-header .ag-header-cell-label {
   justify-content: flex-start;
 }
+
+/* Sonner: sliding progress bar (replaces close button) */
+[data-sonner-toast][data-styled="true"] {
+  overflow: hidden;
+}
+
+[data-sonner-toast][data-styled="true"]:not([data-type="loading"])::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  animation: toast-progress 5000ms linear forwards;
+}
+
+[data-sonner-toast][data-styled="true"][data-paused="true"]::after,
+[data-sonner-toast][data-styled="true"]:hover::after {
+  animation-play-state: paused;
+}
+
+@keyframes toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Reports: cleaner paper output when printing / saving as PDF */
+@media print {
+  body {
+    background: #fff;
+  }
+
+  aside,
+  .app-topbar,
+  [aria-label="Open navigation menu"],
+  [aria-label$="Money Coach"] {
+    display: none !important;
+  }
+
+  /* Release the viewport-locked shell so the whole report prints */
+  .app-shell {
+    display: block !important;
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .app-shell main,
+  .app-scroll {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  main {
+    width: 100% !important;
+  }
+
+  .report-page {
+    padding: 0 !important;
+  }
+
+  .report-page section,
+  .report-page table {
+    break-inside: avoid;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.slide-in-right {
+  animation: slide-in-right 0.28s ease-out;
+}

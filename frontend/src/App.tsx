@@ -18,6 +18,7 @@ import ReportPage from "./pages/ReportPage";
 import GoalsPage from "./pages/GoalsPage";
 import BudgetsPage from "./pages/BudgetsPage";
 import AccountsPage from "./pages/AccountsPage";
+import WhatsAppPage from "./pages/WhatsAppPage";
 import SettingsPage from "./pages/SettingsPage";
 import { transactionApi } from "./services/transactionApi";
 import { authApi } from "./services/authApi";
@@ -70,7 +71,9 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const activeNav: NavSectionId = location.pathname.startsWith("/settings")
     ? "settings"
-    : location.pathname.startsWith("/budgets")
+    : location.pathname.startsWith("/whatsapp")
+      ? "whatsapp"
+      : location.pathname.startsWith("/budgets")
       ? "budgets"
       : location.pathname.startsWith("/accounts")
         ? "accounts"
@@ -160,6 +163,7 @@ const AppContent: React.FC<AppContentProps> = ({
       onLogout={handleLogoutClick}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
+      transactions={transactions}
     >
       <Routes>
         <Route path="/" element={<Navigate to="/overview" replace />} />
@@ -184,13 +188,16 @@ const AppContent: React.FC<AppContentProps> = ({
               loading={loading}
               error={error}
               externalSearchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
               onAddTransaction={async (payload) => {
-                await onAddTransaction(payload);
+                const saved = await onAddTransaction(payload);
                 await onReloadTransactions();
+                return saved;
               }}
               onUpdateTransaction={async (updated) => {
-                await onUpdateTransaction(updated);
+                const saved = await onUpdateTransaction(updated);
                 await onReloadTransactions();
+                return saved;
               }}
               onDeleteTransaction={async (id) => {
                 await onDeleteTransaction(id);
@@ -205,12 +212,14 @@ const AppContent: React.FC<AppContentProps> = ({
             <TransactionDetailsPage
               transactions={transactions}
               onAddTransaction={async (payload) => {
-                await onAddTransaction(payload);
+                const saved = await onAddTransaction(payload);
                 await onReloadTransactions();
+                return saved;
               }}
               onUpdateTransaction={async (updated) => {
-                await onUpdateTransaction(updated);
+                const saved = await onUpdateTransaction(updated);
                 await onReloadTransactions();
+                return saved;
               }}
               onDeleteTransaction={async (id) => {
                 await onDeleteTransaction(id);
@@ -239,13 +248,19 @@ const AppContent: React.FC<AppContentProps> = ({
           element={<AccountsPage transactions={transactions} />}
         />
         <Route
+          path="/whatsapp"
+          element={
+            <WhatsAppPage
+              onTransactionsChanged={onReloadTransactions}
+            />
+          }
+        />
+        <Route
           path="/settings"
           element={
             <SettingsPage
               user={user}
               onUpdatePreferences={onUpdatePreferences}
-              onLogout={onLogout}
-              transactions={transactions}
             />
           }
         />
@@ -397,8 +412,8 @@ export function App() {
       <Toaster
         position="top-right"
         richColors
-        closeButton
-        duration={4000}
+        closeButton={false}
+        duration={5000}
         toastOptions={{
           classNames: {
             toast: "font-inter",

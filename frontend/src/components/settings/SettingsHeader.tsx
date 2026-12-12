@@ -1,18 +1,15 @@
 import React from "react";
-import { Settings, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 export const SettingsHeader: React.FC = () => (
     <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]">
-                <Settings className="h-5 w-5" />
-            </div>
             <div>
                 <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
                     Settings
                 </h1>
                 <p className="mt-0.5 text-xs text-[#78716C]">
-                    Manage your profile, security, and device preferences
+                    Manage your profile and account security
                 </p>
             </div>
         </div>

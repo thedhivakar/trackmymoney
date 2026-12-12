@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, ReceiptText } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ReceiptText } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Transaction } from "../../types/finance";
 import {
@@ -47,8 +47,17 @@ export const OverviewRecentTransactions: React.FC<
             <ul className="mt-4 divide-y divide-[#EFECE4]">
                 {items.map((tx) => {
                     const meta = CATEGORY_META[tx.category];
-                    const Icon = meta.icon;
-                    const isIncome = tx.amount > 0;
+                    const isTransfer = tx.type === "transaction";
+                    const Icon = isTransfer ? ArrowLeftRight : meta.icon;
+                    const iconBox = isTransfer
+                        ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                        : meta.iconBox;
+                    const isIncome = !isTransfer && tx.type === "income";
+                    const detailLabel = isTransfer
+                        ? tx.toAccount
+                            ? `${tx.account} → ${tx.toAccount}`
+                            : "Transfer"
+                        : tx.category;
 
                     return (
                         <li key={tx.id}>
@@ -58,7 +67,7 @@ export const OverviewRecentTransactions: React.FC<
                                 className="flex items-center gap-3 py-3 transition hover:opacity-80"
                             >
                                 <span
-                                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${meta.iconBox}`}
+                                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${iconBox}`}
                                 >
                                     <Icon className="h-4 w-4" />
                                 </span>
@@ -67,17 +76,19 @@ export const OverviewRecentTransactions: React.FC<
                                         {tx.title}
                                     </p>
                                     <p className="truncate text-[11px] text-[#78716C]">
-                                        {tx.category} · {formatDisplayDate(tx.date)}
+                                        {detailLabel} · {formatDisplayDate(tx.date)}
                                     </p>
                                 </div>
                                 <span
                                     className={`shrink-0 text-xs font-semibold tabular-nums ${
-                                        isIncome
-                                            ? "text-[#1B5E3A]"
-                                            : "text-[#C8372D]"
+                                        isTransfer
+                                            ? "text-[#9A6B0A]"
+                                            : isIncome
+                                              ? "text-[#1B5E3A]"
+                                              : "text-[#C8372D]"
                                     }`}
                                 >
-                                    {isIncome ? "+" : "-"}
+                                    {isTransfer ? "" : isIncome ? "+" : "-"}
                                     {formatSpacedINR(tx.amount)}
                                 </span>
                             </Link>

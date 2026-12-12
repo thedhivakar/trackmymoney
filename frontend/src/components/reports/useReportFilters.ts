@@ -4,8 +4,10 @@ import type { Transaction } from "../../types/finance";
 import {
     buildMonthlySummary,
     extractYear,
+    getPeriodLabel,
     normalizeMonthLabel,
     parseMonthTimestamp,
+    shiftMonthLabel,
 } from "./reportUtils";
 
 export function useReportFilters(transactions: Transaction[]) {
@@ -68,6 +70,40 @@ export function useReportFilters(transactions: Transaction[]) {
         [filteredTransactions]
     );
 
+    const comparison = useMemo(() => {
+        if (effectiveMonth !== "all") {
+            const previousMonth = shiftMonthLabel(effectiveMonth, -1);
+            if (!previousMonth) {
+                return { transactions: [] as Transaction[], label: "" };
+            }
+
+            return {
+                transactions: transactions.filter(
+                    (tx) => normalizeMonthLabel(tx) === previousMonth
+                ),
+                label: previousMonth,
+            };
+        }
+
+        if (effectiveYear !== "all") {
+            const previousYear = String(Number(effectiveYear) - 1);
+
+            return {
+                transactions: transactions.filter(
+                    (tx) => extractYear(tx) === previousYear
+                ),
+                label: previousYear,
+            };
+        }
+
+        return { transactions: [] as Transaction[], label: "" };
+    }, [transactions, effectiveMonth, effectiveYear]);
+
+    const periodLabel = useMemo(
+        () => getPeriodLabel(effectiveYear, effectiveMonth),
+        [effectiveYear, effectiveMonth]
+    );
+
     const hasActiveFilter =
         effectiveYear !== "all" || effectiveMonth !== "all";
 
@@ -94,6 +130,10 @@ export function useReportFilters(transactions: Transaction[]) {
         effectiveYear,
         effectiveMonth,
         monthlySummary,
+        filteredTransactions,
+        comparisonTransactions: comparison.transactions,
+        comparisonLabel: comparison.label,
+        periodLabel,
         hasActiveFilter,
         handleYearChange,
         handleMonthChange,

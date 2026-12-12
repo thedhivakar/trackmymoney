@@ -8,6 +8,7 @@ import {
 } from "./transactionUtils";
 
 export type TypeFilter = "all" | TransactionType;
+export type TransactionTabFilter = TypeFilter | "transaction";
 export type DateRangeFilter =
     | "all"
     | "7d"
@@ -63,8 +64,8 @@ const parseAmountFilter = (value: string): number | null => {
 };
 
 export interface TransactionFilters {
-    typeFilter: TypeFilter;
-    setTypeFilter: (filter: TypeFilter) => void;
+    typeFilter: TransactionTabFilter;
+    setTypeFilter: (filter: TransactionTabFilter) => void;
     selectedCategory: string;
     setSelectedCategory: (category: string) => void;
     selectedMonth: string;
@@ -92,16 +93,27 @@ export interface TransactionFilters {
     months: string[];
     accounts: string[];
     activeOtherFilterCount: number;
-    typeCounts: { all: number; expense: number; income: number };
+    typeCounts: {
+        all: number;
+        expense: number;
+        income: number;
+        transaction: number;
+    };
     filteredTransactions: Transaction[];
     applyOtherFilters: (event: React.FormEvent) => void;
     resetOtherFilters: () => void;
 }
 
+export interface TransactionFilterControls {
+    search?: string;
+    onSearchChange?: (query: string) => void;
+}
+
 export function useTransactionFilters(
-    transactions: Transaction[]
+    transactions: Transaction[],
+    controls: TransactionFilterControls = {}
 ): TransactionFilters {
-    const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+    const [typeFilter, setTypeFilter] = useState<TransactionTabFilter>("all");
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [selectedMonth, setSelectedMonth] = useState("all");
     const [selectedAccount, setSelectedAccount] = useState("all");
@@ -109,7 +121,11 @@ export function useTransactionFilters(
         useState<DateRangeFilter>("all");
     const [minAmount, setMinAmount] = useState("");
     const [maxAmount, setMaxAmount] = useState("");
-    const [tableSearch, setTableSearch] = useState("");
+    const [internalSearch, setInternalSearch] = useState("");
+    const tableSearch = controls.onSearchChange
+        ? (controls.search ?? "")
+        : internalSearch;
+    const setTableSearch = controls.onSearchChange ?? setInternalSearch;
 
     const [filterDialogOpen, setFilterDialogOpen] = useState(false);
     const [draftMonth, setDraftMonth] = useState("all");
@@ -137,7 +153,11 @@ export function useTransactionFilters(
     const accounts = useMemo(
         () =>
             Array.from(
-                new Set(transactions.map((t) => t.account).filter(Boolean))
+                new Set(
+                    transactions
+                        .flatMap((t) => [t.account, t.toAccount])
+                        .filter((name): name is string => Boolean(name))
+                )
             ),
         [transactions]
     );
@@ -177,6 +197,7 @@ export function useTransactionFilters(
             draftMinAmount,
             draftMaxAmount,
             draftSearch,
+            setTableSearch,
         ]
     );
 
@@ -194,7 +215,7 @@ export function useTransactionFilters(
         setMaxAmount("");
         setTableSearch("");
         setFilterDialogOpen(false);
-    }, []);
+    }, [setTableSearch]);
 
     const closeFilterDialog = useCallback(() => {
         setFilterDialogOpen(false);
@@ -226,7 +247,11 @@ export function useTransactionFilters(
         return transactions.filter((tx) => {
             const txMonth = deriveMonthFromDate(tx.date, tx.month);
             if (selectedMonth !== "all" && txMonth !== selectedMonth) return false;
-            if (selectedAccount !== "all" && tx.account !== selectedAccount)
+            if (
+                selectedAccount !== "all" &&
+                tx.account !== selectedAccount &&
+                tx.toAccount !== selectedAccount
+            )
                 return false;
             if (selectedCategory !== "all" && tx.category !== selectedCategory)
                 return false;
@@ -238,7 +263,7 @@ export function useTransactionFilters(
 
             if (query) {
                 const haystack =
-                    `${tx.title} ${tx.subtitle} ${tx.category} ${tx.account} ${tx.type} ${txMonth} ${tx.date} ${tx.referenceId ?? ""} ${tx.paymentMode ?? ""} ${tx.location ?? ""} ${(tx.tags ?? []).join(" ")} ${tx.notes ?? ""}`.toLowerCase();
+                    `${tx.title} ${tx.subtitle} ${tx.category} ${tx.account} ${tx.toAccount ?? ""} ${tx.type} ${txMonth} ${tx.date} ${tx.referenceId ?? ""} ${tx.paymentMode ?? ""} ${tx.location ?? ""} ${(tx.tags ?? []).join(" ")} ${tx.notes ?? ""}`.toLowerCase();
                 if (!haystack.includes(query)) return false;
             }
             return true;
@@ -257,14 +282,17 @@ export function useTransactionFilters(
     const typeCounts = useMemo(() => {
         let expense = 0;
         let income = 0;
+        let transaction = 0;
         for (const tx of baseFilteredTransactions) {
             if (tx.type === "income") income += 1;
-            else expense += 1;
+            else if (tx.type === "expense") expense += 1;
+            else transaction += 1;
         }
         return {
             all: baseFilteredTransactions.length,
             expense,
             income,
+            transaction,
         };
     }, [baseFilteredTransactions]);
 

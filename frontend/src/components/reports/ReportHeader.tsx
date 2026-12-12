@@ -1,15 +1,19 @@
 import React from "react";
-import { ChartColumn, RotateCcw } from "lucide-react";
+import { Download, Printer, RotateCcw } from "lucide-react";
 
 export interface ReportHeaderProps {
     availableYears: string[];
     availableMonths: string[];
     effectiveYear: string;
     effectiveMonth: string;
+    periodLabel: string;
     hasActiveFilter: boolean;
+    exportDisabled?: boolean;
     onYearChange: (year: string) => void;
     onMonthChange: (month: string) => void;
     onResetFilters: () => void;
+    onExport: () => void;
+    onPrint: () => void;
 }
 
 export const ReportHeader: React.FC<ReportHeaderProps> = ({
@@ -17,20 +21,26 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
     availableMonths,
     effectiveYear,
     effectiveMonth,
+    periodLabel,
     hasActiveFilter,
+    exportDisabled = false,
     onYearChange,
     onMonthChange,
     onResetFilters,
+    onExport,
+    onPrint,
 }) => (
     <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]">
-                <ChartColumn className="h-5 w-5" />
-            </div>
             <div>
-                <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                    Financial Reports
-                </h1>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
+                        Financial Reports
+                    </h1>
+                    <span className="rounded-full border border-[#EAE5DA] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#78716C]">
+                        {periodLabel}
+                    </span>
+                </div>
                 <p className="mt-0.5 text-xs text-[#78716C]">
                     Analyze income, spending patterns, and monthly cash flow
                 </p>
@@ -76,6 +86,27 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
                     <span>Reset</span>
                 </button>
             )}
+
+            <span className="mx-0.5 hidden h-5 w-px bg-[#EAE5DA] sm:block" />
+
+            <button
+                type="button"
+                onClick={onPrint}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-semibold text-stone-700 transition hover:bg-[#FCFBF7]"
+            >
+                <Printer className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Print</span>
+            </button>
+
+            <button
+                type="button"
+                onClick={onExport}
+                disabled={exportDisabled}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-[#9A6B0A] px-3.5 text-xs font-semibold text-white transition hover:bg-[#855C09] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export CSV</span>
+            </button>
         </div>
     </div>
 );

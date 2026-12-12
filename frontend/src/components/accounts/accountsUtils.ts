@@ -195,6 +195,8 @@ interface TransactionAggregate {
     displayName: string;
     totalIn: number;
     totalOut: number;
+    transferIn: number;
+    transferOut: number;
     count: number;
     lastActivity: string | null;
     lastTimestamp: number;
@@ -209,34 +211,63 @@ export const buildAccountSummaries = (
 ): AccountSummary[] => {
     const txAggregates = new Map<string, TransactionAggregate>();
 
-    for (const transaction of transactions) {
-        const name = transaction.account?.trim();
-        if (!name) continue;
+    const accumulate = (
+        rawName: string | undefined,
+        inAmount: number,
+        outAmount: number,
+        date: string,
+        transferIn = 0,
+        transferOut = 0
+    ): void => {
+        const name = rawName?.trim();
+        if (!name) return;
         const key = normalizeAccountName(name);
         const existing = txAggregates.get(key);
-
-        const totalIn =
-            (existing?.totalIn ?? 0) +
-            (transaction.amount > 0 ? transaction.amount : 0);
-        const totalOut =
-            (existing?.totalOut ?? 0) +
-            (transaction.amount < 0 ? Math.abs(transaction.amount) : 0);
-        const timestamp = getTimestamp(transaction.date);
+        const timestamp = getTimestamp(date);
 
         txAggregates.set(key, {
             displayName: existing?.displayName ?? name,
-            totalIn,
-            totalOut,
+            totalIn: (existing?.totalIn ?? 0) + inAmount,
+            totalOut: (existing?.totalOut ?? 0) + outAmount,
+            transferIn: (existing?.transferIn ?? 0) + transferIn,
+            transferOut: (existing?.transferOut ?? 0) + transferOut,
             count: (existing?.count ?? 0) + 1,
             lastActivity:
                 timestamp >= (existing?.lastTimestamp ?? 0)
-                    ? transaction.date
+                    ? date
                     : (existing?.lastActivity ?? null),
             lastTimestamp: Math.max(
                 existing?.lastTimestamp ?? 0,
                 timestamp
             ),
         });
+    };
+
+    for (const transaction of transactions) {
+        const amount = Math.abs(transaction.amount);
+        const from = transaction.account?.trim();
+        if (!from) continue;
+
+        if (transaction.type === "transaction") {
+            const to = transaction.toAccount?.trim();
+            if (to) {
+                // Money leaves the source account and lands in the destination.
+                accumulate(from, 0, 0, transaction.date, 0, amount);
+                accumulate(to, 0, 0, transaction.date, amount, 0);
+            } else {
+                // Legacy transfer without a destination: neutral activity.
+                accumulate(from, 0, 0, transaction.date);
+            }
+            continue;
+        }
+
+        if (transaction.amount > 0) {
+            accumulate(from, amount, 0, transaction.date);
+        } else if (transaction.amount < 0) {
+            accumulate(from, 0, amount, transaction.date);
+        } else {
+            accumulate(from, 0, 0, transaction.date);
+        }
     }
 
     const storedByKey = new Map<string, StoredAccount>();
@@ -259,6 +290,8 @@ export const buildAccountSummaries = (
         const openingBalance = stored?.openingBalance ?? 0;
         const totalIn = aggregate?.totalIn ?? 0;
         const totalOut = aggregate?.totalOut ?? 0;
+        const transferIn = aggregate?.transferIn ?? 0;
+        const transferOut = aggregate?.transferOut ?? 0;
 
         summaries.push({
             id: stored?.id ?? makeAccountId(name),
@@ -269,7 +302,8 @@ export const buildAccountSummaries = (
             transactionCount: aggregate?.count ?? 0,
             totalIn,
             totalOut,
-            balance: openingBalance + totalIn - totalOut,
+            balance:
+                openingBalance + totalIn - totalOut + transferIn - transferOut,
             lastActivity: aggregate?.lastActivity ?? null,
             manual: !aggregate,
         });

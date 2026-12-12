@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Target, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
 export interface GoalsHeaderProps {
     adding: boolean;
@@ -12,9 +12,6 @@ export const GoalsHeader: React.FC<GoalsHeaderProps> = ({
 }) => (
     <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]">
-                <Target className="h-5 w-5" />
-            </div>
             <div>
                 <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
                     Goals

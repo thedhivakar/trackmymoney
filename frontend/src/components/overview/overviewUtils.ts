@@ -64,6 +64,7 @@ export const computeOverviewStats = (
     let totalExpenses = 0;
 
     for (const tx of transactions) {
+        if (tx.type === "transaction") continue;
         if (tx.amount > 0) {
             totalIncome += tx.amount;
         } else {
@@ -93,6 +94,7 @@ export const computeCategorySpending = (
     >();
 
     for (const tx of transactions) {
+        if (tx.type === "transaction") continue;
         if (tx.amount >= 0) continue;
 
         const entry = totals.get(tx.category) ?? { amount: 0, count: 0 };

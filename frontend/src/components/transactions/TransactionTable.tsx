@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import React, {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { AgGridReact } from "ag-grid-react";
 import {
@@ -9,6 +16,7 @@ import {
     type ICellRendererParams,
 } from "ag-grid-community";
 import {
+    ArrowLeftRight,
     ChevronLeft,
     ChevronRight,
     Copy,
@@ -50,8 +58,8 @@ export interface TransactionTableProps {
     onToggleRowSelection: (id: string) => void;
     onToggleSelectAllPageRows: () => void;
     onViewTransaction: (transaction: Transaction) => void;
-    onDuplicateTransaction: (transaction: Transaction) => void;
     onEditTransaction: (transaction: Transaction) => void;
+    onDuplicateTransaction: (transaction: Transaction) => void;
     onDeleteTransaction: (id: string) => void;
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
@@ -74,11 +82,13 @@ const buildPageItems = (
         currentPage,
         currentPage + 1,
     ]);
+
     if (currentPage <= 3) {
         pages.add(2);
         pages.add(3);
         pages.add(4);
     }
+
     if (currentPage >= totalPages - 2) {
         pages.add(totalPages - 1);
         pages.add(totalPages - 2);
@@ -90,12 +100,14 @@ const buildPageItems = (
         .sort((a, b) => a - b);
 
     const items: (number | "ellipsis")[] = [];
+
     sorted.forEach((page, index) => {
         if (index > 0 && page - sorted[index - 1] > 1) {
             items.push("ellipsis");
         }
         items.push(page);
     });
+
     return items;
 };
 
@@ -111,13 +123,14 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     onToggleRowSelection,
     onToggleSelectAllPageRows,
     onViewTransaction,
-    onDuplicateTransaction,
     onEditTransaction,
+    onDuplicateTransaction,
     onDeleteTransaction,
     onPageChange,
     onPageSizeChange,
 }) => {
     const gridRef = useRef<AgGridReact<Transaction>>(null);
+
     const [openMenu, setOpenMenu] = useState<OpenMenuState | null>(null);
 
     const fitGridColumns = useCallback(() => {
@@ -126,20 +139,26 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
     useEffect(() => {
         window.addEventListener("resize", fitGridColumns);
-        return () => window.removeEventListener("resize", fitGridColumns);
+
+        return () => {
+            window.removeEventListener("resize", fitGridColumns);
+        };
     }, [fitGridColumns]);
 
     useEffect(() => {
         const raf = window.requestAnimationFrame(() => {
             fitGridColumns();
         });
+
         return () => window.cancelAnimationFrame(raf);
     }, [transactions, currentPage, fitGridColumns]);
 
     useEffect(() => {
         if (!openMenu) return;
+
         const handleOutsideClick = (event: MouseEvent) => {
             const target = event.target as HTMLElement | null;
+
             if (
                 target &&
                 !target.closest("[data-row-menu]") &&
@@ -148,11 +167,13 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 setOpenMenu(null);
             }
         };
+
         const handleScrollOrResize = () => setOpenMenu(null);
 
         document.addEventListener("mousedown", handleOutsideClick);
         window.addEventListener("scroll", handleScrollOrResize, true);
         window.addEventListener("resize", handleScrollOrResize);
+
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
             window.removeEventListener("scroll", handleScrollOrResize, true);
@@ -170,21 +191,29 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     const toggleRowMenu = useCallback(
         (row: Transaction, buttonEl: HTMLButtonElement) => {
             const rect = buttonEl.getBoundingClientRect();
-            const menuWidth = 160;
+            const menuWidth = 176;
+
             const left = Math.max(
                 12,
-                Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth)
+                Math.min(
+                    window.innerWidth - menuWidth - 12,
+                    rect.right - menuWidth
+                )
             );
-            const top = Math.min(window.innerHeight - 212, rect.bottom + 4);
+
+            const top = Math.min(
+                window.innerHeight - 180,
+                rect.bottom + 4
+            );
 
             setOpenMenu((prev) =>
                 prev?.transaction.id === row.id
                     ? null
                     : {
-                        transaction: row,
-                        top,
-                        left,
-                    }
+                          transaction: row,
+                          top,
+                          left,
+                      }
             );
         },
         []
@@ -212,15 +241,20 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                         />
                     </div>
                 ),
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
                     const id = params.data?.id ?? "";
                     const checked = selectedIds.has(id);
+
                     return (
                         <div className="flex h-full w-full items-center justify-center">
                             <CheckboxBox
                                 ariaLabel={`Select ${params.data?.title ?? "transaction"}`}
                                 checked={checked}
-                                onChange={() => id && onToggleRowSelection(id)}
+                                onChange={() =>
+                                    id && onToggleRowSelection(id)
+                                }
                             />
                         </div>
                     );
@@ -231,9 +265,12 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 field: "date",
                 minWidth: 135,
                 flex: 1,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
                     const row = params.data;
                     if (!row) return null;
+
                     return (
                         <div className="flex h-full flex-col justify-center leading-snug">
                             <span className="text-[13px] font-medium text-[#1C1917]">
@@ -251,9 +288,12 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 field: "title",
                 minWidth: 190,
                 flex: 1.5,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
                     const row = params.data;
                     if (!row) return null;
+
                     return (
                         <div className="flex h-full flex-col justify-center leading-snug">
                             <span className="truncate text-[13px] font-semibold text-[#1C1917]">
@@ -271,11 +311,31 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 field: "category",
                 minWidth: 155,
                 flex: 1.1,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const category = params.data?.category;
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
+                    const row = params.data;
+                    if (!row) return null;
+
+                    if (row.type === "transaction") {
+                        return (
+                            <div className="flex h-full items-center">
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[#9A6B0A]">
+                                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                                    <span>Transfer</span>
+                                </span>
+                            </div>
+                        );
+                    }
+
+                    const category = row.category;
                     if (!category) return null;
-                    const meta = CATEGORY_META[category] ?? CATEGORY_META.Shopping;
+
+                    const meta =
+                        CATEGORY_META[category] ?? CATEGORY_META.Shopping;
+
                     const CategoryIcon = meta.icon;
+
                     return (
                         <div className="flex h-full items-center">
                             <span
@@ -293,13 +353,27 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 field: "account",
                 minWidth: 135,
                 flex: 1,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
-                    const account = params.data?.account;
-                    if (!account) return null;
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
+                    const row = params.data;
+                    const account = row?.account;
+
+                    if (!row || !account) return null;
+
+                    const toAccount = row.toAccount?.trim();
+                    const isTransfer = row.type === "transaction";
+
                     return (
                         <div className="flex h-full items-center">
-                            <span className="text-[13px] font-normal text-[#44403C]">
+                            <span className="truncate text-[13px] font-normal text-[#44403C]">
                                 {account}
+                                {isTransfer && toAccount ? (
+                                    <span className="text-[#9A6B0A]">
+                                        {" → "}
+                                        {toAccount}
+                                    </span>
+                                ) : null}
                             </span>
                         </div>
                     );
@@ -310,23 +384,34 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 field: "amount",
                 minWidth: 135,
                 flex: 1,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
                     const row = params.data;
                     if (!row) return null;
-                    const isExpense = row.amount < 0;
+
+                    const isTransfer = row.type === "transaction";
+                    const isExpense = !isTransfer && row.amount < 0;
+
+                    const AmountIcon = isTransfer
+                        ? ArrowLeftRight
+                        : isExpense
+                          ? TrendingDown
+                          : TrendingUp;
+
+                    const tone = isTransfer
+                        ? "text-[#9A6B0A]"
+                        : isExpense
+                          ? "text-[#C8372D]"
+                          : "text-[#1B5E3A]";
+
                     return (
                         <div className="flex h-full items-center gap-1.5">
-                            {isExpense ? (
-                                <TrendingDown className="h-3.5 w-3.5 shrink-0 text-[#C8372D]" />
-                            ) : (
-                                <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
-                            )}
+                            <AmountIcon
+                                className={`h-3.5 w-3.5 shrink-0 ${tone}`}
+                            />
                             <span
-                                className={`text-[13px] font-semibold tabular-nums ${
-                                    isExpense
-                                        ? "text-[#C8372D]"
-                                        : "text-[#1B5E3A]"
-                                }`}
+                                className={`text-[13px] font-semibold tabular-nums ${tone}`}
                             >
                                 {formatSpacedINR(row.amount)}
                             </span>
@@ -339,9 +424,12 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 field: "type",
                 minWidth: 105,
                 flex: 0.8,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
                     const type = params.data?.type;
                     if (!type) return null;
+
                     return (
                         <div className="flex h-full items-center">
                             <span className="inline-flex items-center rounded-full bg-[#F3F1EC] px-2.5 py-1 text-[11px] font-medium capitalize leading-none text-[#57534E]">
@@ -361,10 +449,15 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 sortable: false,
                 filter: false,
                 resizable: false,
-                cellRenderer: (params: ICellRendererParams<Transaction>) => {
+                cellRenderer: (
+                    params: ICellRendererParams<Transaction>
+                ) => {
                     const row = params.data;
                     if (!row) return null;
-                    const isOpen = openMenu?.transaction.id === row.id;
+
+                    const isOpen =
+                        openMenu?.transaction.id === row.id;
+
                     return (
                         <div
                             data-row-menu
@@ -421,7 +514,15 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     const handleCellClicked = useCallback(
         (event: CellClickedEvent<Transaction>) => {
             const colId = event.column.getColId();
-            if (colId === "select" || colId === "actions" || !event.data) return;
+
+            if (
+                colId === "select" ||
+                colId === "actions" ||
+                !event.data
+            ) {
+                return;
+            }
+
             onViewTransaction(event.data);
         },
         [onViewTransaction]
@@ -433,9 +534,19 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
     const showingStart =
         filteredCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-    const showingEnd = Math.min(filteredCount, currentPage * pageSize);
+
+    const showingEnd = Math.min(
+        filteredCount,
+        currentPage * pageSize
+    );
+
     const rowHeight = dense ? 46 : 58;
-    const gridContainerHeight = Math.max(44, 44 + transactions.length * rowHeight);
+
+    const gridContainerHeight = Math.max(
+        44,
+        44 + transactions.length * rowHeight
+    );
+
     const pageItems = buildPageItems(currentPage, totalPages);
 
     return (
@@ -490,10 +601,13 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             <span className="text-[11.5px] text-[#78716C]">
                                 Rows
                             </span>
+
                             <select
                                 value={pageSize}
                                 onChange={(e) =>
-                                    onPageSizeChange(Number(e.target.value))
+                                    onPageSizeChange(
+                                        Number(e.target.value)
+                                    )
                                 }
                                 className="h-8 cursor-pointer rounded-lg border border-[#EAE5DA] bg-white px-2 text-[11.5px] font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
                             >
@@ -511,12 +625,15 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                 aria-label="Previous page"
                                 disabled={currentPage <= 1}
                                 onClick={() =>
-                                    onPageChange(Math.max(1, currentPage - 1))
+                                    onPageChange(
+                                        Math.max(1, currentPage - 1)
+                                    )
                                 }
                                 className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-[#EAE5DA] bg-white text-stone-700 transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
+
                             {pageItems.map((item, index) =>
                                 item === "ellipsis" ? (
                                     <span
@@ -529,7 +646,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                     <button
                                         key={item}
                                         type="button"
-                                        onClick={() => onPageChange(item)}
+                                        onClick={() =>
+                                            onPageChange(item)
+                                        }
                                         aria-current={
                                             item === currentPage
                                                 ? "page"
@@ -545,13 +664,17 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                     </button>
                                 )
                             )}
+
                             <button
                                 type="button"
                                 aria-label="Next page"
                                 disabled={currentPage >= totalPages}
                                 onClick={() =>
                                     onPageChange(
-                                        Math.min(totalPages, currentPage + 1)
+                                        Math.min(
+                                            totalPages,
+                                            currentPage + 1
+                                        )
                                     )
                                 }
                                 className="grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-[#EAE5DA] bg-white text-stone-700 transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-40"
@@ -571,13 +694,14 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                         style={{
                             top: `${openMenu.top}px`,
                             left: `${openMenu.left}px`,
-                            width: "160px",
+                            width: "176px",
                         }}
                         onPointerDown={(e) => e.stopPropagation()}
                         onMouseDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
                         className="font-inter fixed z-[9999] rounded-xl border border-[#EAE5DA] bg-white py-1 text-xs shadow-xl"
                     >
+                        {/* View Details */}
                         <button
                             type="button"
                             onClick={() => {
@@ -590,6 +714,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             <Eye className="h-3.5 w-3.5 text-stone-500" />
                             <span>View Details</span>
                         </button>
+
+                        {/* Edit */}
                         <button
                             type="button"
                             onClick={() => {
@@ -602,6 +728,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             <Pencil className="h-3.5 w-3.5 text-stone-500" />
                             <span>Edit</span>
                         </button>
+
+                        {/* Duplicate */}
                         <button
                             type="button"
                             onClick={() => {
@@ -614,6 +742,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             <Copy className="h-3.5 w-3.5 text-stone-500" />
                             <span>Duplicate</span>
                         </button>
+
+                        {/* Delete */}
                         <button
                             type="button"
                             onClick={() => {

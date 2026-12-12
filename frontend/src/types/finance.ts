@@ -1,4 +1,8 @@
-export type TransactionType = "income" | "expense";
+/**
+ * "transaction" represents a transfer between the user's own accounts.
+ * It is tracked for history but excluded from income / expense totals.
+ */
+export type TransactionType = "income" | "expense" | "transaction";
 
 export type TransactionCategory =
     | "Health"
@@ -18,6 +22,7 @@ export type NavSectionId =
     | "budgets"
     | "goals"
     | "accounts"
+    | "whatsapp"
     | "reports"
     | "settings";
 
@@ -47,6 +52,7 @@ export interface Transaction {
     subtitle: string;
     category: TransactionCategory;
     account: string;
+    toAccount?: string;
     amount: number;
     type: TransactionType;
     referenceId?: string;

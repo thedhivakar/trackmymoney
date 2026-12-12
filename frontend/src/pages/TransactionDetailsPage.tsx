@@ -65,7 +65,9 @@ const TransactionDetailsView: React.FC<TransactionDetailsViewProps> = ({
         () =>
             Array.from(
                 new Set(
-                    transactions.map((item) => item.account).filter(Boolean)
+                    transactions
+                        .flatMap((item) => [item.account, item.toAccount])
+                        .filter((name): name is string => Boolean(name))
                 )
             ),
         [transactions]
