@@ -12,6 +12,7 @@ const ALLOWED_FIELDS = [
     "subtitle",
     "category",
     "account",
+    "toAccount",
     "amount",
     "type",
     "referenceId",
@@ -33,6 +34,19 @@ function pickAllowedFields(body = {}) {
     return clean;
 }
 
+// "transaction" is a transfer between the user's own accounts. It keeps a
+// positive amount so it is never counted as an expense, and the frontend
+// excludes it from income totals as well.
+const ALLOWED_TYPES = new Set(["income", "expense", "transaction"]);
+
+function normalizeType(value) {
+    return ALLOWED_TYPES.has(value) ? value : "expense";
+}
+
+function signedAmountFor(type, amount) {
+    return type === "expense" ? -Math.abs(amount) : Math.abs(amount);
+}
+
 // GET /api/transactions
 router.get("/", async (req, res, next) => {
     try {
@@ -41,7 +55,10 @@ router.get("/", async (req, res, next) => {
             query.month = req.query.month;
         }
         if (req.query.account && req.query.account !== "all") {
-            query.account = req.query.account;
+            query.$or = [
+                { account: req.query.account },
+                { toAccount: req.query.account },
+            ];
         }
         if (req.query.category && req.query.category !== "all") {
             query.category = req.query.category;
@@ -89,15 +106,35 @@ router.post("/", async (req, res, next) => {
             return res.status(400).json({ message: "Valid amount is required" });
         }
 
-        const type = data.type === "income" ? "income" : "expense";
-        const signedAmount =
-            type === "expense" ? -Math.abs(numericAmount) : Math.abs(numericAmount);
+        const type = normalizeType(data.type);
+        const signedAmount = signedAmountFor(type, numericAmount);
+
+        let toAccount = String(data.toAccount ?? "").trim();
+        if (type === "transaction") {
+            const fromAccount = String(data.account ?? "").trim();
+            if (!toAccount) {
+                return res.status(400).json({
+                    message: "Choose the destination account for this transfer.",
+                });
+            }
+            if (
+                fromAccount &&
+                fromAccount.toLowerCase() === toAccount.toLowerCase()
+            ) {
+                return res.status(400).json({
+                    message: "From and To accounts must be different.",
+                });
+            }
+        } else {
+            toAccount = "";
+        }
 
         const created = await Transaction.create({
             ...data,
             userId: req.user._id,
             type,
             amount: signedAmount,
+            toAccount,
         });
 
         res.status(201).json({ transaction: created });
@@ -125,15 +162,39 @@ router.patch("/:id", async (req, res, next) => {
         const patch = pickAllowedFields(req.body);
 
         if (patch.amount !== undefined || patch.type !== undefined) {
-            const nextType = patch.type ?? existing.type;
+            const nextType = normalizeType(patch.type ?? existing.type);
             const rawAmount =
                 patch.amount !== undefined ? Number(patch.amount) : existing.amount;
             if (Number.isNaN(rawAmount)) {
                 return res.status(400).json({ message: "Invalid amount" });
             }
             patch.type = nextType;
-            patch.amount =
-                nextType === "expense" ? -Math.abs(rawAmount) : Math.abs(rawAmount);
+            patch.amount = signedAmountFor(nextType, rawAmount);
+
+            if (nextType === "transaction") {
+                const fromAccount = String(
+                    patch.account ?? existing.account ?? ""
+                ).trim();
+                const toAccount = String(
+                    patch.toAccount ?? existing.toAccount ?? ""
+                ).trim();
+                if (!toAccount) {
+                    return res.status(400).json({
+                        message: "Choose the destination account for this transfer.",
+                    });
+                }
+                if (
+                    fromAccount &&
+                    fromAccount.toLowerCase() === toAccount.toLowerCase()
+                ) {
+                    return res.status(400).json({
+                        message: "From and To accounts must be different.",
+                    });
+                }
+                patch.toAccount = toAccount;
+            } else {
+                patch.toAccount = "";
+            }
         }
 
         Object.assign(existing, patch);

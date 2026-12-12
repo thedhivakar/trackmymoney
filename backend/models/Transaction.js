@@ -33,10 +33,11 @@ const transactionSchema = new mongoose.Schema(
             index: true,
         },
         account: { type: String, required: true, trim: true, index: true },
+        toAccount: { type: String, trim: true },
         amount: { type: Number, required: true },
         type: {
             type: String,
-            enum: ["income", "expense"],
+            enum: ["income", "expense", "transaction"],
             required: true,
             index: true,
         },

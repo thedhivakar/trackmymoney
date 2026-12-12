@@ -5,6 +5,8 @@ import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import authRouter from "./routes/auth.js";
 import transactionsRouter from "./routes/transactions.js";
+import coachRouter from "./routes/coach.js";
+import whatsappRouter from "./routes/whatsapp.js";
 import { requireAuth } from "./middleware/auth.js";
 
 const PORT = process.env.PORT || 5000;
@@ -20,7 +22,14 @@ app.use(
     })
 );
 app.use(cookieParser());
-app.use(express.json({ limit: "10mb" }));
+app.use(
+    express.json({
+        limit: "10mb",
+        verify: (req, _res, buf) => {
+            req.rawBody = buf;
+        },
+    })
+);
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 app.get("/api/health", (_req, res) => {
@@ -29,6 +38,8 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/transactions", requireAuth, transactionsRouter);
+app.use("/api/coach", requireAuth, coachRouter);
+app.use("/api/whatsapp", whatsappRouter);
 
 app.use((err, _req, res, _next) => {
     console.error(err);

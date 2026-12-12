@@ -14,6 +14,17 @@ const userSchema = new mongoose.Schema(
         avatarUrl: { type: String, default: "" },
         profileDate: { type: String, default: "" },
         lastLoginAt: { type: Date, default: null },
+        whatsappNumber: {
+            type: String,
+            trim: true,
+            default: undefined,
+            unique: true,
+            sparse: true,
+        },
+        whatsappLinkedAt: { type: Date, default: null },
+        whatsappLinkCode: { type: String, default: undefined },
+        whatsappLinkCodeExpires: { type: Date, default: null },
+        financeSnapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
     },
     { timestamps: true }
 );
