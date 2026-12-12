@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import type { FormEvent } from "react";
-import { Check, Lock, X } from "lucide-react";
+import { Lock, Save, X } from "lucide-react";
 import {
-    ACCOUNT_INPUT_CLASSES,
     ACCOUNT_TYPES,
     ACCOUNT_TYPE_META,
     type AccountDraft,
@@ -15,6 +14,12 @@ export interface AccountEditFormProps {
     onCancel: () => void;
     onSubmit: (draft: AccountDraft) => boolean;
 }
+
+const inputClasses =
+    "h-10 w-full rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-[#1C1917] placeholder:text-[#A8A29E] outline-none transition focus:border-[#9A6B0A] focus:ring-2 focus:ring-[#F4E3B2]/60";
+
+const labelClasses =
+    "mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]";
 
 export const AccountEditForm: React.FC<AccountEditFormProps> = ({
     account,
@@ -41,75 +46,113 @@ export const AccountEditForm: React.FC<AccountEditFormProps> = ({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="relative">
-                    <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        disabled={nameLocked}
-                        placeholder="Account name"
-                        aria-label="Edit account name"
-                        className={`${ACCOUNT_INPUT_CLASSES} w-full pr-8 disabled:cursor-not-allowed disabled:opacity-70`}
-                    />
-                    {nameLocked && (
-                        <Lock className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
-                    )}
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                    <label htmlFor="edit-account-name" className={labelClasses}>
+                        Account name
+                    </label>
+                    <div className="relative">
+                        <input
+                            id="edit-account-name"
+                            type="text"
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            disabled={nameLocked}
+                            placeholder="Account name"
+                            className={`${inputClasses} pr-9 disabled:cursor-not-allowed disabled:bg-[#FCFBF7] disabled:opacity-70`}
+                        />
+                        {nameLocked && (
+                            <Lock className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
+                        )}
+                    </div>
                 </div>
-                <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as AccountType)}
-                    aria-label="Edit account type"
-                    className={`${ACCOUNT_INPUT_CLASSES} cursor-pointer`}
-                >
-                    {ACCOUNT_TYPES.map((item) => (
-                        <option key={item} value={item}>
-                            {ACCOUNT_TYPE_META[item].label}
-                        </option>
-                    ))}
-                </select>
-                <input
-                    type="text"
-                    value={institution}
-                    onChange={(e) => setInstitution(e.target.value)}
-                    placeholder="Bank / provider (optional)"
-                    aria-label="Edit bank or provider"
-                    className={ACCOUNT_INPUT_CLASSES}
-                />
-                <input
-                    type="number"
-                    step="1"
-                    value={openingInput}
-                    onChange={(e) => setOpeningInput(e.target.value)}
-                    placeholder="Opening balance (₹)"
-                    aria-label="Edit opening balance"
-                    className={ACCOUNT_INPUT_CLASSES}
-                />
+
+                <div>
+                    <label htmlFor="edit-account-type" className={labelClasses}>
+                        Account type
+                    </label>
+                    <select
+                        id="edit-account-type"
+                        value={type}
+                        onChange={(event) =>
+                            setType(event.target.value as AccountType)
+                        }
+                        className={`${inputClasses} cursor-pointer`}
+                    >
+                        {ACCOUNT_TYPES.map((item) => (
+                            <option key={item} value={item}>
+                                {ACCOUNT_TYPE_META[item].label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div>
+                    <label
+                        htmlFor="edit-account-opening"
+                        className={labelClasses}
+                    >
+                        Opening balance (₹)
+                    </label>
+                    <input
+                        id="edit-account-opening"
+                        type="number"
+                        step="1"
+                        value={openingInput}
+                        onChange={(event) =>
+                            setOpeningInput(event.target.value)
+                        }
+                        placeholder="0"
+                        className={inputClasses}
+                    />
+                </div>
+
+                <div className="sm:col-span-2">
+                    <label
+                        htmlFor="edit-account-institution"
+                        className={labelClasses}
+                    >
+                        Bank / provider{" "}
+                        <span className="normal-case tracking-normal text-[#C8C2B6]">
+                            (optional)
+                        </span>
+                    </label>
+                    <input
+                        id="edit-account-institution"
+                        type="text"
+                        value={institution}
+                        onChange={(event) =>
+                            setInstitution(event.target.value)
+                        }
+                        placeholder="e.g., HDFC Bank"
+                        className={inputClasses}
+                    />
+                </div>
             </div>
 
             {nameLocked && (
-                <p className="text-[10.5px] text-[#A8A29E]">
+                <p className="rounded-xl border border-[#F4E3B2] bg-[#FDF3D7] px-3 py-2 text-[10.5px] leading-relaxed text-[#9A6B0A]">
                     This account is linked to transactions, so its name stays
                     fixed to keep balances accurate.
                 </p>
             )}
 
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 border-t border-[#EFECE4] pt-3">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-[#FCFBF7]"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-4 text-xs font-semibold text-[#57534E] transition hover:bg-[#F5F2EB]"
                 >
-                    <X className="h-3 w-3" />
-                    <span>Cancel</span>
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
                 </button>
                 <button
                     type="submit"
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-3.5 text-xs font-semibold text-[#9A6B0A] transition hover:bg-[#FCEBBE]"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[#9A6B0A] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#825806]"
                 >
-                    <Check className="h-3 w-3" />
-                    <span>Update</span>
+                    <Save className="h-3.5 w-3.5" />
+                    Save changes
                 </button>
             </div>
         </form>

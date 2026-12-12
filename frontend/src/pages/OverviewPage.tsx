@@ -42,7 +42,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
     const showSkeleton = loading && transactions.length === 0;
 
     return (
-        <div className="font-inter space-y-6 p-6 text-stone-900 sm:p-8">
+        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
             <OverviewHeader
                 greeting={greeting}
                 loginLabel={loginLabel}

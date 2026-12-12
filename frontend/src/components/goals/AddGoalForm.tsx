@@ -1,13 +1,23 @@
 import React, { useState } from "react";
 import type { FormEvent } from "react";
-import { Save } from "lucide-react";
-import { GOAL_INPUT_CLASSES, type GoalDraft } from "./goalsUtils";
+import { Save, X } from "lucide-react";
+import { type GoalDraft } from "./goalsUtils";
 
 export interface AddGoalFormProps {
     onCreate: (draft: GoalDraft) => boolean;
+    onCancel?: () => void;
 }
 
-export const AddGoalForm: React.FC<AddGoalFormProps> = ({ onCreate }) => {
+const inputClasses =
+    "h-10 w-full rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-[#1C1917] placeholder:text-[#A8A29E] outline-none transition focus:border-[#9A6B0A] focus:ring-2 focus:ring-[#F4E3B2]/60";
+
+const labelClasses =
+    "mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]";
+
+export const AddGoalForm: React.FC<AddGoalFormProps> = ({
+    onCreate,
+    onCancel,
+}) => {
     const [title, setTitle] = useState("");
     const [targetInput, setTargetInput] = useState("");
     const [savedInput, setSavedInput] = useState("");
@@ -29,45 +39,80 @@ export const AddGoalForm: React.FC<AddGoalFormProps> = ({ onCreate }) => {
     };
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="grid grid-cols-1 gap-3 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs sm:grid-cols-4"
-        >
-            <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Goal name (e.g., New Laptop)"
-                aria-label="Goal name"
-                className={GOAL_INPUT_CLASSES}
-            />
-            <input
-                type="number"
-                min="1"
-                step="1"
-                value={targetInput}
-                onChange={(e) => setTargetInput(e.target.value)}
-                placeholder="Target amount (₹)"
-                aria-label="Target amount"
-                className={GOAL_INPUT_CLASSES}
-            />
-            <input
-                type="number"
-                min="0"
-                step="1"
-                value={savedInput}
-                onChange={(e) => setSavedInput(e.target.value)}
-                placeholder="Already saved (₹, optional)"
-                aria-label="Already saved amount"
-                className={GOAL_INPUT_CLASSES}
-            />
-            <button
-                type="submit"
-                className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-xs font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE]"
-            >
-                <Save className="h-3.5 w-3.5" />
-                <span>Save Goal</span>
-            </button>
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                    <label htmlFor="new-goal-title" className={labelClasses}>
+                        Goal name
+                    </label>
+                    <input
+                        id="new-goal-title"
+                        type="text"
+                        value={title}
+                        onChange={(event) => setTitle(event.target.value)}
+                        placeholder="e.g., New Laptop"
+                        className={inputClasses}
+                        autoFocus
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="new-goal-target" className={labelClasses}>
+                        Target amount (₹)
+                    </label>
+                    <input
+                        id="new-goal-target"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={targetInput}
+                        onChange={(event) =>
+                            setTargetInput(event.target.value)
+                        }
+                        placeholder="0"
+                        className={inputClasses}
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="new-goal-saved" className={labelClasses}>
+                        Already saved (₹){" "}
+                        <span className="normal-case tracking-normal text-[#C8C2B6]">
+                            (optional)
+                        </span>
+                    </label>
+                    <input
+                        id="new-goal-saved"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={savedInput}
+                        onChange={(event) =>
+                            setSavedInput(event.target.value)
+                        }
+                        placeholder="0"
+                        className={inputClasses}
+                    />
+                </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-[#EFECE4] pt-3">
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-4 text-xs font-semibold text-[#57534E] transition hover:bg-[#F5F2EB]"
+                >
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[#9A6B0A] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#825806]"
+                >
+                    <Save className="h-3.5 w-3.5" />
+                    Save Goal
+                </button>
+            </div>
         </form>
     );
 };

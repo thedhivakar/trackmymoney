@@ -67,7 +67,7 @@ export const MoneyCoachPanel: React.FC<MoneyCoachPanelProps> = ({
                         <p className="flex items-center gap-1.5 text-sm font-semibold">
                             Money Coach
                             <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-[#F4E3B2]">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#7ED0A3]" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#7FCFAE]" />
                                 Live
                             </span>
                         </p>

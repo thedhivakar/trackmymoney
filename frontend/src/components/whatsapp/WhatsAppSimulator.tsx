@@ -60,7 +60,7 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
         <section className="flex flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
             <header className="flex items-start justify-between gap-3 border-b border-[#EAE5DA] px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E6F4EC] text-[#1B5E3A]">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E4F1EA] text-[#0B4F3A]">
                         <Bot className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
@@ -103,7 +103,7 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
                             <div
                                 className={
                                     isUser
-                                        ? "max-w-[86%] rounded-2xl rounded-br-md bg-[#DCF8C6] px-3 py-2 text-[11.5px] leading-relaxed text-[#1C1917] shadow-2xs"
+                                        ? "max-w-[86%] rounded-2xl rounded-br-md bg-[#DDF0E5] px-3 py-2 text-[11.5px] leading-relaxed text-[#1C1917] shadow-2xs"
                                         : "max-w-[88%] rounded-2xl rounded-bl-md border border-[#EAE5DA] bg-white px-3 py-2 text-[11.5px] leading-relaxed text-[#1C1917] shadow-2xs"
                                 }
                             >
@@ -130,9 +130,9 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
                 {sending && (
                     <div className="mr-auto flex w-fit items-center gap-2 rounded-2xl rounded-bl-md border border-[#EAE5DA] bg-white px-3 py-2.5 shadow-2xs">
                         <span className="flex items-center gap-1">
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1B5E3A] [animation-delay:-0.3s]" />
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1B5E3A] [animation-delay:-0.15s]" />
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1B5E3A]" />
+                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0B4F3A] [animation-delay:-0.3s]" />
+                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0B4F3A] [animation-delay:-0.15s]" />
+                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0B4F3A]" />
                         </span>
                         <span className="text-[10.5px] text-[#78716C]">
                             Typing…
@@ -149,7 +149,7 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
                             type="button"
                             onClick={() => onSend(command)}
                             disabled={sending}
-                            className="cursor-pointer rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 py-1 font-mono text-[10px] font-medium text-[#57534E] transition hover:border-[#CBE6D6] hover:bg-[#E6F4EC] hover:text-[#1B5E3A] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="cursor-pointer rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 py-1 font-mono text-[10px] font-medium text-[#57534E] transition hover:border-[#BFDCCB] hover:bg-[#E4F1EA] hover:text-[#0B4F3A] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {command}
                         </button>
@@ -163,13 +163,13 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
                         onChange={(event) => setDraft(event.target.value)}
                         placeholder="Type a WhatsApp message…"
                         aria-label="Simulated WhatsApp message"
-                        className="h-9 min-w-0 flex-1 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-[11.5px] text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1B5E3A] focus:outline-none"
+                        className="h-9 min-w-0 flex-1 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-[11.5px] text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#0B4F3A] focus:outline-none"
                     />
                     <button
                         type="submit"
                         disabled={!draft.trim() || sending}
                         aria-label="Send simulated message"
-                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#1B5E3A] text-white transition hover:bg-[#154A2E] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#0B4F3A] text-white transition hover:bg-[#083D2D] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         <Send className="h-3.5 w-3.5" />
                     </button>

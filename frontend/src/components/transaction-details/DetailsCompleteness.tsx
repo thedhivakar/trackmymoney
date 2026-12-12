@@ -49,7 +49,7 @@ export const DetailsCompleteness: React.FC<DetailsCompletenessProps> = ({
                         className="flex items-center gap-1.5 text-[11.5px]"
                     >
                         {check.done ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0B4F3A]" />
                         ) : (
                             <Circle className="h-3.5 w-3.5 shrink-0 text-[#C8C2B6]" />
                         )}

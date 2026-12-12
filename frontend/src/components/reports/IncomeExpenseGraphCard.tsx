@@ -1,0 +1,249 @@
+import React, { useMemo } from "react";
+import { Inbox, TrendingUp } from "lucide-react";
+import {
+    type CashFlowMonthRow,
+    formatSpacedINR,
+} from "./reportUtils";
+
+export interface IncomeExpenseGraphCardProps {
+    rows: CashFlowMonthRow[];
+}
+
+const MAX_MONTHS = 12;
+
+const formatShortMonth = (label: string): string => {
+    const parsed = Date.parse(`1 ${label}`);
+    if (Number.isNaN(parsed)) return label;
+
+    return new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        year: "2-digit",
+    }).format(new Date(parsed));
+};
+
+export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
+    rows,
+}) => {
+    const visibleRows = useMemo(
+        () => rows.slice(0, MAX_MONTHS).reverse(),
+        [rows]
+    );
+    const monthCount = visibleRows.length;
+
+    const peak = visibleRows.reduce(
+        (max, row) => Math.max(max, row.income, row.expense),
+        0
+    );
+
+    const points = useMemo(() => {
+        return visibleRows.map((row, index) => {
+            const x =
+                monthCount <= 1 ? 50 : (index / Math.max(1, monthCount - 1)) * 100;
+            const toY = (value: number) =>
+                peak > 0 ? ((peak - value) / peak) * 100 : 100;
+
+            return {
+                row,
+                income: { x, y: toY(row.income) },
+                expense: { x, y: toY(row.expense) },
+            };
+        });
+    }, [visibleRows, monthCount, peak]);
+
+    const incomeLine = points
+        .map((point) => `${point.income.x},${point.income.y}`)
+        .join(" ");
+    const expenseLine = points
+        .map((point) => `${point.expense.x},${point.expense.y}`)
+        .join(" ");
+    const incomeArea = `0,100 ${incomeLine} 100,100`;
+    const expenseArea = `0,100 ${expenseLine} 100,100`;
+
+    const totalIncome = visibleRows.reduce((sum, row) => sum + row.income, 0);
+    const totalExpense = visibleRows.reduce((sum, row) => sum + row.expense, 0);
+
+    return (
+        <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-2">
+                    <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
+                        <TrendingUp className="h-4 w-4" />
+                    </span>
+                    <div>
+                        <h2 className="text-sm font-semibold text-[#1C1917]">
+                            Income vs Expense
+                        </h2>
+                        <p className="text-[11px] text-[#78716C]">
+                            Monthly movement · latest{" "}
+                            {monthCount === 1
+                                ? "month"
+                                : `${monthCount} months`}
+                        </p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-medium text-[#78716C]">
+                    <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#0B4F3A]" />
+                        Income
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-[#A3201A]" />
+                        Expense
+                    </span>
+                </div>
+            </div>
+
+            {monthCount === 0 ? (
+                <div className="mt-4 flex flex-col items-center justify-center gap-2 py-10 text-xs text-[#78716C]">
+                    <Inbox className="h-5 w-5 text-[#C8C2B6]" />
+                    <span>No monthly data to graph for this period.</span>
+                </div>
+            ) : (
+                <>
+                    <div className="relative mt-5">
+                        <div className="absolute inset-x-0 top-0 flex h-48 flex-col justify-between">
+                            {[0, 1, 2, 3, 4].map((line) => (
+                                <div
+                                    key={line}
+                                    className="border-t border-dashed border-[#EFECE4]"
+                                />
+                            ))}
+                        </div>
+
+                        <div className="relative h-48">
+                            <svg
+                                className="absolute inset-0 h-full w-full"
+                                viewBox="0 0 100 100"
+                                preserveAspectRatio="none"
+                                aria-hidden="true"
+                            >
+                                <defs>
+                                    <linearGradient
+                                        id="income-area-fill"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stopColor="#0B4F3A"
+                                            stopOpacity="0.16"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stopColor="#0B4F3A"
+                                            stopOpacity="0"
+                                        />
+                                    </linearGradient>
+                                    <linearGradient
+                                        id="expense-area-fill"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stopColor="#A3201A"
+                                            stopOpacity="0.14"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stopColor="#A3201A"
+                                            stopOpacity="0"
+                                        />
+                                    </linearGradient>
+                                </defs>
+
+                                <polygon
+                                    points={incomeArea}
+                                    fill="url(#income-area-fill)"
+                                />
+                                <polygon
+                                    points={expenseArea}
+                                    fill="url(#expense-area-fill)"
+                                />
+                                <polyline
+                                    points={incomeLine}
+                                    fill="none"
+                                    stroke="#0B4F3A"
+                                    strokeWidth="1.9"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    vectorEffect="non-scaling-stroke"
+                                />
+                                <polyline
+                                    points={expenseLine}
+                                    fill="none"
+                                    stroke="#A3201A"
+                                    strokeWidth="1.9"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    vectorEffect="non-scaling-stroke"
+                                />
+                            </svg>
+
+                            {points.map((point) => (
+                                <React.Fragment key={point.row.month}>
+                                    <span
+                                        title={`Income ${formatSpacedINR(
+                                            point.row.income
+                                        )}`}
+                                        className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0B4F3A] ring-2 ring-white"
+                                        style={{
+                                            left: `${point.income.x}%`,
+                                            top: `${point.income.y}%`,
+                                        }}
+                                    />
+                                    <span
+                                        title={`Expense ${formatSpacedINR(
+                                            point.row.expense
+                                        )}`}
+                                        className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A3201A] ring-2 ring-white"
+                                        style={{
+                                            left: `${point.expense.x}%`,
+                                            top: `${point.expense.y}%`,
+                                        }}
+                                    />
+                                </React.Fragment>
+                            ))}
+                        </div>
+
+                        <div className="mt-2 flex">
+                            {visibleRows.map((row) => (
+                                <div
+                                    key={row.month}
+                                    className="flex-1 truncate text-center text-[10px] font-medium text-[#78716C]"
+                                >
+                                    {formatShortMonth(row.month)}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-[#EFECE4] bg-[#FCFBF7] p-3">
+                        <div>
+                            <p className="text-[10.5px] text-[#A8A29E]">
+                                Total income
+                            </p>
+                            <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#0B4F3A]">
+                                {formatSpacedINR(totalIncome)}
+                            </p>
+                        </div>
+                        <div className="border-l border-[#EFECE4] pl-3">
+                            <p className="text-[10.5px] text-[#A8A29E]">
+                                Total expense
+                            </p>
+                            <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#A3201A]">
+                                {formatSpacedINR(totalExpense)}
+                            </p>
+                        </div>
+                    </div>
+                </>
+            )}
+        </section>
+    );
+};
+
+export default IncomeExpenseGraphCard;

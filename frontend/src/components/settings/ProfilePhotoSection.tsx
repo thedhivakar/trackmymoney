@@ -69,7 +69,7 @@ export const ProfilePhotoSection: React.FC<ProfilePhotoSectionProps> = ({
                     type="button"
                     onClick={onRemovePhoto}
                     disabled={saving}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[#70674f] transition hover:text-rose-600 disabled:opacity-60"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[#70674f] transition hover:text-[#A3201A] disabled:opacity-60"
                 >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Remove</span>

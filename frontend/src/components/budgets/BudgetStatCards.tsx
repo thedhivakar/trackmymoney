@@ -55,7 +55,7 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
         totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Monthly Budget"
                 value={formatSpacedINR(totalBudget)}
@@ -71,8 +71,8 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                 value={formatSpacedINR(totalSpent)}
                 hint={`${usedPercent}% of budget · ${monthLabel}`}
                 icon={<TrendingDown className="h-4 w-4" />}
-                iconBox="bg-[#FCEAEA] text-[#C8372D]"
-                valueColor="text-[#C8372D]"
+                iconBox="bg-[#FBEAE8] text-[#A3201A]"
+                valueColor="text-[#A3201A]"
             />
             <StatCard
                 label={remaining < 0 ? "Over Budget" : "Remaining"}
@@ -85,8 +85,8 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                         : "Still available this month"
                 }
                 icon={<PiggyBank className="h-4 w-4" />}
-                iconBox="bg-[#E6F4EC] text-[#1B5E3A]"
-                valueColor={remaining < 0 ? "text-[#C8372D]" : "text-[#1B5E3A]"}
+                iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
+                valueColor={remaining < 0 ? "text-[#A3201A]" : "text-[#0B4F3A]"}
             />
             <StatCard
                 label="Over Budget"
@@ -101,11 +101,11 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                 icon={<AlertTriangle className="h-4 w-4" />}
                 iconBox={
                     overCount > 0
-                        ? "bg-[#FCEAEA] text-[#C8372D]"
+                        ? "bg-[#FBEAE8] text-[#A3201A]"
                         : "bg-[#EFECE4] text-[#736E5E]"
                 }
                 valueColor={
-                    overCount > 0 ? "text-[#C8372D]" : "text-[#1C1917]"
+                    overCount > 0 ? "text-[#A3201A]" : "text-[#1C1917]"
                 }
             />
         </div>

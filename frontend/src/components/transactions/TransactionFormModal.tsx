@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Clock, X } from "lucide-react";
+import {
+    ArrowDownRight,
+    ArrowLeftRight,
+    ArrowUpRight,
+    Calendar,
+    Clock,
+    X,
+    type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import type {
     Transaction,
@@ -30,16 +38,52 @@ export interface TransactionFormModalProps {
 }
 
 const inputClasses =
-    "border-[#EAE5DA] bg-[#FCFBF7] text-stone-900 placeholder-stone-400 focus:border-[#9A6B0A]";
+    "h-10 w-full rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-[#1C1917] placeholder:text-[#A8A29E] outline-none transition focus:border-[#9A6B0A] focus:ring-2 focus:ring-[#F4E3B2]/60";
 
-const labelClasses = "mb-1 block font-medium text-stone-700";
+const labelClasses =
+    "mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]";
 
-const typeNoun = (type: TransactionType): string =>
-    type === "income"
-        ? "Income"
-        : type === "expense"
-          ? "Expense"
-          : "Transaction";
+const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
+    { value: "expense", label: "Expense" },
+    { value: "income", label: "Income" },
+    { value: "transaction", label: "Transfer" },
+];
+
+interface TypeMeta {
+    label: string;
+    icon: LucideIcon;
+    activeCard: string;
+    iconBox: string;
+    amountBadge: string;
+    saveButton: string;
+}
+
+const TYPE_META: Record<TransactionType, TypeMeta> = {
+    expense: {
+        label: "Expense",
+        icon: ArrowDownRight,
+        activeCard: "border-[#F0C4C0] bg-[#FBEAE8] text-[#A3201A]",
+        iconBox: "bg-[#FBEAE8] text-[#A3201A]",
+        amountBadge: "bg-[#FBEAE8] text-[#A3201A]",
+        saveButton: "bg-[#A3201A] hover:bg-[#871A15]",
+    },
+    income: {
+        label: "Income",
+        icon: ArrowUpRight,
+        activeCard: "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]",
+        iconBox: "bg-[#E4F1EA] text-[#0B4F3A]",
+        amountBadge: "bg-[#E4F1EA] text-[#0B4F3A]",
+        saveButton: "bg-[#0B4F3A] hover:bg-[#083D2D]",
+    },
+    transaction: {
+        label: "Transfer",
+        icon: ArrowLeftRight,
+        activeCard: "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]",
+        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        amountBadge: "bg-[#FDF3D7] text-[#9A6B0A]",
+        saveButton: "bg-[#9A6B0A] hover:bg-[#825806]",
+    },
+};
 
 const HOURS_12 = Array.from({ length: 12 }, (_, idx) =>
     String(idx + 1).padStart(2, "0")
@@ -96,33 +140,47 @@ const formatShortAmPmTime = (
     period: "AM" | "PM"
 ): string => `${hour12.padStart(2, "0")}:${minute.padStart(2, "0")} ${period}`;
 
-const AccountCheckboxGroup: React.FC<{
+const AccountRadioGroup: React.FC<{
     label: string;
+    name: string;
     options: string[];
     selectedValue: string;
     onChange: (value: string) => void;
-}> = ({ label, options, selectedValue, onChange }) => (
+}> = ({ label, name, options, selectedValue, onChange }) => (
     <div>
         <span className={labelClasses}>{label}</span>
-        <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] p-2">
+        <div className="flex flex-wrap gap-1.5">
             {options.map((acc) => {
                 const checked = selectedValue === acc;
                 return (
                     <label
                         key={acc}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
                             checked
-                                ? "border-[#9A6B0A] bg-[#FDF3D7] text-[#9A6B0A]"
-                                : "border-[#EAE5DA] bg-white text-stone-700 hover:bg-[#FAF7F0]"
+                                ? "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A] shadow-2xs"
+                                : "border-[#EAE5DA] bg-white text-[#57534E] hover:border-[#D9D2C4] hover:bg-[#FCFBF7]"
                         }`}
                     >
                         <input
-                            type="checkbox"
+                            type="radio"
+                            name={name}
+                            value={acc}
                             checked={checked}
-                            onChange={() => onChange(checked ? "" : acc)}
-                            className="h-3.5 w-3.5 cursor-pointer accent-[#9A6B0A]"
+                            onChange={() => onChange(acc)}
+                            className="sr-only"
                         />
-                        <span>{acc}</span>
+                        <span
+                            className={`grid h-3 w-3 shrink-0 place-items-center rounded-full border ${
+                                checked
+                                    ? "border-[#9A6B0A]"
+                                    : "border-[#D6D0C4]"
+                            }`}
+                        >
+                            {checked && (
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#9A6B0A]" />
+                            )}
+                        </span>
+                        <span className="truncate">{acc}</span>
                     </label>
                 );
             })}
@@ -161,6 +219,9 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         const parsed = parseDateToLocalDate(initialTransaction?.date);
         return parsed ? toDateInputValue(parsed) : toDateInputValue();
     });
+    const [datePickerOpen, setDatePickerOpen] = useState(false);
+    const [dateCustomized, setDateCustomized] = useState(mode === "edit");
+    const datePickerRef = useRef<HTMLDivElement | null>(null);
 
     const initialTimeParts = parseTo12HourParts(
         mode === "add"
@@ -171,9 +232,40 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     const [minute, setMinute] = useState(initialTimeParts.minute);
     const [period, setPeriod] = useState<"AM" | "PM">(initialTimeParts.period);
     const [timePickerOpen, setTimePickerOpen] = useState(false);
+    const [timeCustomized, setTimeCustomized] = useState(mode === "edit");
     const timePickerRef = useRef<HTMLDivElement | null>(null);
 
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, []);
+
+    useEffect(() => {
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => window.removeEventListener("keydown", handleKey);
+    }, [onClose]);
+
+    useEffect(() => {
+        if (!datePickerOpen) return;
+        const handleOutside = (event: MouseEvent) => {
+            if (
+                datePickerRef.current &&
+                !datePickerRef.current.contains(event.target as Node)
+            ) {
+                setDatePickerOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, [datePickerOpen]);
 
     useEffect(() => {
         if (!timePickerOpen) return;
@@ -198,6 +290,17 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             "Cash",
         ])
     );
+
+    const handleTypeSelect = (next: TransactionType) => {
+        setType(next);
+        if (next === "transaction" && !toAccount) {
+            const from = account.trim() || "UPI";
+            const fallback = accountOptions.find(
+                (option) => option.toLowerCase() !== from.toLowerCase()
+            );
+            if (fallback) setToAccount(fallback);
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -270,273 +373,429 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
         }
     };
 
+    const meta = TYPE_META[type];
+    const TypeIcon = meta.icon;
+    const actionLabel = mode === "add" ? `Add ${meta.label}` : "Save changes";
+
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 backdrop-blur-[2px] sm:p-4"
             onClick={onClose}
         >
             <div
-                className="font-inter w-full max-w-md rounded-2xl border border-[#EAE5DA] bg-white p-6 text-stone-900 shadow-2xl"
+                className="font-inter flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white text-[#1C1917] shadow-2xl sm:max-h-[90vh] sm:rounded-3xl"
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="transaction-modal-title"
             >
-                <div className="mb-4 flex items-center justify-between">
-                    <h2
-                        id="transaction-modal-title"
-                        className="text-base font-semibold"
-                    >
-                        {mode === "add"
-                            ? `Add ${typeNoun(type)}`
-                            : "Edit Transaction"}
-                    </h2>
+                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#EFECE4] px-4 py-3.5 sm:px-5 sm:py-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <span
+                            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${meta.iconBox}`}
+                        >
+                            <TypeIcon className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                            <h2
+                                id="transaction-modal-title"
+                                className="truncate text-sm font-semibold text-[#1C1917]"
+                            >
+                                {mode === "add"
+                                    ? `Add ${meta.label}`
+                                    : `Edit ${meta.label}`}
+                            </h2>
+                            <p className="mt-0.5 truncate text-[11px] text-[#78716C]">
+                                {mode === "add"
+                                    ? "Record a new movement in your money."
+                                    : "Update the details of this transaction."}
+                            </p>
+                        </div>
+                    </div>
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label="Close dialog"
-                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-stone-500 transition hover:bg-stone-100"
+                        className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[#78716C] transition hover:bg-[#F5F2EB] hover:text-[#1C1917]"
                     >
                         <X className="h-4 w-4" />
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className={labelClasses}>Title</label>
-                            <input
-                                type="text"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="e.g., Pharmacy"
-                                required
-                                className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-                        <div>
-                            <label className={labelClasses}>
-                                Merchant / Subtitle
-                            </label>
-                            <input
-                                type="text"
-                                value={subtitle}
-                                onChange={(e) => setSubtitle(e.target.value)}
-                                placeholder="e.g., Medical store"
-                                className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-                    </div>
+                <form
+                    onSubmit={handleSubmit}
+                    className="flex min-h-0 flex-1 flex-col"
+                >
+                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+                        <div
+                            role="tablist"
+                            aria-label="Transaction type"
+                            className="grid grid-cols-3 gap-2"
+                        >
+                            {TYPE_OPTIONS.map((option) => {
+                                const optionMeta = TYPE_META[option.value];
+                                const OptionIcon = optionMeta.icon;
+                                const active = type === option.value;
 
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className={labelClasses}>Type</label>
-                            <select
-                                value={type}
-                                onChange={(e) => {
-                                    const next = e.target
-                                        .value as TransactionType;
-                                    setType(next);
-                                    if (next === "transaction" && !toAccount) {
-                                        const from =
-                                            account.trim() || "UPI";
-                                        const fallback = accountOptions.find(
-                                            (option) =>
-                                                option.toLowerCase() !==
-                                                from.toLowerCase()
-                                        );
-                                        if (fallback) setToAccount(fallback);
-                                    }
-                                }}
-                                className={`h-9 w-full cursor-pointer rounded-xl border px-2.5 focus:outline-none ${inputClasses}`}
-                            >
-                                <option value="expense">Expense</option>
-                                <option value="income">Income</option>
-                                <option value="transaction">
-                                    Transaction (transfer)
-                                </option>
-                            </select>
+                                return (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={active}
+                                        onClick={() =>
+                                            handleTypeSelect(option.value)
+                                        }
+                                        className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border py-2.5 text-[11px] font-semibold transition ${
+                                            active
+                                                ? optionMeta.activeCard
+                                                : "border-[#EAE5DA] bg-white text-[#78716C] hover:border-[#D9D2C4] hover:bg-[#FCFBF7] hover:text-[#1C1917]"
+                                        }`}
+                                    >
+                                        <OptionIcon className="h-4 w-4" />
+                                        {option.label}
+                                    </button>
+                                );
+                            })}
                         </div>
-                        <div>
-                            <label className={labelClasses}>Amount (₹)</label>
-                            <input
-                                type="number"
-                                min={0}
-                                value={absAmount}
-                                onChange={(e) => setAbsAmount(e.target.value)}
-                                placeholder="0"
-                                required
-                                className={`h-9 w-full rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-                    </div>
 
-                    {type === "transaction" ? (
-                        <div className="space-y-3">
-                            <AccountCheckboxGroup
-                                label="From Account"
-                                options={accountOptions}
-                                selectedValue={account}
-                                onChange={setAccount}
-                            />
-                            <AccountCheckboxGroup
-                                label="To Account"
-                                options={accountOptions}
-                                selectedValue={toAccount}
-                                onChange={setToAccount}
-                            />
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            <div>
-                                <label className={labelClasses}>
-                                    Category
-                                </label>
-                                <select
-                                    value={category}
-                                    onChange={(e) =>
-                                        setCategory(
-                                            e.target
-                                                .value as TransactionCategory
-                                        )
-                                    }
-                                    className={`h-9 w-full cursor-pointer rounded-xl border px-2.5 focus:outline-none ${inputClasses}`}
+                        <div className="rounded-2xl border border-[#EAE5DA] bg-[#FCFBF7] px-3.5 py-3">
+                            <div className="flex items-center justify-between">
+                                <label
+                                    htmlFor="tx-amount"
+                                    className="text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]"
                                 >
-                                    {ALL_CATEGORIES.map((cat) => (
-                                        <option key={cat} value={cat}>
-                                            {cat}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <AccountCheckboxGroup
-                                label="Account"
-                                options={accountOptions}
-                                selectedValue={account}
-                                onChange={setAccount}
-                            />
-                        </div>
-                    )}
-
-                    {type === "transaction" && (
-                        <p className="rounded-xl border border-[#F4E3B2] bg-[#FDF3D7] px-3 py-2 text-[11px] leading-relaxed text-[#9A6B0A]">
-                            Moves money between your accounts. Transfers are
-                            excluded from income and expense totals.
-                        </p>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className={labelClasses}>Date</label>
-                            <input
-                                type="date"
-                                value={dateInput}
-                                onChange={(e) => setDateInput(e.target.value)}
-                                className={`h-9 w-full cursor-pointer rounded-xl border px-3 focus:outline-none ${inputClasses}`}
-                            />
-                        </div>
-                        <div ref={timePickerRef} className="relative">
-                            <label className={labelClasses}>Time</label>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    setTimePickerOpen((prev) => !prev)
-                                }
-                                className={`flex h-9 w-full cursor-pointer items-center justify-between rounded-xl border px-3 text-left tabular-nums focus:outline-none ${inputClasses}`}
-                            >
-                                <span>
-                                    {formatShortAmPmTime(
-                                        hour12,
-                                        minute,
-                                        period
-                                    )}
+                                    Amount
+                                </label>
+                                <span
+                                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide ${meta.amountBadge}`}
+                                >
+                                    {meta.label}
                                 </span>
-                                <Clock className="h-3.5 w-3.5 text-stone-600" />
-                            </button>
+                            </div>
+                            <div className="mt-1 flex items-center gap-2">
+                                <span className="text-lg font-semibold text-[#9A6B0A]">
+                                    ₹
+                                </span>
+                                <input
+                                    id="tx-amount"
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    value={absAmount}
+                                    onChange={(e) =>
+                                        setAbsAmount(e.target.value)
+                                    }
+                                    placeholder="0"
+                                    required
+                                    className="w-full bg-transparent text-2xl font-bold tabular-nums text-[#1C1917] outline-none placeholder:text-[#C8C2B6]"
+                                />
+                            </div>
+                        </div>
 
-                            {timePickerOpen && (
-                                <div className="absolute right-0 bottom-11 z-50 w-48 rounded-2xl border border-[#EAE5DA] bg-white p-2 shadow-xl">
-                                    <div className="grid grid-cols-3 gap-1 text-center text-xs">
-                                        <div className="max-h-44 overflow-y-auto pr-0.5">
-                                            {HOURS_12.map((h) => (
-                                                <button
-                                                    key={h}
-                                                    type="button"
-                                                    onClick={() => setHour12(h)}
-                                                    className={`block w-full cursor-pointer rounded-lg py-1 tabular-nums transition ${
-                                                        hour12 === h
-                                                            ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                                            : "text-stone-700 hover:bg-[#FAF7F0]"
-                                                    }`}
-                                                >
-                                                    {h}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <div className="max-h-44 overflow-y-auto pr-0.5">
-                                            {MINUTES_60.map((m) => (
-                                                <button
-                                                    key={m}
-                                                    type="button"
-                                                    onClick={() => setMinute(m)}
-                                                    className={`block w-full cursor-pointer rounded-lg py-1 tabular-nums transition ${
-                                                        minute === m
-                                                            ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                                            : "text-stone-700 hover:bg-[#FAF7F0]"
-                                                    }`}
-                                                >
-                                                    {m}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <div className="flex flex-col gap-1">
-                                            {(["AM", "PM"] as const).map(
-                                                (p) => (
-                                                    <button
-                                                        key={p}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setPeriod(p);
-                                                            setTimePickerOpen(
-                                                                false
-                                                            );
-                                                        }}
-                                                        className={`block w-full cursor-pointer rounded-lg py-1.5 font-semibold transition ${
-                                                            period === p
-                                                                ? "bg-[#FDF3D7] text-[#9A6B0A]"
-                                                                : "text-stone-700 hover:bg-[#FAF7F0]"
-                                                        }`}
-                                                    >
-                                                        {p}
-                                                    </button>
-                                                )
-                                            )}
-                                        </div>
-                                    </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div
+                                className={
+                                    type === "transaction"
+                                        ? "sm:col-span-2"
+                                        : undefined
+                                }
+                            >
+                                <label
+                                    htmlFor="tx-title"
+                                    className={labelClasses}
+                                >
+                                    Title
+                                </label>
+                                <input
+                                    id="tx-title"
+                                    type="text"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    placeholder="e.g., Pharmacy"
+                                    required
+                                    className={inputClasses}
+                                />
+                            </div>
+
+                            {type !== "transaction" && (
+                                <div>
+                                    <label
+                                        htmlFor="tx-category"
+                                        className={labelClasses}
+                                    >
+                                        Category
+                                    </label>
+                                    <select
+                                        id="tx-category"
+                                        value={category}
+                                        onChange={(e) =>
+                                            setCategory(
+                                                e.target
+                                                    .value as TransactionCategory
+                                            )
+                                        }
+                                        className={`${inputClasses} cursor-pointer`}
+                                    >
+                                        {ALL_CATEGORIES.map((cat) => (
+                                            <option key={cat} value={cat}>
+                                                {cat}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                             )}
                         </div>
+
+                        <div>
+                            <label
+                                htmlFor="tx-subtitle"
+                                className={labelClasses}
+                            >
+                                Merchant / Subtitle
+                            </label>
+                            <input
+                                id="tx-subtitle"
+                                type="text"
+                                value={subtitle}
+                                onChange={(e) => setSubtitle(e.target.value)}
+                                placeholder={
+                                    type === "transaction"
+                                        ? "e.g., Savings transfer"
+                                        : "e.g., Medical store"
+                                }
+                                className={inputClasses}
+                            />
+                        </div>
+
+                        {type === "transaction" ? (
+                            <div className="space-y-3 rounded-2xl border border-[#EAE5DA] bg-[#FCFBF7] p-3.5">
+                                <AccountRadioGroup
+                                    label="From account"
+                                    name="from-account"
+                                    options={accountOptions}
+                                    selectedValue={account}
+                                    onChange={setAccount}
+                                />
+                                <div className="flex items-center gap-2">
+                                    <div className="h-px flex-1 bg-[#EFECE4]" />
+                                    <ArrowLeftRight className="h-3.5 w-3.5 text-[#9A6B0A]" />
+                                    <div className="h-px flex-1 bg-[#EFECE4]" />
+                                </div>
+                                <AccountRadioGroup
+                                    label="To account"
+                                    name="to-account"
+                                    options={accountOptions}
+                                    selectedValue={toAccount}
+                                    onChange={setToAccount}
+                                />
+                                <p className="rounded-xl border border-[#F4E3B2] bg-[#FDF3D7] px-3 py-2 text-[10.5px] leading-relaxed text-[#9A6B0A]">
+                                    Moves money between your own accounts.
+                                    Transfers stay out of income and expense
+                                    totals.
+                                </p>
+                            </div>
+                        ) : (
+                            <AccountRadioGroup
+                                label="Account"
+                                name="account"
+                                options={accountOptions}
+                                selectedValue={account}
+                                onChange={setAccount}
+                            />
+                        )}
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <span className={labelClasses}>Date</span>
+                                <div ref={datePickerRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setDatePickerOpen((prev) => !prev)
+                                        }
+                                        aria-label={`Select date, currently ${formatDisplayDate(
+                                            dateInput
+                                        )}`}
+                                        className={`flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-left text-xs transition ${
+                                            datePickerOpen || dateCustomized
+                                                ? "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                                                : "border-[#EAE5DA] bg-white text-[#57534E] hover:bg-[#FCFBF7]"
+                                        }`}
+                                    >
+                                        <Calendar className="h-4 w-4 shrink-0" />
+                                        <span className="truncate font-medium">
+                                            {formatDisplayDate(dateInput)}
+                                        </span>
+                                    </button>
+
+                                    {datePickerOpen && (
+                                        <div className="absolute bottom-full left-0 z-30 mb-2 w-52 rounded-2xl border border-[#EAE5DA] bg-white p-2.5 shadow-xl">
+                                            <div className="mb-2 flex items-center justify-between">
+                                                <span className="text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]">
+                                                    Pick date
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setDateInput(
+                                                            toDateInputValue()
+                                                        );
+                                                        setDateCustomized(
+                                                            true
+                                                        );
+                                                    }}
+                                                    className="cursor-pointer text-[10.5px] font-semibold text-[#9A6B0A] hover:underline"
+                                                >
+                                                    Today
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="date"
+                                                value={dateInput}
+                                                onChange={(e) => {
+                                                    setDateInput(
+                                                        e.target.value
+                                                    );
+                                                    setDateCustomized(true);
+                                                }}
+                                                className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-xs text-[#1C1917] outline-none focus:border-[#9A6B0A]"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div>
+                                <span className={labelClasses}>Time</span>
+                                <div ref={timePickerRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setTimePickerOpen((prev) => !prev)
+                                        }
+                                        aria-label={`Select time, currently ${formatShortAmPmTime(
+                                            hour12,
+                                            minute,
+                                            period
+                                        )}`}
+                                        className={`flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-left text-xs transition ${
+                                            timePickerOpen || timeCustomized
+                                                ? "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                                                : "border-[#EAE5DA] bg-white text-[#57534E] hover:bg-[#FCFBF7]"
+                                        }`}
+                                    >
+                                        <Clock className="h-4 w-4 shrink-0" />
+                                        <span className="truncate font-medium tabular-nums">
+                                            {formatShortAmPmTime(
+                                                hour12,
+                                                minute,
+                                                period
+                                            )}
+                                        </span>
+                                    </button>
+
+                                    {timePickerOpen && (
+                                        <div className="absolute bottom-full right-0 z-30 mb-2 w-44 rounded-2xl border border-[#EAE5DA] bg-white p-2 shadow-xl">
+                                            <p className="px-1 pb-1.5 text-center text-[11px] font-semibold tabular-nums text-[#9A6B0A]">
+                                                {formatShortAmPmTime(
+                                                    hour12,
+                                                    minute,
+                                                    period
+                                                )}
+                                            </p>
+                                            <div className="grid grid-cols-3 gap-1 text-center text-xs">
+                                                <div className="max-h-40 overflow-y-auto pr-0.5">
+                                                    {HOURS_12.map((h) => (
+                                                        <button
+                                                            key={h}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setHour12(h);
+                                                                setTimeCustomized(
+                                                                    true
+                                                                );
+                                                            }}
+                                                            className={`block w-full cursor-pointer rounded-lg py-1 tabular-nums transition ${
+                                                                hour12 === h
+                                                                    ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                                                    : "text-[#57534E] hover:bg-[#FAF7F0]"
+                                                            }`}
+                                                        >
+                                                            {h}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <div className="max-h-40 overflow-y-auto pr-0.5">
+                                                    {MINUTES_60.map((m) => (
+                                                        <button
+                                                            key={m}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setMinute(m);
+                                                                setTimeCustomized(
+                                                                    true
+                                                                );
+                                                            }}
+                                                            className={`block w-full cursor-pointer rounded-lg py-1 tabular-nums transition ${
+                                                                minute === m
+                                                                    ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                                                    : "text-[#57534E] hover:bg-[#FAF7F0]"
+                                                            }`}
+                                                        >
+                                                            {m}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <div className="flex flex-col gap-1">
+                                                    {(
+                                                        ["AM", "PM"] as const
+                                                    ).map((p) => (
+                                                        <button
+                                                            key={p}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setPeriod(p);
+                                                                setTimeCustomized(
+                                                                    true
+                                                                );
+                                                                setTimePickerOpen(
+                                                                    false
+                                                                );
+                                                            }}
+                                                            className={`block w-full cursor-pointer rounded-lg py-1.5 font-semibold transition ${
+                                                                period === p
+                                                                    ? "bg-[#FDF3D7] text-[#9A6B0A]"
+                                                                    : "text-[#57534E] hover:bg-[#FAF7F0]"
+                                                            }`}
+                                                        >
+                                                            {p}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="mt-4 flex justify-end gap-2 pt-1">
+                    <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[#EFECE4] bg-[#FCFBF7] px-4 py-3.5 sm:px-5">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={submitting}
-                            className="h-9 cursor-pointer rounded-full border border-[#EAE5DA] bg-white px-4 font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50"
+                            className="h-10 cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-4 text-xs font-semibold text-[#57534E] transition hover:bg-[#F5F2EB] disabled:opacity-50"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="h-9 cursor-pointer rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-5 font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE] disabled:opacity-50"
+                            className={`h-10 cursor-pointer rounded-xl px-5 text-xs font-semibold text-white shadow-sm transition disabled:opacity-50 ${meta.saveButton}`}
                         >
-                            {submitting
-                                ? "Saving..."
-                                : mode === "add"
-                                    ? `Add ${typeNoun(type)}`
-                                    : "Save Changes"}
+                            {submitting ? "Saving..." : actionLabel}
                         </button>
                     </div>
                 </form>

@@ -98,8 +98,8 @@ export const getPasswordStrength = (password: string): PasswordStrength => {
     const map: Record<1 | 2 | 3 | 4, Omit<PasswordStrength, "score">> = {
         1: {
             label: "Weak",
-            barClass: "bg-[#C8372D]",
-            textClass: "text-[#C8372D]",
+            barClass: "bg-[#A3201A]",
+            textClass: "text-[#A3201A]",
         },
         2: {
             label: "Fair",
@@ -108,13 +108,13 @@ export const getPasswordStrength = (password: string): PasswordStrength => {
         },
         3: {
             label: "Good",
-            barClass: "bg-[#3F7A5A]",
-            textClass: "text-[#1B5E3A]",
+            barClass: "bg-[#2E6B51]",
+            textClass: "text-[#0B4F3A]",
         },
         4: {
             label: "Strong",
-            barClass: "bg-[#1B5E3A]",
-            textClass: "text-[#1B5E3A]",
+            barClass: "bg-[#0B4F3A]",
+            textClass: "text-[#0B4F3A]",
         },
     };
 

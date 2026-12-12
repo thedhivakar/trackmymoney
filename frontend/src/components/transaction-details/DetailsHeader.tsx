@@ -72,7 +72,7 @@ export const DetailsHeader: React.FC<DetailsHeaderProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={onDelete}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 text-xs font-semibold text-[#C8372D] transition hover:bg-rose-100 disabled:opacity-50"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F0C4C0] bg-[#FBEAE8] px-4 text-xs font-semibold text-[#A3201A] transition hover:bg-[#F6D9D5] disabled:opacity-50"
                 >
                     {saving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

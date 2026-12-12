@@ -60,7 +60,7 @@ export const AccountActions: React.FC<AccountActionsProps> = ({
                     type="button"
                     onClick={handleLogout}
                     disabled={signingOut}
-                    className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F6D5D2] bg-[#FCEAEA] text-xs font-semibold text-[#C8372D] transition hover:bg-[#F9DAD7] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F8DAD7] bg-[#FBEAE8] text-xs font-semibold text-[#A3201A] transition hover:bg-[#F8DAD7] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     <LogOut className="h-3.5 w-3.5" />
                     <span>{signingOut ? "Signing out..." : "Sign out"}</span>

@@ -42,9 +42,6 @@ export interface TransactionFiltersProps {
     draftMonth: string;
     draftAccount: string;
     draftDateRange: DateRangeFilter;
-    draftMinAmount: string;
-    draftMaxAmount: string;
-    draftSearch: string;
 
     onTypeFilterChange: (filter: TransactionTabFilter) => void;
     onCategoryChange: (category: TransactionCategory | "all") => void;
@@ -56,9 +53,6 @@ export interface TransactionFiltersProps {
     onDraftMonthChange: (month: string) => void;
     onDraftAccountChange: (account: string) => void;
     onDraftDateRangeChange: (range: DateRangeFilter) => void;
-    onDraftMinAmountChange: (amount: string) => void;
-    onDraftMaxAmountChange: (amount: string) => void;
-    onDraftSearchChange: (value: string) => void;
 
     onApplyFilters: (event: React.FormEvent) => void;
     onResetFilters: () => void;
@@ -71,7 +65,7 @@ const TYPE_TABS: {
     { id: "all", label: "All" },
     { id: "income", label: "Income" },
     { id: "expense", label: "Expense" },
-    { id: "transaction", label: "Transaction" },
+    { id: "transaction", label: "Transfers" },
 ];
 
 export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
@@ -86,9 +80,6 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
     draftMonth,
     draftAccount,
     draftDateRange,
-    draftMinAmount,
-    draftMaxAmount,
-    draftSearch,
     onTypeFilterChange,
     onCategoryChange,
     onSearchChange,
@@ -97,9 +88,6 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
     onDraftMonthChange,
     onDraftAccountChange,
     onDraftDateRangeChange,
-    onDraftMinAmountChange,
-    onDraftMaxAmountChange,
-    onDraftSearchChange,
     onApplyFilters,
     onResetFilters,
 }) => {
@@ -122,9 +110,9 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
     }, [filterDialogOpen, onCloseFilterDialog]);
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             {/* Transaction Type Tabs */}
-            <div className="inline-flex items-center rounded-full border border-[#EAE5DA] bg-white p-1 text-xs">
+            <div className="no-scrollbar inline-flex w-full max-w-full items-center overflow-x-auto rounded-full border border-[#EAE5DA] bg-white p-1 text-xs sm:w-auto">
                 {TYPE_TABS.map((tab) => {
                     const active = typeFilter === tab.id;
 
@@ -133,7 +121,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                             key={tab.id}
                             type="button"
                             onClick={() => onTypeFilterChange(tab.id)}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                 active
                                     ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
                                     : "text-[#78716C] hover:text-[#1C1917]"
@@ -157,11 +145,11 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
 
             {/* Search and Filters */}
             <div
-                className="relative flex flex-wrap items-center gap-2"
+                className="relative flex w-full flex-wrap items-center gap-2 sm:w-auto"
                 data-filter-popover
             >
                 {/* Main Search */}
-                <div className="relative">
+                <div className="relative w-full sm:w-auto">
                     <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
 
                     <input
@@ -169,7 +157,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                         value={tableSearch}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder="Search transactions..."
-                        className="h-9 w-48 rounded-xl border border-[#EAE5DA] bg-white pr-3 pl-8 text-xs text-stone-800 placeholder-[#A8A29E] focus:border-[#9A6B0A] focus:outline-none sm:w-56"
+                        className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-white pr-3 pl-8 text-xs text-stone-800 placeholder-[#A8A29E] focus:border-[#9A6B0A] focus:outline-none sm:w-48 lg:w-56"
                     />
                 </div>
 
@@ -182,7 +170,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                             e.target.value as TransactionCategory | "all"
                         )
                     }
-                    className="h-9 cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
+                    className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none sm:w-auto"
                 >
                     <option value="all">All Categories</option>
 
@@ -197,7 +185,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                 <button
                     type="button"
                     onClick={onToggleFilterDialog}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-[#FCFBF7]"
+                    className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-[#FCFBF7] sm:w-auto"
                 >
                     <Filter className="h-3.5 w-3.5 text-[#78716C]" />
 
@@ -214,7 +202,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                 {filterDialogOpen && (
                     <form
                         onSubmit={onApplyFilters}
-                        className="absolute top-11 right-0 z-40 w-80 space-y-3 rounded-2xl border border-[#EAE5DA] bg-white p-4 text-xs shadow-xl"
+                        className="absolute top-11 right-0 z-40 w-[calc(100vw-2rem)] max-w-80 space-y-3 rounded-2xl border border-[#EAE5DA] bg-white p-4 text-xs shadow-xl"
                     >
                         {/* Dialog Header */}
                         <div className="flex items-center justify-between">
@@ -230,31 +218,6 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
-                        </div>
-
-                        {/* Search */}
-                        <div>
-                            <label
-                                htmlFor="draft-filter-search"
-                                className="mb-1 block font-medium text-stone-700"
-                            >
-                                Search
-                            </label>
-
-                            <div className="relative">
-                                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
-
-                                <input
-                                    id="draft-filter-search"
-                                    type="text"
-                                    value={draftSearch}
-                                    onChange={(e) =>
-                                        onDraftSearchChange(e.target.value)
-                                    }
-                                    placeholder="Search transactions..."
-                                    className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] pr-3 pl-8 focus:border-[#9A6B0A] focus:outline-none"
-                                />
-                            </div>
                         </div>
 
                         {/* Month */}
@@ -328,41 +291,6 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                                     </option>
                                 ))}
                             </select>
-                        </div>
-
-                        {/* Amount Range */}
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Amount Range
-                            </label>
-
-                            <div className="grid grid-cols-2 gap-2">
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="any"
-                                    value={draftMinAmount}
-                                    onChange={(e) =>
-                                        onDraftMinAmountChange(e.target.value)
-                                    }
-                                    placeholder="Min amount"
-                                    aria-label="Minimum amount"
-                                    className="h-9 min-w-0 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 focus:border-[#9A6B0A] focus:outline-none"
-                                />
-
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="any"
-                                    value={draftMaxAmount}
-                                    onChange={(e) =>
-                                        onDraftMaxAmountChange(e.target.value)
-                                    }
-                                    placeholder="Max amount"
-                                    aria-label="Maximum amount"
-                                    className="h-9 min-w-0 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 focus:border-[#9A6B0A] focus:outline-none"
-                                />
-                            </div>
                         </div>
 
                         {/* Footer Actions */}

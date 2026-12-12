@@ -73,11 +73,11 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                 </div>
                 <div className="flex items-center gap-3 text-[11px] font-medium text-[#78716C]">
                     <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#1B5E3A]" />
+                        <span className="h-2 w-2 rounded-full bg-[#0B4F3A]" />
                         Income
                     </span>
                     <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#C8372D]" />
+                        <span className="h-2 w-2 rounded-full bg-[#A3201A]" />
                         Expense
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -144,7 +144,7 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                                                 title={`Income ${formatSpacedINR(
                                                     row.income
                                                 )}`}
-                                                className="w-2.5 rounded-t bg-[#1B5E3A]/80 transition-all hover:bg-[#1B5E3A] sm:w-3"
+                                                className="w-2.5 rounded-t bg-[#0B4F3A]/80 transition-all hover:bg-[#0B4F3A] sm:w-3"
                                                 style={{
                                                     height: `${
                                                         row.income > 0
@@ -160,7 +160,7 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                                                 title={`Expense ${formatSpacedINR(
                                                     row.expense
                                                 )}`}
-                                                className="w-2.5 rounded-t bg-[#C8372D]/80 transition-all hover:bg-[#C8372D] sm:w-3"
+                                                className="w-2.5 rounded-t bg-[#A3201A]/80 transition-all hover:bg-[#A3201A] sm:w-3"
                                                 style={{
                                                     height: `${
                                                         row.expense > 0
@@ -204,31 +204,31 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                         </div>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-[#EFECE4] bg-[#FCFBF7] p-3">
+                    <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-[#EFECE4] bg-[#FCFBF7] p-3 sm:grid-cols-3">
                         <div>
                             <p className="text-[10.5px] text-[#A8A29E]">
                                 Avg monthly income
                             </p>
-                            <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#1B5E3A]">
+                            <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#0B4F3A]">
                                 {formatSpacedINR(averageIncome)}
                             </p>
                         </div>
-                        <div className="border-l border-[#EFECE4] pl-3">
+                        <div className="border-t border-[#EFECE4] pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
                             <p className="text-[10.5px] text-[#A8A29E]">
                                 Avg monthly spend
                             </p>
-                            <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#C8372D]">
+                            <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#A3201A]">
                                 {formatSpacedINR(averageExpense)}
                             </p>
                         </div>
-                        <div className="border-l border-[#EFECE4] pl-3">
+                        <div className="border-t border-[#EFECE4] pt-2 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0">
                             <p className="text-[10.5px] text-[#A8A29E]">
                                 Avg savings rate
                             </p>
                             <p
                                 className={`mt-0.5 text-xs font-semibold tabular-nums ${
                                     averageRate < 0
-                                        ? "text-[#C8372D]"
+                                        ? "text-[#A3201A]"
                                         : "text-[#9A6B0A]"
                                 }`}
                             >

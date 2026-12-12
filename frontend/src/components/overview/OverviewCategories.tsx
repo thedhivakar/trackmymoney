@@ -11,9 +11,9 @@ const BAR_COLORS = [
     "bg-[#9A6B0A]",
     "bg-[#C08A1E]",
     "bg-[#D6A63C]",
-    "bg-[#1B5E3A]",
-    "bg-[#3F7A5A]",
-    "bg-[#C8372D]",
+    "bg-[#0B4F3A]",
+    "bg-[#2E6B51]",
+    "bg-[#A3201A]",
 ];
 
 export const OverviewCategories: React.FC<OverviewCategoriesProps> = ({

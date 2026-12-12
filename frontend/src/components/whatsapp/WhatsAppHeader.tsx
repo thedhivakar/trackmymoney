@@ -28,13 +28,13 @@ export const WhatsAppHeader: React.FC<WhatsAppHeaderProps> = ({ status }) => {
                 <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold ${
                         connected
-                            ? "border-[#CBE6D6] bg-[#E6F4EC] text-[#1B5E3A]"
+                            ? "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]"
                             : "border-[#EAE5DA] bg-white text-[#78716C]"
                     }`}
                 >
                     <span
                         className={`h-1.5 w-1.5 rounded-full ${
-                            connected ? "bg-[#1B5E3A]" : "bg-[#C8C2B6]"
+                            connected ? "bg-[#0B4F3A]" : "bg-[#C8C2B6]"
                         }`}
                     />
                     {connected ? "Connected" : "Not connected"}
@@ -42,7 +42,7 @@ export const WhatsAppHeader: React.FC<WhatsAppHeaderProps> = ({ status }) => {
                 <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold ${
                         mode === "live"
-                            ? "border-[#CBE6D6] bg-[#E6F4EC] text-[#1B5E3A]"
+                            ? "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]"
                             : "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
                     }`}
                 >

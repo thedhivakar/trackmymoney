@@ -113,7 +113,7 @@ export const ReceiptAttachment: React.FC<ReceiptAttachmentProps> = ({
                     <button
                         type="button"
                         onClick={handleRemove}
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#EAE5DA] bg-white px-3 text-[11px] font-medium text-stone-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#C8372D]"
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#EAE5DA] bg-white px-3 text-[11px] font-medium text-stone-600 transition hover:border-[#F0C4C0] hover:bg-[#FBEAE8] hover:text-[#A3201A]"
                     >
                         <Trash2 className="h-3 w-3" />
                         <span>Remove</span>

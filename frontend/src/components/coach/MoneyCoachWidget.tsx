@@ -43,15 +43,15 @@ export const MoneyCoachWidget: React.FC<MoneyCoachWidgetProps> = ({
                 aria-label={
                     open ? "Close Money Coach" : "Open Money Coach"
                 }
-                className={`fixed right-4 bottom-4 z-40 grid h-11 w-11 cursor-pointer place-items-center rounded-full shadow-lg transition active:scale-[0.98] sm:right-6 sm:bottom-6 ${
+                className={`fixed right-4 bottom-4 z-40 grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-[#3A3428] shadow-lg transition active:scale-[0.98] sm:right-6 sm:bottom-6 ${
                     open
-                        ? "bg-[#9A6B0A] text-white hover:bg-[#875D08]"
-                        : "bg-[#FDF3D7] text-[#9A6B0A] hover:bg-[#FCEBBE]"
+                        ? "bg-[#1F1B16] text-white ring-2 ring-[#9A6B0A] hover:bg-[#2A241D]"
+                        : "bg-[#1F1B16] text-white hover:bg-[#2A241D]"
                 }`}
             >
                 <Sparkles className="h-[18px] w-[18px]" />
                 {!open && (
-                    <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#7ED0A3] ring-2 ring-[#FAF8F3]" />
+                    <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#7FCFAE] ring-2 ring-[#1F1B16]" />
                 )}
             </button>
         </>

@@ -1,23 +1,19 @@
 import React from "react";
-import { Download, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Plus, Trash2, X } from "lucide-react";
 
 export interface TransactionPageHeaderProps {
     selectedCount: number;
     bulkDeleting: boolean;
-    exportCount: number;
     onBulkDelete: () => void;
     onClearSelection: () => void;
-    onExport: () => void;
     onAddTransaction: () => void;
 }
 
 export const TransactionPageHeader: React.FC<TransactionPageHeaderProps> = ({
     selectedCount,
     bulkDeleting,
-    exportCount,
     onBulkDelete,
     onClearSelection,
-    onExport,
     onAddTransaction,
 }) => (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -50,7 +46,7 @@ export const TransactionPageHeader: React.FC<TransactionPageHeaderProps> = ({
                         type="button"
                         disabled={bulkDeleting}
                         onClick={onBulkDelete}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-[#C8372D] transition hover:bg-rose-100 disabled:opacity-50"
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F0C4C0] bg-[#FBEAE8] px-3.5 text-xs font-semibold text-[#A3201A] transition hover:bg-[#F6D9D5] disabled:opacity-50"
                     >
                         {bulkDeleting ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -65,14 +61,7 @@ export const TransactionPageHeader: React.FC<TransactionPageHeaderProps> = ({
                     </button>
                 </>
             )}
-<button
-    type="button"
-    onClick={onExport}
-    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3.5 text-xs font-semibold text-stone-700 transition hover:bg-[#FCFBF7]"
->
-    <Download className="h-3.5 w-3.5" />
-    <span>Export ({exportCount})</span>
-</button>
+
             <button
                 type="button"
                 onClick={onAddTransaction}

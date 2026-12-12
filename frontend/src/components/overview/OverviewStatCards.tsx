@@ -57,22 +57,22 @@ export const OverviewStatCards: React.FC<OverviewStatCardsProps> = ({
     } = stats;
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Total Income"
                 value={formatSpacedINR(totalIncome)}
                 hint={`${transactionCount} transactions tracked`}
                 icon={<ArrowUpRight className="h-4 w-4" />}
-                iconBox="bg-[#E6F4EC] text-[#1B5E3A]"
-                valueColor="text-[#1B5E3A]"
+                iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
+                valueColor="text-[#0B4F3A]"
             />
             <StatCard
                 label="Total Expenses"
                 value={formatSpacedINR(totalExpenses)}
                 hint="Across all categories"
                 icon={<ArrowDownRight className="h-4 w-4" />}
-                iconBox="bg-[#FCEAEA] text-[#C8372D]"
-                valueColor="text-[#C8372D]"
+                iconBox="bg-[#FBEAE8] text-[#A3201A]"
+                valueColor="text-[#A3201A]"
             />
             <StatCard
                 label="Net Savings"
@@ -80,7 +80,7 @@ export const OverviewStatCards: React.FC<OverviewStatCardsProps> = ({
                 hint={netSavings < 0 ? "Spending exceeds income" : "What you kept"}
                 icon={<PiggyBank className="h-4 w-4" />}
                 iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
-                valueColor={netSavings < 0 ? "text-[#C8372D]" : "text-[#1C1917]"}
+                valueColor={netSavings < 0 ? "text-[#A3201A]" : "text-[#1C1917]"}
             />
             <StatCard
                 label="Savings Rate"

@@ -55,7 +55,7 @@ const InsightCard: React.FC<InsightCardProps> = ({
             {typeof trend === "number" && (
                 <span
                     className={`inline-flex items-center gap-0.5 text-[10.5px] font-semibold ${
-                        trend <= 0 ? "text-[#1B5E3A]" : "text-[#C8372D]"
+                        trend <= 0 ? "text-[#0B4F3A]" : "text-[#A3201A]"
                     }`}
                 >
                     {trend <= 0 ? (
@@ -192,8 +192,8 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
                         : "No expenses yet"
                 }
                 icon={<TrendingDown className="h-4 w-4" />}
-                iconBox="bg-[#FCEAEA] text-[#C8372D]"
-                valueColor="text-[#C8372D]"
+                iconBox="bg-[#FBEAE8] text-[#A3201A]"
+                valueColor="text-[#A3201A]"
             />
             <InsightCard
                 label="Top Category"
@@ -204,8 +204,8 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
                         : "No category data"
                 }
                 icon={<TopCategoryIcon className="h-4 w-4" />}
-                iconBox="bg-[#E6F4EC] text-[#1B5E3A]"
-                valueColor="text-[#1B5E3A]"
+                iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
+                valueColor="text-[#0B4F3A]"
             />
         </div>
     );

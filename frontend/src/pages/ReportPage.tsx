@@ -2,13 +2,12 @@ import React, { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import type { Transaction } from "../types/finance";
 import { CashFlowTrendCard } from "../components/reports/CashFlowTrendCard";
-import { CategoryBreakdownCard } from "../components/reports/CategoryBreakdownCard";
+import { CategoryPieCard } from "../components/reports/CategoryPieCard";
+import { IncomeExpenseGraphCard } from "../components/reports/IncomeExpenseGraphCard";
 import { MonthlyCashFlowTable } from "../components/reports/MonthlyCashFlowTable";
 import { ReportHeader } from "../components/reports/ReportHeader";
-import { ReportInsightsCard } from "../components/reports/ReportInsightsCard";
 import { ReportSkeleton } from "../components/reports/ReportSkeleton";
 import { ReportStatCards } from "../components/reports/ReportStatCards";
-import { TopExpensesCard } from "../components/reports/TopExpensesCard";
 import { useReportData } from "../components/reports/useReportData";
 import { useReportFilters } from "../components/reports/useReportFilters";
 import {
@@ -55,7 +54,6 @@ export const ReportPage: React.FC<ReportPageProps> = ({
         cashFlowRows,
         categories,
         topExpenses,
-        insights,
     } = useReportData({
         monthlySummary,
         filteredTransactions,
@@ -112,7 +110,7 @@ export const ReportPage: React.FC<ReportPageProps> = ({
     const showSkeleton = loading && (transactions?.length ?? 0) === 0;
 
     return (
-        <div className="report-page font-inter space-y-5 p-6 text-stone-900 sm:p-8">
+        <div className="report-page page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
             <ReportHeader
                 availableYears={availableYears}
                 availableMonths={availableMonths}
@@ -138,26 +136,20 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                         comparisonLabel={comparisonLabel}
                     />
 
-                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                        <div className="xl:col-span-2">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        <div className="lg:col-span-2">
                             <CashFlowTrendCard rows={cashFlowRows} />
                         </div>
-                        <ReportInsightsCard insights={insights} />
+                        <CategoryPieCard categories={categories} />
                     </div>
+
+                    <IncomeExpenseGraphCard rows={cashFlowRows} />
 
                     <MonthlyCashFlowTable
                         loading={loading}
                         rows={cashFlowRows}
                         effectiveYear={effectiveYear}
                     />
-
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <CategoryBreakdownCard
-                            rows={categories}
-                            comparisonLabel={comparisonLabel}
-                        />
-                        <TopExpensesCard items={topExpenses} />
-                    </div>
                 </>
             )}
         </div>

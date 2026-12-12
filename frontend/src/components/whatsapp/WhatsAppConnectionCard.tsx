@@ -72,7 +72,7 @@ export const WhatsAppConnectionCard: React.FC<
                 <span
                     className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
                         connected
-                            ? "border-[#CBE6D6] bg-[#E6F4EC] text-[#1B5E3A]"
+                            ? "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]"
                             : "border-[#EAE5DA] bg-[#FCFBF7] text-[#78716C]"
                     }`}
                 >
@@ -82,16 +82,16 @@ export const WhatsAppConnectionCard: React.FC<
 
             {connected ? (
                 <div className="space-y-3">
-                    <div className="rounded-xl border border-[#CBE6D6] bg-[#E6F4EC] px-4 py-3">
-                        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#1B5E3A]">
+                    <div className="rounded-xl border border-[#BFDCCB] bg-[#E4F1EA] px-4 py-3">
+                        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0B4F3A]">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             WhatsApp is connected
                         </p>
-                        <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-[#1B5E3A]">
+                        <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-[#0B4F3A]">
                             {status?.number || "\u2022\u2022\u2022\u2022"}
                         </p>
                         {status?.linkedAt && (
-                            <p className="mt-0.5 text-[10.5px] text-[#3F7A58]">
+                            <p className="mt-0.5 text-[10.5px] text-[#2E6B51]">
                                 Linked on {formatLinkedAt(status.linkedAt)}
                             </p>
                         )}
@@ -104,7 +104,7 @@ export const WhatsAppConnectionCard: React.FC<
                         type="button"
                         onClick={onUnlink}
                         disabled={unlinking}
-                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F3C7C3] bg-[#FCEAEA] px-4 text-xs font-semibold text-[#C8372D] transition hover:bg-[#F9DCDC] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F0C4C0] bg-[#FBEAE8] px-4 text-xs font-semibold text-[#A3201A] transition hover:bg-[#F8DAD7] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {unlinking ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -160,7 +160,7 @@ export const WhatsAppConnectionCard: React.FC<
                                     className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#EAE5DA] bg-white px-2.5 text-[10.5px] font-medium text-[#57534E] transition hover:bg-[#FCFBF7]"
                                 >
                                     {copied === "code" ? (
-                                        <Check className="h-3 w-3 text-[#1B5E3A]" />
+                                        <Check className="h-3 w-3 text-[#0B4F3A]" />
                                     ) : (
                                         <ClipboardCopy className="h-3 w-3" />
                                     )}
@@ -211,7 +211,7 @@ export const WhatsAppConnectionCard: React.FC<
             <div
                 className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[10.5px] leading-relaxed ${
                     mode === "live"
-                        ? "border-[#CBE6D6] bg-[#F2FAF5] text-[#1B5E3A]"
+                        ? "border-[#BFDCCB] bg-[#F1F8F4] text-[#0B4F3A]"
                         : "border-[#F4E3B2] bg-[#FDF9ED] text-[#9A6B0A]"
                 }`}
             >

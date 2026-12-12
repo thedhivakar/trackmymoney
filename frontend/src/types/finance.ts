@@ -18,6 +18,8 @@ export type TransactionCategory =
 
 export type NavSectionId =
     | "overview"
+    | "dashboard"
+    | "calendar"
     | "transactions"
     | "budgets"
     | "goals"

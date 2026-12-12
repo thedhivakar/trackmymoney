@@ -33,11 +33,11 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
                 </div>
                 <div className="flex items-center gap-3 text-[11px] font-medium text-[#78716C]">
                     <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#1B5E3A]" />
+                        <span className="h-2 w-2 rounded-full bg-[#0B4F3A]" />
                         Income
                     </span>
                     <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#C8372D]" />
+                        <span className="h-2 w-2 rounded-full bg-[#A3201A]" />
                         Expense
                     </span>
                 </div>
@@ -64,14 +64,14 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
                                 <div className="flex h-32 w-full items-end justify-center gap-1.5">
                                     <div
                                         title={`Income ${formatSpacedINR(row.income)}`}
-                                        className="w-1/2 max-w-6 rounded-t-md bg-[#1B5E3A]/85 transition-all"
+                                        className="w-1/2 max-w-6 rounded-t-md bg-[#0B4F3A]/85 transition-all"
                                         style={{
                                             height: `${Math.max(incomeHeight, 2)}%`,
                                         }}
                                     />
                                     <div
                                         title={`Expense ${formatSpacedINR(row.expense)}`}
-                                        className="w-1/2 max-w-6 rounded-t-md bg-[#C8372D]/85 transition-all"
+                                        className="w-1/2 max-w-6 rounded-t-md bg-[#A3201A]/85 transition-all"
                                         style={{
                                             height: `${Math.max(expenseHeight, 2)}%`,
                                         }}
@@ -83,8 +83,8 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
                                 <span
                                     className={`text-[10px] tabular-nums ${
                                         row.net < 0
-                                            ? "text-[#C8372D]"
-                                            : "text-[#1B5E3A]"
+                                            ? "text-[#A3201A]"
+                                            : "text-[#0B4F3A]"
                                     }`}
                                 >
                                     {showSign(row.net)}

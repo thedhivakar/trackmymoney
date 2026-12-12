@@ -83,8 +83,8 @@ export const ACCOUNT_TYPE_META: Record<AccountType, AccountTypeMeta> = {
     cash: {
         label: "Cash",
         icon: Banknote,
-        badge: "border-[#CBE6D6] bg-[#E6F4EC] text-[#1B5E3A]",
-        iconBox: "bg-[#E6F4EC] text-[#1B5E3A]",
+        badge: "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]",
+        iconBox: "bg-[#E4F1EA] text-[#0B4F3A]",
     },
     wallet: {
         label: "Wallet / UPI",
@@ -95,8 +95,8 @@ export const ACCOUNT_TYPE_META: Record<AccountType, AccountTypeMeta> = {
     credit: {
         label: "Credit Card",
         icon: CreditCard,
-        badge: "border-[#F3C7C3] bg-[#FCEAEA] text-[#C8372D]",
-        iconBox: "bg-[#FCEAEA] text-[#C8372D]",
+        badge: "border-[#F0C4C0] bg-[#FBEAE8] text-[#A3201A]",
+        iconBox: "bg-[#FBEAE8] text-[#A3201A]",
     },
     investment: {
         label: "Investment",

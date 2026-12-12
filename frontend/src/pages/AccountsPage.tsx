@@ -1,28 +1,28 @@
 import React, { useMemo, useState } from "react";
-import type { Transaction } from "../types/finance";
+import { Landmark, Pencil } from "lucide-react";
+import type { AuthUser, Transaction } from "../types/finance";
 import { AccountCard } from "../components/accounts/AccountCard";
+import { AccountEditForm } from "../components/accounts/AccountEditForm";
 import { AccountStatCards } from "../components/accounts/AccountStatCards";
-import { AccountsBreakdown } from "../components/accounts/AccountsBreakdown";
 import { AccountsEmptyState } from "../components/accounts/AccountsEmptyState";
 import { AccountsHeader } from "../components/accounts/AccountsHeader";
-import { AccountsTypeFilter } from "../components/accounts/AccountsTypeFilter";
 import { AddAccountForm } from "../components/accounts/AddAccountForm";
 import {
-    ACCOUNT_TYPES,
     DEFAULT_ACCOUNTS_STORAGE_KEY,
-    type AccountType,
     getAccountTotals,
-    getAccountTypeSummaries,
 } from "../components/accounts/accountsUtils";
 import { useAccounts } from "../components/accounts/useAccounts";
+import { FormModal } from "../components/ui/FormModal";
 
 export interface AccountsPageProps {
     transactions: Transaction[];
+    user?: AuthUser | null;
     storageKey?: string;
 }
 
 export const AccountsPage: React.FC<AccountsPageProps> = ({
     transactions,
+    user,
     storageKey = DEFAULT_ACCOUNTS_STORAGE_KEY,
 }) => {
     const {
@@ -36,77 +36,77 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
     } = useAccounts(transactions, storageKey);
 
     const [showAddForm, setShowAddForm] = useState(false);
-    const [typeFilter, setTypeFilter] = useState<AccountType | "all">("all");
 
     const totals = useMemo(() => getAccountTotals(accounts), [accounts]);
-    const typeSummaries = useMemo(
-        () => getAccountTypeSummaries(accounts),
-        [accounts]
-    );
-    const typeCounts = useMemo(() => {
-        const counts = {} as Record<AccountType, number>;
-        for (const type of ACCOUNT_TYPES) counts[type] = 0;
-        for (const account of accounts) counts[account.type] += 1;
-        return counts;
-    }, [accounts]);
 
-    const filteredAccounts = useMemo(
+    const editingAccount = useMemo(
         () =>
-            typeFilter === "all"
-                ? accounts
-                : accounts.filter((account) => account.type === typeFilter),
-        [accounts, typeFilter]
+            accounts.find((account) => account.id === editingAccountId) ?? null,
+        [accounts, editingAccountId]
     );
+
+    const displayName = user?.name?.trim() || user?.username?.trim();
 
     return (
-        <div className="font-inter space-y-5 p-6 text-stone-900 sm:p-8">
-            <AccountsHeader
-                adding={showAddForm}
-                onToggleAdd={() => setShowAddForm((prev) => !prev)}
-            />
+        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
+            <AccountsHeader onAdd={() => setShowAddForm(true)} />
 
-            <AccountStatCards totals={totals} />
-
-            {showAddForm && <AddAccountForm onCreate={createAccount} />}
-
-            <AccountsBreakdown items={typeSummaries} />
+            <AccountStatCards totals={totals} userName={displayName} />
 
             {accounts.length === 0 ? (
                 <AccountsEmptyState />
             ) : (
-                <>
-                    <AccountsTypeFilter
-                        active={typeFilter}
-                        total={accounts.length}
-                        counts={typeCounts}
-                        onChange={setTypeFilter}
-                    />
-
-                    {filteredAccounts.length === 0 ? (
-                        <div className="rounded-2xl border border-[#EAE5DA] bg-white p-6 text-center text-xs text-[#78716C]">
-                            No accounts match this type.
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            {filteredAccounts.map((account) => (
-                                <AccountCard
-                                    key={account.id}
-                                    account={account}
-                                    isEditing={
-                                        editingAccountId === account.id
-                                    }
-                                    onStartEdit={() => startEdit(account)}
-                                    onCancelEdit={cancelEdit}
-                                    onSaveEdit={(draft) =>
-                                        updateAccount(account, draft)
-                                    }
-                                    onRemove={() => removeAccount(account)}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </>
+                <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    {accounts.map((account) => (
+                        <AccountCard
+                            key={account.id}
+                            account={account}
+                            onStartEdit={() => startEdit(account)}
+                            onRemove={() => removeAccount(account)}
+                        />
+                    ))}
+                </div>
             )}
+
+            <FormModal
+                open={showAddForm}
+                title="Add account"
+                subtitle="Track another bank, cash, wallet or card balance."
+                icon={<Landmark className="h-5 w-5" />}
+                onClose={() => setShowAddForm(false)}
+            >
+                <AddAccountForm
+                    onCreate={(draft) => {
+                        const created = createAccount(draft);
+                        if (created) setShowAddForm(false);
+                        return created;
+                    }}
+                    onCancel={() => setShowAddForm(false)}
+                />
+            </FormModal>
+
+            <FormModal
+                open={Boolean(editingAccount)}
+                title="Edit account"
+                subtitle={
+                    editingAccount
+                        ? `Update details for ${editingAccount.name}.`
+                        : undefined
+                }
+                icon={<Pencil className="h-5 w-5" />}
+                onClose={cancelEdit}
+            >
+                {editingAccount && (
+                    <AccountEditForm
+                        key={editingAccount.id}
+                        account={editingAccount}
+                        onCancel={cancelEdit}
+                        onSubmit={(draft) =>
+                            updateAccount(editingAccount, draft)
+                        }
+                    />
+                )}
+            </FormModal>
         </div>
     );
 };

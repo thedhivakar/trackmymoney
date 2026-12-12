@@ -45,8 +45,8 @@ const DeltaBadge: React.FC<DeltaBadgeProps> = ({
         <span
             className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${
                 isGood
-                    ? "bg-[#E6F4EC] text-[#1B5E3A]"
-                    : "bg-[#FCEAEA] text-[#C8372D]"
+                    ? "bg-[#E4F1EA] text-[#0B4F3A]"
+                    : "bg-[#FBEAE8] text-[#A3201A]"
             }`}
         >
             <Icon className="h-3 w-3" />
@@ -119,7 +119,7 @@ export const ReportStatCards: React.FC<ReportStatCardsProps> = ({
                 : "Room to improve";
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Total Income"
                 value={formatSpacedINR(stats.income)}
@@ -131,8 +131,8 @@ export const ReportStatCards: React.FC<ReportStatCardsProps> = ({
                           }`
                 }
                 icon={<Wallet className="h-4 w-4" />}
-                iconBox="bg-[#E6F4EC] text-[#1B5E3A]"
-                valueColor="text-[#1B5E3A]"
+                iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
+                valueColor="text-[#0B4F3A]"
                 delta={deltas?.income}
             />
             <StatCard
@@ -140,8 +140,8 @@ export const ReportStatCards: React.FC<ReportStatCardsProps> = ({
                 value={formatSpacedINR(stats.expense)}
                 hint={deltas ? trendHint : "Across all categories"}
                 icon={<ArrowDownRight className="h-4 w-4" />}
-                iconBox="bg-[#FCEAEA] text-[#C8372D]"
-                valueColor="text-[#C8372D]"
+                iconBox="bg-[#FBEAE8] text-[#A3201A]"
+                valueColor="text-[#A3201A]"
                 delta={deltas?.expense}
                 invertDelta
             />
@@ -160,7 +160,7 @@ export const ReportStatCards: React.FC<ReportStatCardsProps> = ({
                 icon={<PiggyBank className="h-4 w-4" />}
                 iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
                 valueColor={
-                    stats.net < 0 ? "text-[#C8372D]" : "text-[#1C1917]"
+                    stats.net < 0 ? "text-[#A3201A]" : "text-[#1C1917]"
                 }
                 delta={deltas?.net}
             />

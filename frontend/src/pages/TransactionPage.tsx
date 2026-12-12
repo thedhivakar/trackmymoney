@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -12,7 +11,6 @@ import { TransactionTable } from "../components/transactions/TransactionTable";
 import { useTransactionFilters } from "../components/transactions/useTransactionFilters";
 
 import {
-    exportTransactionsToCsv,
     formatSpacedINR,
     getCurrentMonthLabel,
     normalizeTransaction,
@@ -33,10 +31,6 @@ export interface TransactionPageProps {
 
     onSelectTransaction?: (transaction: Transaction) => void;
 
-    onUpdateTransaction: (
-        transaction: Transaction
-    ) => Promise<Transaction | void> | Transaction | void;
-
     onDeleteTransaction: (id: string) => Promise<void> | void;
 }
 
@@ -49,7 +43,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
     onSearchChange,
     onAddTransaction,
     onSelectTransaction,
-    onUpdateTransaction,
     onDeleteTransaction,
 }) => {
     const navigate = useNavigate();
@@ -77,9 +70,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         seed: null,
     });
 
-    const [editingTransaction, setEditingTransaction] =
-        useState<Transaction | null>(null);
-
     // Transaction filters
     const {
         typeFilter,
@@ -97,12 +87,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         setDraftAccount,
         draftDateRange,
         setDraftDateRange,
-        draftMinAmount,
-        setDraftMinAmount,
-        draftMaxAmount,
-        setDraftMaxAmount,
-        draftSearch,
-        setDraftSearch,
         months,
         accounts,
         activeOtherFilterCount,
@@ -236,26 +220,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         []
     );
 
-    // Duplicate transaction
-    const handleDuplicateTransaction = useCallback(
-        (transaction: Transaction) => {
-            setAddModal({
-                open: true,
-                type: transaction.type,
-                seed: {
-                    ...transaction,
-                    title: `${transaction.title} (copy)`,
-                },
-            });
 
-            toast.info("Duplicating transaction", {
-                description:
-                    "Review the details and save to create the copy.",
-                id: "transaction-duplicate",
-            });
-        },
-        []
-    );
 
     // Create transaction
     const handleCreateTransaction = useCallback(
@@ -315,51 +280,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         [onAddTransaction, setTypeFilter]
     );
 
-    // Update existing transaction
-    const handleSaveEditedTransaction = useCallback(
-        async (
-            payload: Omit<Transaction, "id">,
-            existing?: Transaction
-        ) => {
-            if (!existing) return;
 
-            const result = await onUpdateTransaction({
-                ...existing,
-                ...payload,
-                id: existing.id,
-            });
-
-            const updated = normalizeTransaction(
-                (result as RawTransaction) ?? {
-                    ...existing,
-                    ...payload,
-                    id: existing.id,
-                }
-            );
-
-            if (
-                payload.type === "transaction" &&
-                updated.type !== "transaction"
-            ) {
-                setEditingTransaction(null);
-
-                toast.error("Transfer was saved as an expense", {
-                    id: "transfer-type-mismatch",
-                    description:
-                        "The backend server is running an outdated build. Restart it, then edit the transfer again.",
-                });
-
-                return;
-            }
-
-            setEditingTransaction(null);
-
-            toast.success("Transaction updated", {
-                description: updated.title,
-            });
-        },
-        [onUpdateTransaction]
-    );
 
     // Delete individual transaction
     const handleDeleteTransaction = useCallback(
@@ -437,44 +358,15 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         }
     }, [validSelectedIds, bulkDeleting, onDeleteTransaction]);
 
-    // Export filtered transactions to CSV
-    const handleExport = useCallback(() => {
-        if (filteredTransactions.length === 0) {
-            toast.info("Nothing to export", {
-                description:
-                    "Adjust your filters to include some transactions.",
-            });
-
-            return;
-        }
-
-        const stamp = new Date().toISOString().slice(0, 10);
-
-        const count = exportTransactionsToCsv(
-            filteredTransactions,
-            `transactions-${stamp}.csv`
-        );
-
-        toast.success(
-            `Exported ${count} transaction${count === 1 ? "" : "s"}`,
-            {
-                description:
-                    "Your CSV download should start shortly.",
-            }
-        );
-    }, [filteredTransactions]);
-
     return (
-        <div className="font-inter space-y-5 p-6 text-stone-900 sm:p-8">
+        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
 
             {/* Page Header */}
             <TransactionPageHeader
                 selectedCount={validSelectedIds.size}
                 bulkDeleting={bulkDeleting}
-                exportCount={filteredTransactions.length}
                 onBulkDelete={() => void handleBulkDelete()}
                 onClearSelection={() => setSelectedIds(new Set())}
-                onExport={handleExport}
                 onAddTransaction={() => handleOpenAdd("expense")}
             />
 
@@ -498,9 +390,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 draftMonth={draftMonth}
                 draftAccount={draftAccount}
                 draftDateRange={draftDateRange}
-                draftMinAmount={draftMinAmount}
-                draftMaxAmount={draftMaxAmount}
-                draftSearch={draftSearch}
 
                 onTypeFilterChange={(value) => {
                     setTypeFilter(value);
@@ -523,9 +412,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 onDraftMonthChange={setDraftMonth}
                 onDraftAccountChange={setDraftAccount}
                 onDraftDateRangeChange={setDraftDateRange}
-                onDraftMinAmountChange={setDraftMinAmount}
-                onDraftMaxAmountChange={setDraftMaxAmount}
-                onDraftSearchChange={setDraftSearch}
 
                 onApplyFilters={(event) => {
                     applyOtherFilters(event);
@@ -554,8 +440,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 onToggleRowSelection={toggleRowSelection}
                 onToggleSelectAllPageRows={toggleSelectAllPageRows}
                 onViewTransaction={handleViewTransaction}
-                onDuplicateTransaction={handleDuplicateTransaction}
-                onEditTransaction={setEditingTransaction}
                 onDeleteTransaction={(id) =>
                     void handleDeleteTransaction(id)
                 }
@@ -584,21 +468,6 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                         })
                     }
                     onSave={handleCreateTransaction}
-                />
-            )}
-
-            {/* Edit Transaction Modal */}
-            {editingTransaction && (
-                <TransactionFormModal
-                    mode="edit"
-                    initialTransaction={editingTransaction}
-                    accounts={accounts}
-                    defaultMonth={
-                        editingTransaction.month ||
-                        getCurrentMonthLabel()
-                    }
-                    onClose={() => setEditingTransaction(null)}
-                    onSave={handleSaveEditedTransaction}
                 />
             )}
         </div>

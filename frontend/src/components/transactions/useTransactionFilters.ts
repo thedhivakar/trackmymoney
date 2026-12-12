@@ -56,13 +56,6 @@ const matchesDateRange = (
     return target >= cutoff && target <= now;
 };
 
-const parseAmountFilter = (value: string): number | null => {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-};
-
 export interface TransactionFilters {
     typeFilter: TransactionTabFilter;
     setTypeFilter: (filter: TransactionTabFilter) => void;
@@ -71,8 +64,6 @@ export interface TransactionFilters {
     selectedMonth: string;
     selectedAccount: string;
     selectedDateRange: DateRangeFilter;
-    minAmount: string;
-    maxAmount: string;
     tableSearch: string;
     setTableSearch: (query: string) => void;
     filterDialogOpen: boolean;
@@ -84,12 +75,6 @@ export interface TransactionFilters {
     setDraftAccount: (account: string) => void;
     draftDateRange: DateRangeFilter;
     setDraftDateRange: (range: DateRangeFilter) => void;
-    draftMinAmount: string;
-    setDraftMinAmount: (amount: string) => void;
-    draftMaxAmount: string;
-    setDraftMaxAmount: (amount: string) => void;
-    draftSearch: string;
-    setDraftSearch: (query: string) => void;
     months: string[];
     accounts: string[];
     activeOtherFilterCount: number;
@@ -119,8 +104,6 @@ export function useTransactionFilters(
     const [selectedAccount, setSelectedAccount] = useState("all");
     const [selectedDateRange, setSelectedDateRange] =
         useState<DateRangeFilter>("all");
-    const [minAmount, setMinAmount] = useState("");
-    const [maxAmount, setMaxAmount] = useState("");
     const [internalSearch, setInternalSearch] = useState("");
     const tableSearch = controls.onSearchChange
         ? (controls.search ?? "")
@@ -132,9 +115,6 @@ export function useTransactionFilters(
     const [draftAccount, setDraftAccount] = useState("all");
     const [draftDateRange, setDraftDateRange] =
         useState<DateRangeFilter>("all");
-    const [draftMinAmount, setDraftMinAmount] = useState("");
-    const [draftMaxAmount, setDraftMaxAmount] = useState("");
-    const [draftSearch, setDraftSearch] = useState("");
 
     const months = useMemo(
         () =>
@@ -166,18 +146,8 @@ export function useTransactionFilters(
         setDraftMonth(selectedMonth);
         setDraftAccount(selectedAccount);
         setDraftDateRange(selectedDateRange);
-        setDraftMinAmount(minAmount);
-        setDraftMaxAmount(maxAmount);
-        setDraftSearch(tableSearch);
         setFilterDialogOpen((prev) => !prev);
-    }, [
-        selectedMonth,
-        selectedAccount,
-        selectedDateRange,
-        minAmount,
-        maxAmount,
-        tableSearch,
-    ]);
+    }, [selectedMonth, selectedAccount, selectedDateRange]);
 
     const applyOtherFilters = useCallback(
         (event: React.FormEvent) => {
@@ -185,37 +155,20 @@ export function useTransactionFilters(
             setSelectedMonth(draftMonth);
             setSelectedAccount(draftAccount);
             setSelectedDateRange(draftDateRange);
-            setMinAmount(draftMinAmount);
-            setMaxAmount(draftMaxAmount);
-            setTableSearch(draftSearch);
             setFilterDialogOpen(false);
         },
-        [
-            draftMonth,
-            draftAccount,
-            draftDateRange,
-            draftMinAmount,
-            draftMaxAmount,
-            draftSearch,
-            setTableSearch,
-        ]
+        [draftMonth, draftAccount, draftDateRange]
     );
 
     const resetOtherFilters = useCallback(() => {
         setDraftMonth("all");
         setDraftAccount("all");
         setDraftDateRange("all");
-        setDraftMinAmount("");
-        setDraftMaxAmount("");
-        setDraftSearch("");
         setSelectedMonth("all");
         setSelectedAccount("all");
         setSelectedDateRange("all");
-        setMinAmount("");
-        setMaxAmount("");
-        setTableSearch("");
         setFilterDialogOpen(false);
-    }, [setTableSearch]);
+    }, []);
 
     const closeFilterDialog = useCallback(() => {
         setFilterDialogOpen(false);
@@ -226,23 +179,12 @@ export function useTransactionFilters(
         if (selectedMonth !== "all") count += 1;
         if (selectedAccount !== "all") count += 1;
         if (selectedDateRange !== "all") count += 1;
-        if (minAmount.trim() || maxAmount.trim()) count += 1;
-        if (tableSearch.trim()) count += 1;
         return count;
-    }, [
-        selectedMonth,
-        selectedAccount,
-        selectedDateRange,
-        minAmount,
-        maxAmount,
-        tableSearch,
-    ]);
+    }, [selectedMonth, selectedAccount, selectedDateRange]);
 
     const baseFilteredTransactions = useMemo(() => {
         const query = tableSearch.toLowerCase().trim();
         const now = new Date();
-        const min = parseAmountFilter(minAmount);
-        const max = parseAmountFilter(maxAmount);
 
         return transactions.filter((tx) => {
             const txMonth = deriveMonthFromDate(tx.date, tx.month);
@@ -256,10 +198,6 @@ export function useTransactionFilters(
             if (selectedCategory !== "all" && tx.category !== selectedCategory)
                 return false;
             if (!matchesDateRange(tx, selectedDateRange, now)) return false;
-
-            const absAmount = Math.abs(tx.amount);
-            if (min !== null && absAmount < min) return false;
-            if (max !== null && absAmount > max) return false;
 
             if (query) {
                 const haystack =
@@ -275,8 +213,6 @@ export function useTransactionFilters(
         selectedAccount,
         selectedCategory,
         selectedDateRange,
-        minAmount,
-        maxAmount,
     ]);
 
     const typeCounts = useMemo(() => {
@@ -309,8 +245,6 @@ export function useTransactionFilters(
         selectedMonth,
         selectedAccount,
         selectedDateRange,
-        minAmount,
-        maxAmount,
         tableSearch,
         setTableSearch,
         filterDialogOpen,
@@ -322,12 +256,6 @@ export function useTransactionFilters(
         setDraftAccount,
         draftDateRange,
         setDraftDateRange,
-        draftMinAmount,
-        setDraftMinAmount,
-        draftMaxAmount,
-        setDraftMaxAmount,
-        draftSearch,
-        setDraftSearch,
         months,
         accounts,
         activeOtherFilterCount,

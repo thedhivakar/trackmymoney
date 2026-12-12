@@ -12,6 +12,8 @@ import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import OverviewPage from "./pages/OverviewPage";
+import DashboardPage from "./pages/DashboardPage";
+import CalendarPage from "./pages/CalendarPage";
 import TransactionPage from "./pages/TransactionPage";
 import TransactionDetailsPage from "./pages/TransactionDetailsPage";
 import ReportPage from "./pages/ReportPage";
@@ -74,16 +76,20 @@ const AppContent: React.FC<AppContentProps> = ({
     : location.pathname.startsWith("/whatsapp")
       ? "whatsapp"
       : location.pathname.startsWith("/budgets")
-      ? "budgets"
-      : location.pathname.startsWith("/accounts")
-        ? "accounts"
-        : location.pathname.startsWith("/goals")
-          ? "goals"
-          : location.pathname.startsWith("/reports")
-            ? "reports"
-            : location.pathname.startsWith("/overview")
-              ? "overview"
-              : "transactions";
+        ? "budgets"
+        : location.pathname.startsWith("/accounts")
+          ? "accounts"
+          : location.pathname.startsWith("/goals")
+            ? "goals"
+            : location.pathname.startsWith("/reports")
+              ? "reports"
+              : location.pathname.startsWith("/dashboard")
+                ? "dashboard"
+                : location.pathname.startsWith("/calendar")
+                  ? "calendar"
+                  : location.pathname.startsWith("/overview")
+                    ? "overview"
+                    : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
@@ -181,6 +187,16 @@ const AppContent: React.FC<AppContentProps> = ({
           }
         />
         <Route
+          path="/dashboard"
+          element={
+            <DashboardPage transactions={transactions} loading={loading} />
+          }
+        />
+        <Route
+          path="/calendar"
+          element={<CalendarPage transactions={transactions} />}
+        />
+        <Route
           path="/transactions"
           element={
             <TransactionPage
@@ -191,11 +207,6 @@ const AppContent: React.FC<AppContentProps> = ({
               onSearchChange={setSearchQuery}
               onAddTransaction={async (payload) => {
                 const saved = await onAddTransaction(payload);
-                await onReloadTransactions();
-                return saved;
-              }}
-              onUpdateTransaction={async (updated) => {
-                const saved = await onUpdateTransaction(updated);
                 await onReloadTransactions();
                 return saved;
               }}
@@ -245,7 +256,7 @@ const AppContent: React.FC<AppContentProps> = ({
         <Route path="/goals" element={<GoalsPage />} />
         <Route
           path="/accounts"
-          element={<AccountsPage transactions={transactions} />}
+          element={<AccountsPage transactions={transactions} user={user} />}
         />
         <Route
           path="/whatsapp"
@@ -349,7 +360,7 @@ export function App() {
   );
 
   const handleLogout = useCallback(async () => {
-    await authApi.logout().catch(() => { });
+    await authApi.logout().catch(() => {});
     setUser(null);
     setTransactions([]);
     setError(null);

@@ -202,7 +202,7 @@ const TransactionDetailsView: React.FC<TransactionDetailsViewProps> = ({
 
     return (
         <div className="font-inter min-h-full bg-[#FAF8F3] text-stone-900 antialiased">
-            <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
                 <DetailsHeader
                     transactionId={transaction.id}
                     canDelete={Boolean(onDeleteTransaction)}
@@ -283,26 +283,28 @@ export const TransactionDetailsPage: React.FC<TransactionDetailsPageProps> = ({
 
     if (!transaction) {
         return (
-            <div className="font-inter min-h-full bg-[#FAF8F3] px-4 py-8 text-stone-900 sm:px-6 lg:px-8">
-                <div className="mx-auto max-w-3xl rounded-2xl border border-[#EAE5DA] bg-white p-8 text-center shadow-[0_1px_2px_rgba(28,25,23,0.02)]">
-                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FDF3D7] text-[#9A6B0A]">
-                        <SearchX className="h-6 w-6" />
-                    </span>
-                    <h1 className="mt-3 text-lg font-bold text-stone-900">
-                        Transaction Not Found
-                    </h1>
-                    <p className="mt-1 text-xs text-stone-500">
-                        No transaction matched ID{" "}
-                        <span className="font-mono">{id}</span>.
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => navigate("/transactions")}
-                        className="mt-4 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#9A6B0A] px-5 text-xs font-semibold text-white transition hover:bg-[#825806]"
-                    >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        <span>Back to Transactions</span>
-                    </button>
+            <div className="font-inter min-h-full bg-[#FAF8F3] text-stone-900">
+                <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                    <div className="rounded-2xl border border-[#EAE5DA] bg-white p-6 text-center shadow-[0_1px_2px_rgba(28,25,23,0.02)] sm:p-8">
+                        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FDF3D7] text-[#9A6B0A]">
+                            <SearchX className="h-6 w-6" />
+                        </span>
+                        <h1 className="mt-3 text-lg font-bold text-stone-900">
+                            Transaction Not Found
+                        </h1>
+                        <p className="mt-1 text-xs text-stone-500">
+                            No transaction matched ID{" "}
+                            <span className="font-mono">{id}</span>.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => navigate("/transactions")}
+                            className="mt-4 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#9A6B0A] px-5 text-xs font-semibold text-white transition hover:bg-[#825806]"
+                        >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            <span>Back to Transactions</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         );

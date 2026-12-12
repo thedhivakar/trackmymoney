@@ -57,7 +57,7 @@ export const WhatsAppStatCards: React.FC<WhatsAppStatCardsProps> = ({
     const pending = loading && !status;
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
                 label="Connection"
                 value={pending ? "\u2014" : connected ? "Linked" : "Not linked"}
@@ -75,11 +75,11 @@ export const WhatsAppStatCards: React.FC<WhatsAppStatCardsProps> = ({
                 }
                 iconBox={
                     connected
-                        ? "bg-[#E6F4EC] text-[#1B5E3A]"
+                        ? "bg-[#E4F1EA] text-[#0B4F3A]"
                         : "bg-[#EFECE4] text-[#736E5E]"
                 }
                 valueColor={
-                    connected ? "text-[#1B5E3A]" : "text-[#1C1917]"
+                    connected ? "text-[#0B4F3A]" : "text-[#1C1917]"
                 }
             />
             <StatCard
@@ -93,11 +93,11 @@ export const WhatsAppStatCards: React.FC<WhatsAppStatCardsProps> = ({
                 icon={<Radio className="h-4 w-4" />}
                 iconBox={
                     mode === "live"
-                        ? "bg-[#E6F4EC] text-[#1B5E3A]"
+                        ? "bg-[#E4F1EA] text-[#0B4F3A]"
                         : "bg-[#FDF3D7] text-[#9A6B0A]"
                 }
                 valueColor={
-                    mode === "live" ? "text-[#1B5E3A]" : "text-[#9A6B0A]"
+                    mode === "live" ? "text-[#0B4F3A]" : "text-[#9A6B0A]"
                 }
             />
             <StatCard
@@ -113,7 +113,7 @@ export const WhatsAppStatCards: React.FC<WhatsAppStatCardsProps> = ({
                 value={pending ? "\u2014" : String(goals)}
                 hint="Progress available on demand"
                 icon={<Target className="h-4 w-4" />}
-                iconBox="bg-[#E6F4EC] text-[#1B5E3A]"
+                iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
                 valueColor="text-[#1C1917]"
             />
         </div>

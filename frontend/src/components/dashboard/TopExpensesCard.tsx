@@ -1,29 +1,34 @@
 import React from "react";
-import { ArrowRight, ReceiptText } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ArrowRight, ChevronRight, Inbox, ReceiptText } from "lucide-react";
 import {
     CATEGORY_META,
     formatDisplayDate,
+    formatSpacedINR,
 } from "../transactions/transactionUtils";
-import { formatSpacedINR, type TopExpenseRow } from "./reportUtils";
+import type { TopExpenseRow } from "../reports/reportUtils";
 
 export interface TopExpensesCardProps {
-    items: TopExpenseRow[];
+    rows: TopExpenseRow[];
+    monthLabel: string;
 }
 
-export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({ items }) => (
+export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({
+    rows,
+    monthLabel,
+}) => (
     <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
         <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FCEAEA] text-[#C8372D]">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
                     <ReceiptText className="h-4 w-4" />
                 </span>
                 <div>
                     <h2 className="text-sm font-semibold text-[#1C1917]">
-                        Largest Expenses
+                        Top Expenses
                     </h2>
                     <p className="text-[11px] text-[#78716C]">
-                        Biggest outflows in this period
+                        Largest spends in {monthLabel}
                     </p>
                 </div>
             </div>
@@ -36,21 +41,22 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({ items }) => (
             </Link>
         </div>
 
-        {items.length === 0 ? (
-            <p className="mt-6 py-8 text-center text-xs text-[#78716C]">
-                No expenses recorded in this period.
-            </p>
+        {rows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-10 text-xs text-[#78716C]">
+                <Inbox className="h-5 w-5 text-[#C8C2B6]" />
+                <span>No expenses recorded for this month.</span>
+            </div>
         ) : (
             <ul className="mt-4 divide-y divide-[#EFECE4]">
-                {items.map((item) => {
-                    const meta = CATEGORY_META[item.category];
+                {rows.map((row) => {
+                    const meta = CATEGORY_META[row.category];
                     const Icon = meta.icon;
 
                     return (
-                        <li key={item.id}>
+                        <li key={row.id}>
                             <Link
-                                to={`/transactions/${item.id}`}
-                                className="flex items-center gap-3 py-3 transition hover:opacity-80"
+                                to={`/transactions/${row.id}`}
+                                className="group flex items-center gap-3 py-2.5 transition"
                             >
                                 <span
                                     className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${meta.iconBox}`}
@@ -59,16 +65,17 @@ export const TopExpensesCard: React.FC<TopExpensesCardProps> = ({ items }) => (
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-xs font-semibold text-[#1C1917]">
-                                        {item.title}
+                                        {row.title}
                                     </p>
                                     <p className="truncate text-[11px] text-[#78716C]">
-                                        {item.category} ·{" "}
-                                        {formatDisplayDate(item.date)}
+                                        {row.category} ·{" "}
+                                        {formatDisplayDate(row.date)}
                                     </p>
                                 </div>
-                                <span className="shrink-0 text-xs font-semibold tabular-nums text-[#C8372D]">
-                                    -{formatSpacedINR(item.amount)}
+                                <span className="shrink-0 text-xs font-semibold tabular-nums text-[#A3201A]">
+                                    -{formatSpacedINR(row.amount)}
                                 </span>
+                                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#C8C2B6] transition group-hover:translate-x-0.5 group-hover:text-[#9A6B0A]" />
                             </Link>
                         </li>
                     );

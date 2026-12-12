@@ -31,7 +31,7 @@ const MonthChange: React.FC<{ change: number | null }> = ({ change }) => {
     return (
         <span
             className={`inline-flex items-center gap-0.5 font-semibold ${
-                isUp ? "text-[#C8372D]" : "text-[#1B5E3A]"
+                isUp ? "text-[#A3201A]" : "text-[#0B4F3A]"
             }`}
         >
             <Icon className="h-3 w-3" />
@@ -126,16 +126,16 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
                                     <td className="px-5 py-3.5 font-medium text-[#1C1917]">
                                         {row.month}
                                     </td>
-                                    <td className="px-5 py-3.5 tabular-nums text-[#1B5E3A]">
+                                    <td className="px-5 py-3.5 tabular-nums text-[#0B4F3A]">
                                         +{formatSpacedINR(row.income)}
                                     </td>
-                                    <td className="px-5 py-3.5 tabular-nums text-[#C8372D]">
+                                    <td className="px-5 py-3.5 tabular-nums text-[#A3201A]">
                                         -{formatSpacedINR(row.expense)}
                                     </td>
                                     <td
                                         className={`px-5 py-3.5 font-semibold tabular-nums ${
                                             row.net < 0
-                                                ? "text-[#C8372D]"
+                                                ? "text-[#A3201A]"
                                                 : "text-[#1C1917]"
                                         }`}
                                     >
@@ -145,7 +145,7 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
                                     <td
                                         className={`px-5 py-3.5 tabular-nums ${
                                             row.savingsRate < 0
-                                                ? "text-[#C8372D]"
+                                                ? "text-[#A3201A]"
                                                 : "text-[#9A6B0A]"
                                         }`}
                                     >
@@ -167,16 +167,16 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
                                     Total ({rows.length} month
                                     {rows.length === 1 ? "" : "s"})
                                 </td>
-                                <td className="px-5 py-3.5 tabular-nums text-[#1B5E3A]">
+                                <td className="px-5 py-3.5 tabular-nums text-[#0B4F3A]">
                                     +{formatSpacedINR(totals.income)}
                                 </td>
-                                <td className="px-5 py-3.5 tabular-nums text-[#C8372D]">
+                                <td className="px-5 py-3.5 tabular-nums text-[#A3201A]">
                                     -{formatSpacedINR(totals.expense)}
                                 </td>
                                 <td
                                     className={`px-5 py-3.5 tabular-nums ${
                                         totals.net < 0
-                                            ? "text-[#C8372D]"
+                                            ? "text-[#A3201A]"
                                             : "text-[#1C1917]"
                                     }`}
                                 >
@@ -186,7 +186,7 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
                                 <td
                                     className={`px-5 py-3.5 tabular-nums ${
                                         totalSavingsRate < 0
-                                            ? "text-[#C8372D]"
+                                            ? "text-[#A3201A]"
                                             : "text-[#9A6B0A]"
                                     }`}
                                 >

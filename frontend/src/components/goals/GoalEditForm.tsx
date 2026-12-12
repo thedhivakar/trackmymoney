@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import type { FormEvent } from "react";
-import { Check, X } from "lucide-react";
+import { Save, X } from "lucide-react";
 import {
-    GOAL_INPUT_CLASSES,
     type FinancialGoal,
     type GoalDraft,
 } from "./goalsUtils";
@@ -12,6 +11,12 @@ export interface GoalEditFormProps {
     onCancel: () => void;
     onSubmit: (draft: GoalDraft) => boolean;
 }
+
+const inputClasses =
+    "h-10 w-full rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs text-[#1C1917] placeholder:text-[#A8A29E] outline-none transition focus:border-[#9A6B0A] focus:ring-2 focus:ring-[#F4E3B2]/60";
+
+const labelClasses =
+    "mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]";
 
 export const GoalEditForm: React.FC<GoalEditFormProps> = ({
     goal,
@@ -32,52 +37,72 @@ export const GoalEditForm: React.FC<GoalEditFormProps> = ({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Goal name"
-                    aria-label="Edit goal name"
-                    className={GOAL_INPUT_CLASSES}
-                />
-                <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={targetInput}
-                    onChange={(e) => setTargetInput(e.target.value)}
-                    placeholder="Target (₹)"
-                    aria-label="Edit target amount"
-                    className={GOAL_INPUT_CLASSES}
-                />
-                <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={savedInput}
-                    onChange={(e) => setSavedInput(e.target.value)}
-                    placeholder="Saved (₹)"
-                    aria-label="Edit saved amount"
-                    className={GOAL_INPUT_CLASSES}
-                />
+        <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                    <label htmlFor="edit-goal-title" className={labelClasses}>
+                        Goal name
+                    </label>
+                    <input
+                        id="edit-goal-title"
+                        type="text"
+                        value={title}
+                        onChange={(event) => setTitle(event.target.value)}
+                        placeholder="Goal name"
+                        className={inputClasses}
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="edit-goal-target" className={labelClasses}>
+                        Target amount (₹)
+                    </label>
+                    <input
+                        id="edit-goal-target"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={targetInput}
+                        onChange={(event) =>
+                            setTargetInput(event.target.value)
+                        }
+                        placeholder="0"
+                        className={inputClasses}
+                    />
+                </div>
+
+                <div>
+                    <label htmlFor="edit-goal-saved" className={labelClasses}>
+                        Saved so far (₹)
+                    </label>
+                    <input
+                        id="edit-goal-saved"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={savedInput}
+                        onChange={(event) => setSavedInput(event.target.value)}
+                        placeholder="0"
+                        className={inputClasses}
+                    />
+                </div>
             </div>
-            <div className="flex items-center justify-end gap-2">
+
+            <div className="flex items-center justify-end gap-2 border-t border-[#EFECE4] pt-3">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-[#FCFBF7]"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-4 text-xs font-semibold text-[#57534E] transition hover:bg-[#F5F2EB]"
                 >
-                    <X className="h-3 w-3" />
-                    <span>Cancel</span>
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
                 </button>
                 <button
                     type="submit"
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-3.5 text-xs font-semibold text-[#9A6B0A] transition hover:bg-[#FCEBBE]"
+                    className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[#9A6B0A] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#825806]"
                 >
-                    <Check className="h-3 w-3" />
-                    <span>Update</span>
+                    <Save className="h-3.5 w-3.5" />
+                    Update goal
                 </button>
             </div>
         </form>

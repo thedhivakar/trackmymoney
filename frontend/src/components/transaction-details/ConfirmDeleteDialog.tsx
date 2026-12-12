@@ -26,7 +26,7 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
             className="w-full max-w-sm rounded-2xl border border-[#EAE5DA] bg-white p-5 text-stone-900 shadow-2xl"
         >
             <div className="flex items-start justify-between gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FCEAEA] text-[#C8372D]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FBEAE8] text-[#A3201A]">
                     <AlertTriangle className="h-5 w-5" />
                 </span>
                 <button
@@ -64,7 +64,7 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={onConfirm}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#C8372D] px-4 font-semibold text-white transition hover:bg-[#A82C24] disabled:opacity-50"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#A3201A] px-4 font-semibold text-white transition hover:bg-[#871A15] disabled:opacity-50"
                 >
                     {saving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -66,7 +66,7 @@ export const WhatsAppSetupGuide: React.FC<WhatsAppSetupGuideProps> = ({
                 <span
                     className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
                         mode === "live"
-                            ? "border-[#CBE6D6] bg-[#E6F4EC] text-[#1B5E3A]"
+                            ? "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]"
                             : "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
                     }`}
                 >
@@ -95,7 +95,7 @@ export const WhatsAppSetupGuide: React.FC<WhatsAppSetupGuideProps> = ({
             <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 py-2">
                     <div className="flex min-w-0 items-center gap-2">
-                        <Webhook className="h-3.5 w-3.5 shrink-0 text-[#1B5E3A]" />
+                        <Webhook className="h-3.5 w-3.5 shrink-0 text-[#0B4F3A]" />
                         <div className="min-w-0">
                             <p className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#A8A29E]">
                                 Webhook path
@@ -109,10 +109,10 @@ export const WhatsAppSetupGuide: React.FC<WhatsAppSetupGuideProps> = ({
                         type="button"
                         onClick={() => copy(webhookPath, "webhook")}
                         aria-label="Copy webhook path"
-                        className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#A8A29E] transition hover:bg-white hover:text-[#1B5E3A]"
+                        className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#A8A29E] transition hover:bg-white hover:text-[#0B4F3A]"
                     >
                         {copied === "webhook" ? (
-                            <Check className="h-3 w-3 text-[#1B5E3A]" />
+                            <Check className="h-3 w-3 text-[#0B4F3A]" />
                         ) : (
                             <ClipboardCopy className="h-3 w-3" />
                         )}
@@ -135,10 +135,10 @@ export const WhatsAppSetupGuide: React.FC<WhatsAppSetupGuideProps> = ({
                         type="button"
                         onClick={() => copy(verifyToken, "verify")}
                         aria-label="Copy verify token"
-                        className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#A8A29E] transition hover:bg-white hover:text-[#1B5E3A]"
+                        className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#A8A29E] transition hover:bg-white hover:text-[#0B4F3A]"
                     >
                         {copied === "verify" ? (
-                            <Check className="h-3 w-3 text-[#1B5E3A]" />
+                            <Check className="h-3 w-3 text-[#0B4F3A]" />
                         ) : (
                             <ClipboardCopy className="h-3 w-3" />
                         )}

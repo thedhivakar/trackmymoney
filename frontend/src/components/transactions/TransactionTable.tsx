@@ -19,12 +19,10 @@ import {
     ArrowLeftRight,
     ChevronLeft,
     ChevronRight,
-    Copy,
     Eye,
     Inbox,
     Loader2,
     MoreHorizontal,
-    Pencil,
     Trash2,
     TrendingDown,
     TrendingUp,
@@ -58,14 +56,30 @@ export interface TransactionTableProps {
     onToggleRowSelection: (id: string) => void;
     onToggleSelectAllPageRows: () => void;
     onViewTransaction: (transaction: Transaction) => void;
-    onEditTransaction: (transaction: Transaction) => void;
-    onDuplicateTransaction: (transaction: Transaction) => void;
     onDeleteTransaction: (id: string) => void;
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
 }
 
 const PAGE_SIZE_OPTIONS = [6, 10, 20, 50];
+
+const TYPE_META: Record<
+    Transaction["type"],
+    { label: string; badge: string }
+> = {
+    expense: {
+        label: "Expense",
+        badge: "bg-[#FBEAE8] text-[#A3201A]",
+    },
+    income: {
+        label: "Income",
+        badge: "bg-[#E4F1EA] text-[#0B4F3A]",
+    },
+    transaction: {
+        label: "Transfer",
+        badge: "bg-[#FDF3D7] text-[#9A6B0A]",
+    },
+};
 
 const buildPageItems = (
     currentPage: number,
@@ -123,8 +137,6 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     onToggleRowSelection,
     onToggleSelectAllPageRows,
     onViewTransaction,
-    onEditTransaction,
-    onDuplicateTransaction,
     onDeleteTransaction,
     onPageChange,
     onPageSizeChange,
@@ -366,7 +378,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
                     return (
                         <div className="flex h-full items-center">
-                            <span className="truncate text-[13px] font-normal text-[#44403C]">
+                            <span className="truncate text-[13px] font-normal text-[#44403C] no-underline">
                                 {account}
                                 {isTransfer && toAccount ? (
                                     <span className="text-[#9A6B0A]">
@@ -402,8 +414,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     const tone = isTransfer
                         ? "text-[#9A6B0A]"
                         : isExpense
-                          ? "text-[#C8372D]"
-                          : "text-[#1B5E3A]";
+                          ? "text-[#A3201A]"
+                          : "text-[#0B4F3A]";
 
                     return (
                         <div className="flex h-full items-center gap-1.5">
@@ -430,10 +442,17 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     const type = params.data?.type;
                     if (!type) return null;
 
+                    const meta = TYPE_META[type] ?? {
+                        label: type,
+                        badge: "bg-[#F3F1EC] text-[#57534E]",
+                    };
+
                     return (
                         <div className="flex h-full items-center">
-                            <span className="inline-flex items-center rounded-full bg-[#F3F1EC] px-2.5 py-1 text-[11px] font-medium capitalize leading-none text-[#57534E]">
-                                {type}
+                            <span
+                                className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none ${meta.badge}`}
+                            >
+                                {meta.label}
                             </span>
                         </div>
                     );
@@ -583,7 +602,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-[#FCFBF7] px-5 py-3 text-xs text-[#78716C]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-[#FCFBF7] px-3 py-3 text-xs text-[#78716C] sm:px-5">
                     <div>
                         Showing{" "}
                         <span className="font-semibold text-[#1C1917]">
@@ -596,7 +615,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                         transactions
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <label className="flex items-center gap-1.5">
                             <span className="text-[11.5px] text-[#78716C]">
                                 Rows
@@ -634,36 +653,42 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
 
-                            {pageItems.map((item, index) =>
-                                item === "ellipsis" ? (
-                                    <span
-                                        key={`ellipsis-${index}`}
-                                        className="grid h-8 w-6 place-items-center text-[#A8A29E]"
-                                    >
-                                        …
-                                    </span>
-                                ) : (
-                                    <button
-                                        key={item}
-                                        type="button"
-                                        onClick={() =>
-                                            onPageChange(item)
-                                        }
-                                        aria-current={
-                                            item === currentPage
-                                                ? "page"
-                                                : undefined
-                                        }
-                                        className={`h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-semibold transition ${
-                                            item === currentPage
-                                                ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
-                                                : "text-[#78716C] hover:bg-[#FAF7F0]"
-                                        }`}
-                                    >
-                                        {item}
-                                    </button>
-                                )
-                            )}
+                            <div className="hidden items-center gap-1 sm:flex">
+                                {pageItems.map((item, index) =>
+                                    item === "ellipsis" ? (
+                                        <span
+                                            key={`ellipsis-${index}`}
+                                            className="grid h-8 w-6 place-items-center text-[#A8A29E]"
+                                        >
+                                            …
+                                        </span>
+                                    ) : (
+                                        <button
+                                            key={item}
+                                            type="button"
+                                            onClick={() =>
+                                                onPageChange(item)
+                                            }
+                                            aria-current={
+                                                item === currentPage
+                                                    ? "page"
+                                                    : undefined
+                                            }
+                                            className={`h-8 min-w-8 cursor-pointer rounded-full px-2 text-xs font-semibold transition ${
+                                                item === currentPage
+                                                    ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                                                    : "text-[#78716C] hover:bg-[#FAF7F0]"
+                                            }`}
+                                        >
+                                            {item}
+                                        </button>
+                                    )
+                                )}
+                            </div>
+
+                            <span className="px-1 text-[11.5px] font-semibold tabular-nums text-[#57534E] sm:hidden">
+                                {currentPage} / {totalPages}
+                            </span>
 
                             <button
                                 type="button"
@@ -694,7 +719,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                         style={{
                             top: `${openMenu.top}px`,
                             left: `${openMenu.left}px`,
-                            width: "176px",
+                            width: "160px",
                         }}
                         onPointerDown={(e) => e.stopPropagation()}
                         onMouseDown={(e) => e.stopPropagation()}
@@ -715,34 +740,6 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             <span>View Details</span>
                         </button>
 
-                        {/* Edit */}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const targetTx = openMenu.transaction;
-                                setOpenMenu(null);
-                                onEditTransaction(targetTx);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
-                        >
-                            <Pencil className="h-3.5 w-3.5 text-stone-500" />
-                            <span>Edit</span>
-                        </button>
-
-                        {/* Duplicate */}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const targetTx = openMenu.transaction;
-                                setOpenMenu(null);
-                                onDuplicateTransaction(targetTx);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
-                        >
-                            <Copy className="h-3.5 w-3.5 text-stone-500" />
-                            <span>Duplicate</span>
-                        </button>
-
                         {/* Delete */}
                         <button
                             type="button"
@@ -751,9 +748,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                 setOpenMenu(null);
                                 onDeleteTransaction(targetId);
                             }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[#C8372D] transition hover:bg-[#FCEAEA]"
+                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[#A3201A] transition hover:bg-[#FBEAE8]"
                         >
-                            <Trash2 className="h-3.5 w-3.5 text-[#C8372D]" />
+                            <Trash2 className="h-3.5 w-3.5 text-[#A3201A]" />
                             <span>Delete</span>
                         </button>
                     </div>,

@@ -1,7 +1,39 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Bell, LogOut, Menu, Search, Settings, X } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+    Bell,
+    CalendarDays,
+    ChevronDown,
+    Gauge,
+    LayoutDashboard,
+    Menu,
+    PanelsTopLeft,
+    Search,
+} from "lucide-react";
 import type { AuthUser } from "../types/finance";
+import { ProfilePanel } from "./ProfilePanel";
+
+const SPACE_LINKS = [
+    {
+        path: "/overview",
+        label: "Overview",
+        hint: "Your daily money snapshot",
+        icon: LayoutDashboard,
+    },
+    {
+        path: "/dashboard",
+        label: "Dashboard",
+        hint: "Deeper analytics and trends",
+        icon: Gauge,
+    },
+    {
+        path: "/calendar",
+        label: "Calendar",
+        hint: "Browse spending day by day",
+        icon: CalendarDays,
+    },
+] as const;
+
 
 export interface TopNavbarProps {
     user?: AuthUser | null;
@@ -37,22 +69,26 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     onOpenMobileSidebar,
 }) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
+    const [spaceOpen, setSpaceOpen] = useState(false);
 
     const displayName =
         user?.name?.trim() || user?.username?.trim() || "Account";
-    const cleanUsername = user?.username?.trim().replace(/^@/, "") || "";
     const initials = getInitials(user);
 
     useEffect(() => {
-        if (!profileOpen) return;
+        if (!profileOpen && !spaceOpen) return;
         const handleKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setProfileOpen(false);
+            if (event.key === "Escape") {
+                setProfileOpen(false);
+                setSpaceOpen(false);
+            }
         };
         window.addEventListener("keydown", handleKey);
         return () => window.removeEventListener("keydown", handleKey);
-    }, [profileOpen]);
+    }, [profileOpen, spaceOpen]);
 
     const handleSearchKeyDown = (
         event: React.KeyboardEvent<HTMLInputElement>
@@ -72,26 +108,128 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         await onLogout();
     };
 
+    const handleNavigate = (path: string) => {
+        setProfileOpen(false);
+        setSpaceOpen(false);
+        navigate(path);
+    };
+
     const openProfile = () => {
         setNotificationsOpen(false);
+        setSpaceOpen(false);
         setProfileOpen(true);
+    };
+
+    const toggleSpace = () => {
+        setNotificationsOpen(false);
+        setProfileOpen(false);
+        setSpaceOpen((value) => !value);
+    };
+
+    const handleSpaceNavigate = (path: string) => {
+        setSpaceOpen(false);
+        navigate(path);
     };
 
     const hasSearch = searchQuery.length > 0;
 
     return (
-        <header className="app-topbar relative z-[45] flex h-14 shrink-0 items-center gap-3 border-b border-[#3A3428] bg-[#1F1B16] px-3 text-[#E7E1D4] sm:px-4">
+        <header className="app-topbar relative z-[45] flex h-12 shrink-0 items-center gap-3 border-b border-[#3A3428] bg-[#1F1B16] px-3 text-[#E7E1D4] sm:px-4">
             <button
                 type="button"
                 aria-label="Open navigation menu"
                 onClick={onOpenMobileSidebar}
-                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white lg:hidden"
+                className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white lg:hidden"
             >
                 <Menu className="h-4 w-4" />
             </button>
 
-            <div className="ml-auto flex items-center gap-0.5">
-                <div className="group relative flex h-10 items-center">
+            <div className="relative">
+                <button
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={spaceOpen}
+                    title="My Space"
+                    onClick={toggleSpace}
+                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition ${
+                        spaceOpen
+                            ? "border-[#9A6B0A]/50 bg-white/10 text-white"
+                            : "border-[#3A3428] bg-white/5 text-[#E7E1D4] hover:bg-white/10 hover:text-white"
+                    }`}
+                >
+                    <PanelsTopLeft className="h-4 w-4 text-[#F4D58D]" />
+                    <span className="hidden sm:inline">My Space</span>
+                    <ChevronDown
+                        className={`h-3.5 w-3.5 text-[#A8A29E] transition-transform ${
+                            spaceOpen ? "rotate-180" : ""
+                        }`}
+                    />
+                </button>
+
+                {spaceOpen && (
+                    <div
+                        role="menu"
+                        aria-label="My Space"
+                        className="absolute left-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-[#3A3428] bg-[#262019] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
+                    >
+                        <p className="px-2.5 pb-1.5 pt-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#8C8475]">
+                            My Space
+                        </p>
+                        {SPACE_LINKS.map((link) => {
+                            const Icon = link.icon;
+                            const active = location.pathname.startsWith(
+                                link.path
+                            );
+
+                            return (
+                                <button
+                                    key={link.path}
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() =>
+                                        handleSpaceNavigate(link.path)
+                                    }
+                                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                                        active
+                                            ? "bg-white/10"
+                                            : "hover:bg-white/5"
+                                    }`}
+                                >
+                                    <span
+                                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
+                                            active
+                                                ? "bg-[#9A6B0A] text-white"
+                                                : "bg-white/5 text-[#D6D0C4]"
+                                        }`}
+                                    >
+                                        <Icon className="h-4 w-4" />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span
+                                            className={`block text-xs font-semibold ${
+                                                active
+                                                    ? "text-white"
+                                                    : "text-[#F5F1E8]"
+                                            }`}
+                                        >
+                                            {link.label}
+                                        </span>
+                                        <span className="block truncate text-[10.5px] text-[#A8A29E]">
+                                            {link.hint}
+                                        </span>
+                                    </span>
+                                    {active && (
+                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F4D58D]" />
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            <div className="ml-auto flex min-w-0 items-center gap-0.5">
+                <div className="group relative flex h-9 min-w-0 items-center">
                     <Search className="pointer-events-none absolute left-2.5 z-10 h-4 w-4 text-[#A8A29E]" />
                     <input
                         type="text"
@@ -100,10 +238,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                         onKeyDown={handleSearchKeyDown}
                         placeholder="Search transactions"
                         aria-label="Search transactions"
-                        className={`h-10 rounded-full bg-transparent text-xs text-[#F5F1E8] outline-none transition-all duration-300 ease-out placeholder:text-transparent group-hover:placeholder:text-[#8C8475] group-focus-within:placeholder:text-[#8C8475] ${
+                        className={`h-9 rounded-full bg-transparent text-xs text-[#F5F1E8] outline-none transition-all duration-300 ease-out placeholder:text-transparent group-hover:placeholder:text-[#8C8475] group-focus-within:placeholder:text-[#8C8475] ${
                             hasSearch
-                                ? "w-44 pl-8 pr-2 sm:w-60"
-                                : "w-10 pl-8 pr-0 group-hover:w-44 group-hover:pr-2 group-focus-within:w-44 group-focus-within:pr-2 sm:group-hover:w-60 sm:group-focus-within:w-60"
+                                ? "w-32 pl-8 pr-2 sm:w-56"
+                                : "w-9 pl-8 pr-0 group-hover:w-32 group-hover:pr-2 group-focus-within:w-32 group-focus-within:pr-2 sm:group-hover:w-56 sm:group-focus-within:w-56"
                         }`}
                     />
                 </div>
@@ -116,12 +254,13 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                         aria-expanded={notificationsOpen}
                         onClick={() => {
                             setProfileOpen(false);
+                            setSpaceOpen(false);
                             setNotificationsOpen((value) => !value);
                         }}
-                        className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
+                        className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
                     >
                         <Bell className="h-[18px] w-[18px]" />
-                        <span className="absolute right-2.5 top-2.5 h-1.5 w-1.5 rounded-full bg-[#C8372D] ring-2 ring-[#1F1B16]" />
+                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#A3201A] ring-2 ring-[#1F1B16]" />
                     </button>
 
                     {notificationsOpen && (
@@ -148,7 +287,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     aria-label="Open profile"
                     title="Profile"
                     onClick={openProfile}
-                    className="grid h-10 w-10 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
+                    className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
                 >
                     {user?.avatarUrl ? (
                         <img
@@ -164,6 +303,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
             </div>
 
+            {spaceOpen && (
+                <div
+                    className="fixed inset-0 z-20"
+                    aria-hidden="true"
+                    onClick={() => setSpaceOpen(false)}
+                />
+            )}
+
             {notificationsOpen && (
                 <div
                     className="fixed inset-0 z-20"
@@ -175,85 +322,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             {profileOpen && (
                 <>
                     <div
-                        className="fixed inset-0 z-40 bg-black/30"
+                        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
                         aria-hidden="true"
                         onClick={() => setProfileOpen(false)}
                     />
 
-                    <aside className="slide-in-right fixed right-0 top-0 z-50 flex h-full w-80 max-w-[85vw] flex-col border-l border-[#EAE5DA] bg-white text-[#1C1917] shadow-[-20px_0_60px_rgba(28,25,23,0.18)]">
-                        <div className="flex items-center justify-between border-b border-[#EFECE4] px-4 py-3">
-                            <span className="text-xs font-semibold uppercase tracking-wide text-[#78716C]">
-                                Profile
-                            </span>
-                            <button
-                                type="button"
-                                aria-label="Close profile"
-                                onClick={() => setProfileOpen(false)}
-                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[#78716C] transition hover:bg-[#F4F1E9] hover:text-[#1C1917]"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </div>
-
-                        <div className="flex flex-col items-center px-6 py-8 text-center">
-                            {user?.avatarUrl ? (
-                                <img
-                                    src={user.avatarUrl}
-                                    alt={displayName}
-                                    className="h-16 w-16 rounded-full border border-[#EAE5DA] object-cover"
-                                />
-                            ) : (
-                                <span className="grid h-16 w-16 place-items-center rounded-full bg-[#9A6B0A] text-lg font-bold text-white">
-                                    {initials}
-                                </span>
-                            )}
-                            <div className="mt-3 text-sm font-semibold text-[#1C1917]">
-                                {displayName}
-                            </div>
-                            {cleanUsername && (
-                                <div className="text-[11px] text-[#78716C]">
-                                    @{cleanUsername}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="mx-4 space-y-2 rounded-2xl border border-[#EAE5DA] bg-[#FCFBF7] p-3 text-[11px]">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[#78716C]">Username</span>
-                                <span className="font-medium text-[#1C1917]">
-                                    @{cleanUsername || "account"}
-                                </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <span className="text-[#78716C]">Status</span>
-                                <span className="font-medium text-[#1B5E3A]">
-                                    Signed in
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="mt-auto space-y-2 border-t border-[#EFECE4] p-4">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setProfileOpen(false);
-                                    navigate("/settings");
-                                }}
-                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-[#EAE5DA] bg-white px-3 py-2.5 text-xs font-medium text-[#1C1917] transition hover:bg-[#FCFBF7]"
-                            >
-                                <Settings className="h-4 w-4 text-[#78716C]" />
-                                Account settings
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void handleLogout()}
-                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[#C8372D] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#B02F26]"
-                            >
-                                <LogOut className="h-4 w-4" />
-                                Sign out
-                            </button>
-                        </div>
-                    </aside>
+                    <ProfilePanel
+                        user={user}
+                        initials={initials}
+                        onClose={() => setProfileOpen(false)}
+                        onLogout={handleLogout}
+                        onNavigate={handleNavigate}
+                    />
                 </>
             )}
         </header>

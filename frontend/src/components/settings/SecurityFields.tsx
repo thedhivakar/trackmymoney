@@ -90,7 +90,7 @@ export const SecurityFields: React.FC<SecurityFieldsProps> = ({
                             className={INPUT_CLASSES}
                         />
                         {mismatch && (
-                            <span className="absolute right-3 text-[10px] font-semibold text-[#C8372D]">
+                            <span className="absolute right-3 text-[10px] font-semibold text-[#A3201A]">
                                 Mismatch
                             </span>
                         )}

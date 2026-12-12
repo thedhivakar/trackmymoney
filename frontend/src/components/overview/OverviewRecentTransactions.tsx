@@ -84,8 +84,8 @@ export const OverviewRecentTransactions: React.FC<
                                         isTransfer
                                             ? "text-[#9A6B0A]"
                                             : isIncome
-                                              ? "text-[#1B5E3A]"
-                                              : "text-[#C8372D]"
+                                              ? "text-[#0B4F3A]"
+                                              : "text-[#A3201A]"
                                     }`}
                                 >
                                     {isTransfer ? "" : isIncome ? "+" : "-"}

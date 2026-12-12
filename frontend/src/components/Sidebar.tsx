@@ -1,13 +1,13 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    ArrowRightLeft,
     ChartPie,
-    CreditCard,
-    House,
-    MessageSquare,
-    PiggyBank,
-    Trophy,
+    Landmark,
+    LayoutDashboard,
+    MessagesSquare,
+    ReceiptText,
+    Target,
+    Wallet,
 } from "lucide-react";
 import type { AuthUser, NavSectionId } from "../types/finance";
 
@@ -36,11 +36,11 @@ export interface SidebarProps {
 
 const OverviewNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <House className={className} />;
+}) => <LayoutDashboard className={className} />;
 
 const TransactionsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <ArrowRightLeft className={className} />;
+}) => <ReceiptText className={className} />;
 
 const ReportsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
@@ -48,19 +48,19 @@ const ReportsNavIcon: React.FC<{ className?: string }> = ({
 
 const BudgetsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <PiggyBank className={className} />;
+}) => <Wallet className={className} />;
 
 const AccountsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <CreditCard className={className} />;
+}) => <Landmark className={className} />;
 
 const GoalsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <Trophy className={className} />;
+}) => <Target className={className} />;
 
 const WhatsAppNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <MessageSquare className={className} />;
+}) => <MessagesSquare className={className} />;
 
 const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     {
@@ -174,10 +174,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const primaryNavItems = navItems.filter((item) => item.id !== "reports");
 
     const sidebarContent = (
-        <aside className="font-inter flex h-full w-[84px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[#3A3428] bg-[#1F1B16] text-[#E7E1D4]">
+        <aside className="font-inter flex h-full w-[72px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[#3A3428] bg-[#1F1B16] text-[#E7E1D4]">
             <div>
                 <div
-                    className="flex h-14 items-center justify-center border-b border-[#3A3428]"
+                    className="flex h-12 items-center justify-center border-b border-[#3A3428]"
                     title={brandName}
                 >
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#9A6B0A] text-sm font-bold text-white shadow-[0_6px_16px_rgba(154,107,10,0.3)]">
@@ -188,14 +188,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 <nav
                     aria-label="Primary navigation"
-                    className="space-y-1 px-2 py-3"
+                    className="space-y-1 px-1 py-3"
                 >
                     {primaryNavItems.map(renderNavItem)}
                 </nav>
             </div>
 
             {footerItem && (
-                <div className="border-t border-[#3A3428] px-2 py-3">
+                <div className="border-t border-[#3A3428] px-1 py-3">
                     {renderNavItem(footerItem)}
                 </div>
             )}

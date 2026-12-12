@@ -39,8 +39,8 @@ export const DetailsHero: React.FC<DetailsHeroProps> = ({ transaction }) => {
     const amountTone = isTransfer
         ? "text-[#9A6B0A]"
         : isExpense
-          ? "text-[#C8372D]"
-          : "text-[#1B5E3A]";
+          ? "text-[#A3201A]"
+          : "text-[#0B4F3A]";
     const amountText = isTransfer
         ? formatSpacedINR(transaction.amount)
         : formatSignedSpacedINR(transaction.amount);

@@ -56,7 +56,7 @@ export const SettingsStatCards: React.FC<SettingsStatCardsProps> = ({
     const stats = computeOverviewStats(transactions);
 
     return (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
                 label="Transactions"
                 value={String(stats.transactionCount)}
@@ -69,16 +69,16 @@ export const SettingsStatCards: React.FC<SettingsStatCardsProps> = ({
                 value={formatSpacedINR(stats.totalIncome)}
                 hint="All time"
                 icon={<ArrowUpRight className="h-4 w-4" />}
-                iconBox="bg-[#E6F4EC] text-[#1B5E3A]"
-                valueColor="text-[#1B5E3A]"
+                iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
+                valueColor="text-[#0B4F3A]"
             />
             <StatCard
                 label="Total Expenses"
                 value={formatSpacedINR(stats.totalExpenses)}
                 hint="All time"
                 icon={<ArrowDownRight className="h-4 w-4" />}
-                iconBox="bg-[#FCEAEA] text-[#C8372D]"
-                valueColor="text-[#C8372D]"
+                iconBox="bg-[#FBEAE8] text-[#A3201A]"
+                valueColor="text-[#A3201A]"
             />
             <StatCard
                 label="Savings Goals"

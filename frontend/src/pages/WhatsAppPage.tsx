@@ -38,21 +38,21 @@ export const WhatsAppPage: React.FC<WhatsAppPageProps> = ({
     });
 
     return (
-        <div className="font-inter space-y-5 p-6 text-stone-900 sm:p-8">
+        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
             <WhatsAppHeader status={status} />
 
             <WhatsAppStatCards status={status} loading={loading} />
 
             {error && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F3C7C3] bg-[#FCEAEA] px-4 py-3">
-                    <p className="flex items-center gap-2 text-[11.5px] font-medium text-[#C8372D]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F0C4C0] bg-[#FBEAE8] px-4 py-3">
+                    <p className="flex items-center gap-2 text-[11.5px] font-medium text-[#A3201A]">
                         <AlertTriangle className="h-4 w-4 shrink-0" />
                         {error}
                     </p>
                     <button
                         type="button"
                         onClick={() => void refresh()}
-                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#F3C7C3] bg-white px-3 text-[11px] font-semibold text-[#C8372D] transition hover:bg-[#F9DCDC]"
+                        className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#F0C4C0] bg-white px-3 text-[11px] font-semibold text-[#A3201A] transition hover:bg-[#F8DAD7]"
                     >
                         <RefreshCw className="h-3 w-3" />
                         Retry
@@ -60,7 +60,7 @@ export const WhatsAppPage: React.FC<WhatsAppPageProps> = ({
                 </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <WhatsAppConnectionCard
                     status={status}
                     linkCode={linkCode}
@@ -79,7 +79,7 @@ export const WhatsAppPage: React.FC<WhatsAppPageProps> = ({
                 />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <WhatsAppCommandReference />
                 <WhatsAppSetupGuide status={status} />
             </div>

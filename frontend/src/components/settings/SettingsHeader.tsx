@@ -14,7 +14,7 @@ export const SettingsHeader: React.FC = () => (
             </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DDEBE2] bg-[#E6F4EC] px-3 py-1.5 text-[11px] font-semibold text-[#1B5E3A]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6E9DF] bg-[#E4F1EA] px-3 py-1.5 text-[11px] font-semibold text-[#0B4F3A]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Account secured
         </span>

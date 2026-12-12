@@ -9,9 +9,6 @@ import {
 } from "../transactions/transactionUtils";
 
 export const MONEY_QUOTES = [
-    "Do not save what is left after spending, but spend what is left after saving.",
-    "Small daily habits with money compound into lasting freedom.",
-    "A budget is telling your money where to go instead of wondering where it went.",
     "Beware of little expenses; a small leak will sink a great ship.",
     "Clarity on every rupee today makes tomorrow easier.",
 ] as const;
@@ -38,8 +35,8 @@ export const getTodayLabel = (date: Date = new Date()): string =>
     }).format(date);
 
 export const getLoginLabel = (user?: AuthUser | null): string => {
-    const cleanUsername = user?.username?.trim().replace(/^@/, "") || "";
-    return cleanUsername ? `@${cleanUsername}` : user?.name?.trim() || "";
+    const cleanUsername = user?.name?.trim().replace(/^@/, "") || "";
+    return cleanUsername || user?.name?.trim() || "";
 };
 
 export interface OverviewStats {

@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
+import { Pencil, Wallet } from "lucide-react";
 import type { Transaction, TransactionCategory } from "../types/finance";
 import { AddBudgetForm } from "../components/budgets/AddBudgetForm";
 import { BudgetCard } from "../components/budgets/BudgetCard";
+import { BudgetEditForm } from "../components/budgets/BudgetEditForm";
 import { BudgetStatCards } from "../components/budgets/BudgetStatCards";
 import { BudgetsEmptyState } from "../components/budgets/BudgetsEmptyState";
 import { BudgetUnbudgeted } from "../components/budgets/BudgetUnbudgeted";
@@ -15,6 +17,7 @@ import {
     getUnbudgetedSpending,
 } from "../components/budgets/budgetsUtils";
 import { useBudgets } from "../components/budgets/useBudgets";
+import { FormModal } from "../components/ui/FormModal";
 
 export interface BudgetsPageProps {
     transactions: Transaction[];
@@ -65,6 +68,12 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
         [budgetedCategories]
     );
 
+    const editingBudget = useMemo(
+        () =>
+            budgets.find((budget) => budget.id === editingBudgetId) ?? null,
+        [budgets, editingBudgetId]
+    );
+
     const closeAddForm = () => {
         setShowAddForm(false);
         setSuggestedCategory(null);
@@ -76,45 +85,21 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
     };
 
     return (
-        <div className="font-inter space-y-5 p-6 text-stone-900 sm:p-8">
-            <BudgetsHeader
-                adding={showAddForm}
-                onToggleAdd={() => {
-                    if (showAddForm) closeAddForm();
-                    else setShowAddForm(true);
-                }}
-            />
+        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
+            <BudgetsHeader onAdd={() => setShowAddForm(true)} />
 
             <BudgetStatCards stats={stats} monthLabel={getCurrentMonthLabel()} />
-
-            {showAddForm && (
-                <AddBudgetForm
-                    key={suggestedCategory ?? "new-budget"}
-                    availableCategories={availableCategories}
-                    defaultCategory={suggestedCategory ?? undefined}
-                    onCreate={(draft) => {
-                        const created = createBudget(draft);
-                        if (created) closeAddForm();
-                        return created;
-                    }}
-                />
-            )}
 
             {budgets.length === 0 ? (
                 <BudgetsEmptyState />
             ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {budgets.map((budget) => (
                         <BudgetCard
                             key={budget.id}
                             budget={budget}
                             spent={spending.get(budget.category) ?? 0}
-                            isEditing={editingBudgetId === budget.id}
                             onStartEdit={() => startEdit(budget)}
-                            onCancelEdit={cancelEdit}
-                            onSaveEdit={(draft) =>
-                                updateBudget(budget.id, draft)
-                            }
                             onRemove={() => removeBudget(budget.id)}
                         />
                     ))}
@@ -125,6 +110,53 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
                 items={unbudgeted}
                 onQuickAdd={handleQuickAdd}
             />
+
+            <FormModal
+                open={showAddForm}
+                title="Add budget"
+                subtitle={
+                    suggestedCategory
+                        ? `Set a monthly limit for ${suggestedCategory}.`
+                        : "Set a monthly limit for a category."
+                }
+                icon={<Wallet className="h-5 w-5" />}
+                onClose={closeAddForm}
+            >
+                <AddBudgetForm
+                    key={suggestedCategory ?? "new-budget"}
+                    availableCategories={availableCategories}
+                    defaultCategory={suggestedCategory ?? undefined}
+                    onCreate={(draft) => {
+                        const created = createBudget(draft);
+                        if (created) closeAddForm();
+                        return created;
+                    }}
+                    onCancel={closeAddForm}
+                />
+            </FormModal>
+
+            <FormModal
+                open={Boolean(editingBudget)}
+                title="Edit budget"
+                subtitle={
+                    editingBudget
+                        ? `Update the limit for ${editingBudget.category}.`
+                        : undefined
+                }
+                icon={<Pencil className="h-5 w-5" />}
+                onClose={cancelEdit}
+            >
+                {editingBudget && (
+                    <BudgetEditForm
+                        key={editingBudget.id}
+                        budget={editingBudget}
+                        onCancel={cancelEdit}
+                        onSubmit={(draft) =>
+                            updateBudget(editingBudget.id, draft)
+                        }
+                    />
+                )}
+            </FormModal>
         </div>
     );
 };

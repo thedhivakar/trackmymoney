@@ -20,12 +20,12 @@ const TONE_CLASSES: Record<
     { iconBox: string; value: string }
 > = {
     income: {
-        iconBox: "bg-[#E6F4EC] text-[#1B5E3A]",
-        value: "text-[#1B5E3A]",
+        iconBox: "bg-[#E4F1EA] text-[#0B4F3A]",
+        value: "text-[#0B4F3A]",
     },
     expense: {
-        iconBox: "bg-[#FCEAEA] text-[#C8372D]",
-        value: "text-[#C8372D]",
+        iconBox: "bg-[#FBEAE8] text-[#A3201A]",
+        value: "text-[#A3201A]",
     },
     savings: {
         iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",

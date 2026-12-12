@@ -164,7 +164,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return (
         <div className="font-inter min-h-screen overflow-x-hidden bg-white text-[#1d1809] antialiased">
             {/* NAV */}
-            <div className="mx-auto max-w-[1180px] px-7">
+            <div className="mx-auto max-w-[1180px] px-4 sm:px-7">
                 <nav className="flex items-center justify-between gap-4 py-5">
                     <a
                         href="#"
@@ -173,7 +173,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         <span className="grid h-[30px] w-[30px] place-items-center rounded-[9px] bg-gradient-to-br from-[#e1a800] to-[#6f4700] text-[15px] font-bold text-white">
                             $
                         </span>
-                        <span>TrackMyMoney</span>
+                        <span className="hidden sm:inline">TrackMyMoney</span>
                     </a>
 
                     <div className="hidden items-center gap-[34px] text-[13px] text-[#4d4630] md:flex">
