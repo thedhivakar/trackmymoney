@@ -25,10 +25,29 @@ export async function requireAuth(req, res, next) {
             return res.status(401).json({ message: "User not found" });
         }
 
+        const accountRole = user.role === "admin" ? "admin" : "user";
+        const tokenRole =
+            decoded.role === "admin" || decoded.role === "user"
+                ? decoded.role
+                : accountRole;
+
         req.user = user;
         req.userId = user._id;
+        req.authRole =
+            accountRole === "admin" && tokenRole === "admin"
+                ? "admin"
+                : "user";
         return next();
     } catch {
         return res.status(401).json({ message: "Invalid or expired token" });
     }
+}
+
+export function requireAdmin(req, res, next) {
+    if (req.authRole !== "admin") {
+        return res
+            .status(403)
+            .json({ message: "Administrator access is required." });
+    }
+    return next();
 }

@@ -3,11 +3,14 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 import authRouter from "./routes/auth.js";
 import transactionsRouter from "./routes/transactions.js";
 import coachRouter from "./routes/coach.js";
 import whatsappRouter from "./routes/whatsapp.js";
-import { requireAuth } from "./middleware/auth.js";
+import adminRouter from "./routes/admin.js";
+import { User } from "./models/User.js";
+import { requireAdmin, requireAuth } from "./middleware/auth.js";
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI || "";
@@ -40,6 +43,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/transactions", requireAuth, transactionsRouter);
 app.use("/api/coach", requireAuth, coachRouter);
 app.use("/api/whatsapp", whatsappRouter);
+app.use("/api/admin", requireAuth, requireAdmin, adminRouter);
 
 app.use((err, _req, res, _next) => {
     console.error(err);
@@ -52,12 +56,55 @@ app.use((err, _req, res, _next) => {
     });
 });
 
+async function ensureAdminAccount() {
+    const username = String(process.env.ADMIN_USERNAME || "")
+        .trim()
+        .toLowerCase();
+    if (!username) return;
+
+    const existing = await User.findOne({ username });
+    if (existing) {
+        if (existing.role !== "admin") {
+            existing.role = "admin";
+            await existing.save();
+            console.log(`Promoted ${username} to administrator.`);
+        }
+        return;
+    }
+
+    const password = String(process.env.ADMIN_PASSWORD || "");
+    if (password.length < 6) {
+        console.warn(
+            `ADMIN_USERNAME is set but "${username}" does not exist. ` +
+                "Set ADMIN_PASSWORD (6+ characters) to create the account automatically."
+        );
+        return;
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await User.create({
+        name:
+            String(process.env.ADMIN_NAME || "").trim() || "Administrator",
+        username,
+        passwordHash,
+        role: "admin",
+        profileDate: new Date().toISOString().slice(0, 10),
+    });
+    console.log(`Created administrator account: ${username}`);
+}
+
 async function start() {
     if (!MONGO_URI) {
         throw new Error("MONGO_URI is missing in environment variables");
     }
     await mongoose.connect(MONGO_URI);
     console.log("Connected to MongoDB");
+
+    try {
+        await ensureAdminAccount();
+    } catch (err) {
+        console.error("Admin bootstrap failed:", err.message);
+    }
 
     app.listen(PORT, () => {
         console.log(`Server listening on http://localhost:${PORT}`);

@@ -11,6 +11,12 @@ const userSchema = new mongoose.Schema(
             trim: true,
         },
         passwordHash: { type: String, required: true },
+        role: {
+            type: String,
+            enum: ["user", "admin"],
+            default: "user",
+            index: true,
+        },
         avatarUrl: { type: String, default: "" },
         profileDate: { type: String, default: "" },
         lastLoginAt: { type: Date, default: null },

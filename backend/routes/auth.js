@@ -9,8 +9,16 @@ const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
 const COOKIE_NAME = "token";
 const USERNAME_REGEX = /^[a-z0-9._-]{3,30}$/;
 
-function signToken(userId) {
-    return jwt.sign({ sub: userId.toString() }, JWT_SECRET, { expiresIn: "7d" });
+function signToken(userId, role = "user") {
+    return jwt.sign({ sub: userId.toString(), role }, JWT_SECRET, {
+        expiresIn: "7d",
+    });
+}
+
+function resolveSessionRole(userDoc, requestedRole) {
+    return userDoc.role === "admin" && requestedRole === "admin"
+        ? "admin"
+        : "user";
 }
 
 function setAuthCookie(res, token) {
@@ -24,14 +32,21 @@ function setAuthCookie(res, token) {
     });
 }
 
-function serializeUser(userDoc) {
+function serializeUser(userDoc, sessionRole) {
+    const role = resolveSessionRole(
+        userDoc,
+        sessionRole ?? (userDoc.role === "admin" ? "admin" : "user")
+    );
+
     return {
         id: userDoc._id.toString(),
         name: userDoc.name,
         username: userDoc.username,
+        role,
         avatarUrl: userDoc.avatarUrl || null,
         profileDate: userDoc.profileDate || "",
         lastLoginAt: userDoc.lastLoginAt || null,
+        createdAt: userDoc.createdAt || null,
     };
 }
 
@@ -70,6 +85,7 @@ router.post("/register", async (req, res, next) => {
             name,
             username,
             passwordHash,
+            role: "user",
             profileDate: now.toISOString().slice(0, 10),
             lastLoginAt: now,
         });
@@ -105,11 +121,23 @@ router.post("/login", async (req, res, next) => {
             return res.status(401).json({ message: "Invalid username or password." });
         }
 
+        if (req.body?.role === "admin" && user.role !== "admin") {
+            return res.status(403).json({
+                message:
+                    "This account does not have administrator access. Sign in as a member instead.",
+            });
+        }
+
+        const sessionRole =
+            req.body?.role === "admin" && user.role === "admin"
+                ? "admin"
+                : "user";
+
         user.lastLoginAt = new Date();
         await user.save();
 
-        setAuthCookie(res, signToken(user._id));
-        return res.json({ user: serializeUser(user) });
+        setAuthCookie(res, signToken(user._id, sessionRole));
+        return res.json({ user: serializeUser(user, sessionRole) });
     } catch (err) {
         next(err);
     }
@@ -123,7 +151,7 @@ router.post("/logout", (_req, res) => {
 
 // GET /api/auth/me
 router.get("/me", requireAuth, async (req, res) => {
-    return res.json({ user: serializeUser(req.user) });
+    return res.json({ user: serializeUser(req.user, req.authRole) });
 });
 
 // PATCH /api/auth/preferences (Settings page)
@@ -177,7 +205,7 @@ router.patch("/preferences", requireAuth, async (req, res, next) => {
         }
 
         await user.save();
-        return res.json({ user: serializeUser(user) });
+        return res.json({ user: serializeUser(user, req.authRole) });
     } catch (err) {
         next(err);
     }
