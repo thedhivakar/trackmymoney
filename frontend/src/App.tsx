@@ -19,9 +19,14 @@ import TransactionDetailsPage from "./pages/TransactionDetailsPage";
 import ReportPage from "./pages/ReportPage";
 import GoalsPage from "./pages/GoalsPage";
 import BudgetsPage from "./pages/BudgetsPage";
+import BillsAndSubscriptionsPage from "./pages/BillsAndSubscriptionsPage";
 import AccountsPage from "./pages/AccountsPage";
 import WhatsAppPage from "./pages/WhatsAppPage";
 import SettingsPage from "./pages/SettingsPage";
+import AdminPage from "./pages/AdminPage";
+import AdminUsersPage from "./pages/AdminUsersPage";
+import AdminActivityPage from "./pages/AdminActivityPage";
+import AdminAccessDenied from "./pages/AdminAccessDenied";
 import { transactionApi } from "./services/transactionApi";
 import { authApi } from "./services/authApi";
 import { Toaster } from "sonner";
@@ -30,12 +35,17 @@ import type {
   NavSectionId,
   ProfilePreferences,
   Transaction,
+  UserRole,
 } from "./types/finance";
 
 interface AppContentProps {
   user: AuthUser | null;
   authLoading: boolean;
-  onLogin: (username: string, password: string) => Promise<AuthUser>;
+  onLogin: (
+    username: string,
+    password: string,
+    role?: UserRole
+  ) => Promise<AuthUser>;
   onRegister: (
     name: string,
     username: string,
@@ -71,30 +81,44 @@ const AppContent: React.FC<AppContentProps> = ({
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
-  const activeNav: NavSectionId = location.pathname.startsWith("/settings")
-    ? "settings"
-    : location.pathname.startsWith("/whatsapp")
-      ? "whatsapp"
-      : location.pathname.startsWith("/budgets")
-        ? "budgets"
-        : location.pathname.startsWith("/accounts")
-          ? "accounts"
-          : location.pathname.startsWith("/goals")
-            ? "goals"
-            : location.pathname.startsWith("/reports")
-              ? "reports"
-              : location.pathname.startsWith("/dashboard")
-                ? "dashboard"
-                : location.pathname.startsWith("/calendar")
-                  ? "calendar"
-                  : location.pathname.startsWith("/overview")
-                    ? "overview"
-                    : "transactions";
+  const activeNav: NavSectionId = location.pathname.startsWith("/admin/users")
+    ? "admin-users"
+    : location.pathname.startsWith("/admin/activity")
+      ? "admin-activity"
+      : location.pathname.startsWith("/admin/settings")
+        ? "admin-settings"
+        : location.pathname.startsWith("/admin")
+          ? "admin"
+          : location.pathname.startsWith("/settings")
+            ? "settings"
+            : location.pathname.startsWith("/whatsapp")
+              ? "whatsapp"
+              : location.pathname.startsWith("/budgets")
+                ? "budgets"
+                : location.pathname.startsWith("/bills")
+                  ? "bills"
+                  : location.pathname.startsWith("/accounts")
+                  ? "accounts"
+                  : location.pathname.startsWith("/goals")
+                    ? "goals"
+                    : location.pathname.startsWith("/reports")
+                      ? "reports"
+                      : location.pathname.startsWith("/dashboard")
+                        ? "dashboard"
+                        : location.pathname.startsWith("/calendar")
+                          ? "calendar"
+                          : location.pathname.startsWith("/overview")
+                            ? "overview"
+                            : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
       if (id === "settings") {
         navigate("/settings");
+        return;
+      }
+      if (id === "bills") {
+        navigate("/bills");
         return;
       }
       if (id === "goals") {
@@ -103,6 +127,22 @@ const AppContent: React.FC<AppContentProps> = ({
       }
       if (id === "reports") {
         navigate("/reports");
+        return;
+      }
+      if (id === "admin") {
+        navigate("/admin");
+        return;
+      }
+      if (id === "admin-users") {
+        navigate("/admin/users");
+        return;
+      }
+      if (id === "admin-activity") {
+        navigate("/admin/activity");
+        return;
+      }
+      if (id === "admin-settings") {
+        navigate("/admin/settings");
         return;
       }
       if (id === "overview") {
@@ -153,6 +193,14 @@ const AppContent: React.FC<AppContentProps> = ({
         />
         <Route path="/login" element={<LoginPage onLogin={onLogin} />} />
         <Route
+          path="/admin/login"
+          element={<LoginPage onLogin={onLogin} initialRole="admin" />}
+        />
+        <Route
+          path="/admin"
+          element={<Navigate to="/admin/login" replace />}
+        />
+        <Route
           path="/signup"
           element={<SignupPage onRegister={onRegister} />}
         />
@@ -160,6 +208,12 @@ const AppContent: React.FC<AppContentProps> = ({
       </Routes>
     );
   }
+
+  const memberOnly = (element: React.ReactElement): React.ReactElement =>
+    user.role === "admin" ? <Navigate to="/admin" replace /> : element;
+
+  const adminOnly = (element: React.ReactElement): React.ReactElement =>
+    user.role === "admin" ? element : <AdminAccessDenied />;
 
   return (
     <AppShell
@@ -172,33 +226,86 @@ const AppContent: React.FC<AppContentProps> = ({
       transactions={transactions}
     >
       <Routes>
-        <Route path="/" element={<Navigate to="/overview" replace />} />
-        <Route path="/login" element={<Navigate to="/overview" replace />} />
-        <Route path="/signup" element={<Navigate to="/overview" replace />} />
+        <Route
+          path="/"
+          element={
+            <Navigate
+              to={user.role === "admin" ? "/admin" : "/overview"}
+              replace
+            />
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <Navigate
+              to={user.role === "admin" ? "/admin" : "/overview"}
+              replace
+            />
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <Navigate
+              to={user.role === "admin" ? "/admin" : "/overview"}
+              replace
+            />
+          }
+        />
+        <Route
+          path="/admin/login"
+          element={
+            <Navigate
+              to={user.role === "admin" ? "/admin" : "/overview"}
+              replace
+            />
+          }
+        />
+        <Route path="/admin" element={adminOnly(<AdminPage />)} />
+        <Route
+          path="/admin/users"
+          element={adminOnly(<AdminUsersPage />)}
+        />
+        <Route
+          path="/admin/activity"
+          element={adminOnly(<AdminActivityPage />)}
+        />
+        <Route
+          path="/admin/settings"
+          element={adminOnly(
+            <SettingsPage
+              user={user}
+              onUpdatePreferences={onUpdatePreferences}
+            />
+          )}
+        />
         <Route
           path="/overview"
-          element={
+          element={memberOnly(
             <OverviewPage
               transactions={transactions}
               loading={loading}
               error={error}
               user={user}
             />
-          }
+          )}
         />
         <Route
           path="/dashboard"
-          element={
+          element={memberOnly(
             <DashboardPage transactions={transactions} loading={loading} />
-          }
+          )}
         />
         <Route
           path="/calendar"
-          element={<CalendarPage transactions={transactions} />}
+          element={memberOnly(
+            <CalendarPage transactions={transactions} />
+          )}
         />
         <Route
           path="/transactions"
-          element={
+          element={memberOnly(
             <TransactionPage
               transactions={transactions}
               loading={loading}
@@ -210,16 +317,21 @@ const AppContent: React.FC<AppContentProps> = ({
                 await onReloadTransactions();
                 return saved;
               }}
+              onUpdateTransaction={async (updated) => {
+                const saved = await onUpdateTransaction(updated);
+                await onReloadTransactions();
+                return saved;
+              }}
               onDeleteTransaction={async (id) => {
                 await onDeleteTransaction(id);
                 await onReloadTransactions();
               }}
             />
-          }
+          )}
         />
         <Route
           path="/transactions/:id"
-          element={
+          element={memberOnly(
             <TransactionDetailsPage
               transactions={transactions}
               onAddTransaction={async (payload) => {
@@ -237,45 +349,72 @@ const AppContent: React.FC<AppContentProps> = ({
                 await onReloadTransactions();
               }}
             />
-          }
+          )}
         />
         <Route
           path="/reports"
-          element={
+          element={memberOnly(
             <ReportPage
               transactions={transactions}
               loading={loading}
               error={error}
             />
-          }
+          )}
         />
         <Route
           path="/budgets"
-          element={<BudgetsPage transactions={transactions} />}
+          element={memberOnly(
+            <BudgetsPage transactions={transactions} />
+          )}
         />
-        <Route path="/goals" element={<GoalsPage />} />
+        <Route path="/goals" element={memberOnly(<GoalsPage />)} />
+        <Route
+          path="/bills"
+          element={memberOnly(
+            <BillsAndSubscriptionsPage
+              transactions={transactions}
+              onAddTransaction={onAddTransaction}
+              onReloadTransactions={onReloadTransactions}
+              onSearchTransactions={setSearchQuery}
+            />
+          )}
+        />
         <Route
           path="/accounts"
-          element={<AccountsPage transactions={transactions} user={user} />}
+          element={memberOnly(
+            <AccountsPage transactions={transactions} user={user} />
+          )}
         />
         <Route
           path="/whatsapp"
-          element={
+          element={memberOnly(
             <WhatsAppPage
               onTransactionsChanged={onReloadTransactions}
             />
-          }
+          )}
         />
         <Route
           path="/settings"
           element={
-            <SettingsPage
-              user={user}
-              onUpdatePreferences={onUpdatePreferences}
+            user.role === "admin" ? (
+              <Navigate to="/admin/settings" replace />
+            ) : (
+              <SettingsPage
+                user={user}
+                onUpdatePreferences={onUpdatePreferences}
+              />
+            )
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to={user.role === "admin" ? "/admin" : "/overview"}
+              replace
             />
           }
         />
-        <Route path="*" element={<Navigate to="/overview" replace />} />
       </Routes>
     </AppShell>
   );
@@ -313,7 +452,13 @@ export function App() {
         if (!active) return;
         if (profile) {
           setUser({ ...profile, password: "" });
-          void loadTransactions();
+          if (profile.role === "admin") {
+            setTransactions([]);
+            setError(null);
+            setLoading(false);
+          } else {
+            void loadTransactions();
+          }
         } else {
           setUser(null);
           setTransactions([]);
@@ -334,11 +479,21 @@ export function App() {
   }, [loadTransactions]);
 
   const handleLogin = useCallback(
-    async (username: string, password: string): Promise<AuthUser> => {
-      const loggedIn = await authApi.login(username, password);
+    async (
+      username: string,
+      password: string,
+      role?: UserRole
+    ): Promise<AuthUser> => {
+      const loggedIn = await authApi.login(username, password, role);
       const normalized: AuthUser = { ...loggedIn, password: "" };
       setUser(normalized);
-      await loadTransactions();
+      if (normalized.role === "admin") {
+        setTransactions([]);
+        setError(null);
+        setLoading(false);
+      } else {
+        await loadTransactions();
+      }
       return normalized;
     },
     [loadTransactions]

@@ -16,6 +16,18 @@ export interface GoalProgress {
     remaining: number;
 }
 
+export interface GoalSummary {
+    totalGoals: number;
+    totalTarget: number;
+    totalSaved: number;
+    remaining: number;
+    overallPercent: number;
+    achievedCount: number;
+    inProgressCount: number;
+}
+
+export type GoalFilter = "all" | "in-progress" | "achieved";
+
 export const DEFAULT_GOALS_STORAGE_KEY = "tmm_financial_goals_v1";
 
 export const DEFAULT_GOALS: FinancialGoal[] = [
@@ -58,15 +70,50 @@ export const getGoalProgress = (goal: FinancialGoal): GoalProgress => {
     };
 };
 
+export const isGoalAchieved = (goal: FinancialGoal): boolean =>
+    goal.targetAmount > 0 && goal.savedAmount >= goal.targetAmount;
+
+export const getGoalSummary = (goals: FinancialGoal[]): GoalSummary => {
+    const totalTarget = goals.reduce(
+        (sum, goal) => sum + Math.max(0, goal.targetAmount),
+        0
+    );
+    const totalSaved = goals.reduce(
+        (sum, goal) => sum + Math.max(0, goal.savedAmount),
+        0
+    );
+    const achievedCount = goals.filter(isGoalAchieved).length;
+
+    return {
+        totalGoals: goals.length,
+        totalTarget,
+        totalSaved,
+        remaining: Math.max(0, totalTarget - totalSaved),
+        overallPercent:
+            totalTarget > 0
+                ? Math.min(100, Math.round((totalSaved / totalTarget) * 100))
+                : 0,
+        achievedCount,
+        inProgressCount: goals.length - achievedCount,
+    };
+};
+
+export const matchesGoalFilter = (
+    goal: FinancialGoal,
+    filter: GoalFilter
+): boolean => {
+    if (filter === "achieved") return isGoalAchieved(goal);
+    if (filter === "in-progress") return !isGoalAchieved(goal);
+    return true;
+};
+
 export const loadGoals = (storageKey: string): FinancialGoal[] => {
     try {
         const raw = localStorage.getItem(storageKey);
         if (!raw) return DEFAULT_GOALS;
 
-        const parsed = JSON.parse(raw) as FinancialGoal[];
-        return Array.isArray(parsed) && parsed.length > 0
-            ? parsed
-            : DEFAULT_GOALS;
+        const parsed = JSON.parse(raw) as unknown;
+        return Array.isArray(parsed) ? (parsed as FinancialGoal[]) : DEFAULT_GOALS;
     } catch {
         return DEFAULT_GOALS;
     }

@@ -16,11 +16,11 @@ export interface WhatsAppSetupGuideProps {
 const STEPS = [
     {
         title: "Create a Meta app",
-        body: "In Meta for Developers, create a Business app and add the WhatsApp product. Copy the temporary access token and the phone number ID.",
+        body: "In Meta for Developers, create a Business app and add the WhatsApp product. Open WhatsApp > API Setup and copy the Phone number ID and the access token. They are two different values.",
     },
     {
         title: "Set backend environment",
-        body: "Add WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID to backend/.env. Add WHATSAPP_APP_SECRET too so incoming webhook calls are signature-verified. Restart the server; the channel switches from mock to live automatically.",
+        body: "In backend/.env, set WHATSAPP_PHONE_NUMBER_ID to the Phone number ID and WHATSAPP_TOKEN to the access token. Add WHATSAPP_APP_SECRET from App settings > Basic so webhooks are signature-verified. Restart the backend; mock mode switches to live automatically when both token and phone number ID are present.",
     },
     {
         title: "Register the webhook",

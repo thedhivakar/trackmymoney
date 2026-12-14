@@ -1,5 +1,6 @@
 import React from "react";
 import {
+    Activity,
     ArrowLeftRight,
     AtSign,
     CalendarDays,
@@ -9,6 +10,7 @@ import {
     LogOut,
     Settings,
     ShieldCheck,
+    Users,
     X,
 } from "lucide-react";
 import type { AuthUser } from "../types/finance";
@@ -89,19 +91,19 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
     return (
         <aside className="slide-in-right fixed right-0 top-0 z-50 flex h-full w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l border-[#EAE5DA] bg-[#FCFBF7] text-[#1C1917] shadow-[-24px_0_60px_rgba(28,25,23,0.22)]">
             {/* Hero */}
-            <div className="relative shrink-0 overflow-hidden bg-[#1F1B16] px-5 pb-5 pt-4 text-[#F5F1E8]">
-                <div className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-[#9A6B0A]/25 blur-2xl" />
-                <div className="pointer-events-none absolute -bottom-10 -left-12 h-32 w-32 rounded-full bg-[#0B4F3A]/20 blur-2xl" />
+            <div className="relative shrink-0 overflow-hidden bg-[#FDF3D7] px-5 pb-5 pt-4 text-[#9A6B0A]">
+                <div className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-[#FCEBBE] blur-2xl" />
+                <div className="pointer-events-none absolute -bottom-10 -left-12 h-32 w-32 rounded-full bg-[#E4F1EA] blur-2xl" />
 
                 <div className="relative flex items-center justify-between">
-                    <span className="text-[10px] font-semibold tracking-[0.18em] text-[#A8A29E] uppercase">
+                    <span className="text-[10px] font-semibold tracking-[0.18em] text-[#9A6B0A] uppercase">
                         My account
                     </span>
                     <button
                         type="button"
                         aria-label="Close profile"
                         onClick={onClose}
-                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
+                        className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#9A6B0A] transition hover:bg-[#FCEBBE]"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -112,29 +114,35 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                         <img
                             src={user?.avatarUrl ?? ""}
                             alt={displayName}
-                            className="h-16 w-16 shrink-0 rounded-2xl border-2 border-[#F4E3B2]/70 object-cover"
+                            className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white/70 object-cover"
                         />
                     ) : (
-                        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-2 border-[#F4E3B2]/70 bg-[#9A6B0A] text-xl font-bold text-white">
+                        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-2 border-white/70 bg-[#9A6B0A] text-xl font-bold text-white">
                             {initials}
                         </span>
                     )}
 
                     <div className="min-w-0">
-                        <h2 className="truncate text-base font-bold tracking-tight text-white">
+                        <h2 className="truncate text-base font-bold tracking-tight text-[#1C1917]">
                             {displayName}
                         </h2>
-                        <p className="truncate text-[11.5px] text-[#A8A29E]">
+                        <p className="truncate text-[11.5px] text-[#78716C]">
                             @{cleanUsername || "account"}
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#0B4F3A]/25 px-2 py-0.5 text-[9.5px] font-semibold text-[#7FCFAE]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F1EA] px-2 py-0.5 text-[9.5px] font-semibold text-[#0B4F3A]">
                                 <span className="h-1 w-1 rounded-full bg-[#7FCFAE]" />
                                 Signed in
                             </span>
                             {joined && (
-                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-medium text-[#D6D0C4]">
+                                <span className="rounded-full bg-white/70 px-2 py-0.5 text-[9.5px] font-medium text-[#78716C]">
                                     {joined}
+                                </span>
+                            )}
+                            {user?.role === "admin" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#FCEBBE] px-2 py-0.5 text-[9.5px] font-semibold text-[#9A6B0A]">
+                                    <ShieldCheck className="h-2.5 w-2.5" />
+                                    Administrator
                                 </span>
                             )}
                         </div>
@@ -177,6 +185,15 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                         />
                         <DetailRow
                             icon={<ShieldCheck className="h-3.5 w-3.5" />}
+                            label="Role"
+                            value={
+                                user?.role === "admin"
+                                    ? "Administrator"
+                                    : "Member"
+                            }
+                        />
+                        <DetailRow
+                            icon={<ShieldCheck className="h-3.5 w-3.5" />}
                             label="Account status"
                             value={
                                 <span className="inline-flex items-center gap-1 text-[#0B4F3A]">
@@ -198,24 +215,63 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                         Quick links
                     </h3>
                     <div className="divide-y divide-[#F1EDE4] overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
-                        <QuickLink
-                            icon={<Settings className="h-3.5 w-3.5" />}
-                            label="Account settings"
-                            hint="Profile, password and preferences"
-                            onClick={() => onNavigate("/settings")}
-                        />
-                        <QuickLink
-                            icon={<ArrowLeftRight className="h-3.5 w-3.5" />}
-                            label="Transactions"
-                            hint="Review and manage your activity"
-                            onClick={() => onNavigate("/transactions")}
-                        />
-                        <QuickLink
-                            icon={<ChartPie className="h-3.5 w-3.5" />}
-                            label="Reports"
-                            hint="See spending trends and charts"
-                            onClick={() => onNavigate("/reports")}
-                        />
+                        {user?.role === "admin" ? (
+                            <>
+                                <QuickLink
+                                    icon={
+                                        <ShieldCheck className="h-3.5 w-3.5" />
+                                    }
+                                    label="Admin console"
+                                    hint="Platform overview and health"
+                                    onClick={() => onNavigate("/admin")}
+                                />
+                                <QuickLink
+                                    icon={<Users className="h-3.5 w-3.5" />}
+                                    label="Users"
+                                    hint="Search accounts, roles and activity"
+                                    onClick={() => onNavigate("/admin/users")}
+                                />
+                                <QuickLink
+                                    icon={<Activity className="h-3.5 w-3.5" />}
+                                    label="Activity"
+                                    hint="Signups and transaction trends"
+                                    onClick={() =>
+                                        onNavigate("/admin/activity")
+                                    }
+                                />
+                                <QuickLink
+                                    icon={<Settings className="h-3.5 w-3.5" />}
+                                    label="Account settings"
+                                    hint="Profile, password and security"
+                                    onClick={() =>
+                                        onNavigate("/admin/settings")
+                                    }
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <QuickLink
+                                    icon={<Settings className="h-3.5 w-3.5" />}
+                                    label="Account settings"
+                                    hint="Profile, password and preferences"
+                                    onClick={() => onNavigate("/settings")}
+                                />
+                                <QuickLink
+                                    icon={
+                                        <ArrowLeftRight className="h-3.5 w-3.5" />
+                                    }
+                                    label="Transactions"
+                                    hint="Review and manage your activity"
+                                    onClick={() => onNavigate("/transactions")}
+                                />
+                                <QuickLink
+                                    icon={<ChartPie className="h-3.5 w-3.5" />}
+                                    label="Reports"
+                                    hint="See spending trends and charts"
+                                    onClick={() => onNavigate("/reports")}
+                                />
+                            </>
+                        )}
                     </div>
                 </section>
             </div>

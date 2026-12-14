@@ -16,26 +16,35 @@ export type TransactionCategory =
     | "Income"
     | "Shopping";
 
+export type UserRole = "user" | "admin";
+
 export type NavSectionId =
     | "overview"
     | "dashboard"
     | "calendar"
     | "transactions"
     | "budgets"
+    | "bills"
     | "goals"
     | "accounts"
     | "whatsapp"
     | "reports"
-    | "settings";
+    | "settings"
+    | "admin"
+    | "admin-users"
+    | "admin-activity"
+    | "admin-settings";
 
 export interface AuthUser {
     id?: string;
     name?: string;
     username: string;
     password?: string;
+    role?: UserRole;
     avatarUrl?: string | null;
     profileDate?: string;
     lastLoginAt?: string | Date | null;
+    createdAt?: string | Date | null;
 }
 
 export interface ProfilePreferences {

@@ -1,26 +1,73 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import type { AuthUser } from "../types/finance";
+import type { AuthUser, UserRole } from "../types/finance";
 
 export interface LoginPageProps {
-    onLogin: (username: string, password: string) => Promise<AuthUser>;
+    onLogin: (
+        username: string,
+        password: string,
+        role?: UserRole
+    ) => Promise<AuthUser>;
+    initialRole?: UserRole;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
+type SignInRole = "user" | "admin";
+
+const ROLE_OPTIONS: Array<{
+    id: SignInRole;
+    label: string;
+    icon: React.ReactNode;
+}> = [
+    { id: "user", label: "Member", icon: <UserRound className="h-3.5 w-3.5" /> },
+    {
+        id: "admin",
+        label: "Administrator",
+        icon: <ShieldCheck className="h-3.5 w-3.5" />,
+    },
+];
+
+export const LoginPage: React.FC<LoginPageProps> = ({
+    onLogin,
+    initialRole = "user",
+}) => {
+    const navigate = useNavigate();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [signInRole, setSignInRole] = useState<SignInRole>(
+        initialRole === "admin" ? "admin" : "user"
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
         try {
-            await onLogin(username.trim().toLowerCase(), password);
-            toast.success("Welcome back!", {
-                description: "You are now signed in.",
+            const account = await onLogin(
+                username.trim().toLowerCase(),
+                password,
+                signInRole
+            );
+
+            toast.success(
+                account.role === "admin"
+                    ? "Welcome back, administrator!"
+                    : "Welcome back!",
+                {
+                    description:
+                        account.role === "admin"
+                            ? "Opening the admin console."
+                            : "You are now signed in.",
+                }
+            );
+
+            // Role-aware redirect. The authenticated route tree also
+            // redirects /login and /admin/login, but navigating here makes
+            // the destination deterministic right after sign-in.
+            navigate(account.role === "admin" ? "/admin" : "/overview", {
+                replace: true,
             });
         } catch (err) {
             toast.error("Login failed", {
@@ -45,11 +92,51 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                         ₹
                     </Link>
                     <h1 className="text-xl font-extrabold tracking-tight text-[#1d1809]">
-                        Log in to your account
+                        {signInRole === "admin"
+                            ? "Administrator sign in"
+                            : "Log in to your account"}
                     </h1>
                     <p className="mt-1 text-xs text-[#70674f]">
-                        Enter your username and password to continue.
+                        {signInRole === "admin"
+                            ? "Use your admin credentials to open the console."
+                            : "Enter your username and password to continue."}
                     </p>
+                </div>
+
+                <div
+                    role="tablist"
+                    aria-label="Choose sign-in role"
+                    className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-[#ece3c6] bg-[#F6F1E4] p-1"
+                >
+                    {ROLE_OPTIONS.map((option) => {
+                        const active = signInRole === option.id;
+
+                        return (
+                            <button
+                                key={option.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => setSignInRole(option.id)}
+                                className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[11px] font-semibold transition ${
+                                    active
+                                        ? "border border-[#E8C66A] bg-[#FDF3D7] text-[#9A6B0A] shadow-sm"
+                                        : "border border-transparent text-[#70674f] hover:bg-white/60 hover:text-[#1d1809]"
+                                }`}
+                            >
+                                <span
+                                    className={
+                                        active
+                                            ? "text-[#9A6B0A]"
+                                            : "text-[#9A6B0A]"
+                                    }
+                                >
+                                    {option.icon}
+                                </span>
+                                {option.label}
+                            </button>
+                        );
+                    })}
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4 text-xs">
@@ -112,7 +199,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                         disabled={submitting}
                         className="mt-2 h-10 w-full cursor-pointer rounded-full bg-[#9a6300] px-6 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(154,99,0,0.22)] transition hover:bg-[#7c4f00] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {submitting ? "Signing in..." : "Log In"}
+                        {submitting
+                            ? "Signing in..."
+                            : signInRole === "admin"
+                              ? "Open admin console"
+                              : "Log In"}
                     </button>
                 </form>
 
@@ -124,6 +215,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                     >
                         Sign up
                     </Link>
+                </p>
+
+                <p className="mt-3 border-t border-[#efe8d6] pt-3 text-center text-[10.5px] text-[#8a8168]">
+                    {signInRole === "admin" ? (
+                        <Link
+                            to="/login"
+                            className="inline-flex items-center gap-1 font-semibold text-[#9a6300] hover:underline"
+                        >
+                            <UserRound className="h-3 w-3" />
+                            Sign in as a member instead
+                        </Link>
+                    ) : (
+                        <Link
+                            to="/admin/login"
+                            className="inline-flex items-center gap-1 font-semibold text-[#9a6300] hover:underline"
+                        >
+                            <ShieldCheck className="h-3 w-3" />
+                            Administrator? Open admin sign-in
+                        </Link>
+                    )}
                 </p>
             </div>
         </div>

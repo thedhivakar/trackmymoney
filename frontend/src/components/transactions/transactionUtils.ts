@@ -32,8 +32,8 @@ export const ALL_CATEGORIES: TransactionCategory[] = [
     "Shopping",
 ];
 
-const WARM_BADGE_CLASS =
-    "bg-[#FDF3D7] text-[#9A6B0A] border-[#F4E3B2]";
+const GRAY_BADGE_CLASS =
+    "bg-[#F5F2EB] text-[#57534E] border-[#E7E2D8]";
 
 export interface CategoryMeta {
     icon: LucideIcon;
@@ -44,53 +44,53 @@ export interface CategoryMeta {
 export const CATEGORY_META: Record<TransactionCategory, CategoryMeta> = {
     Health: {
         icon: HeartPulse,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Freelance: {
         icon: Briefcase,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     "Food & Dining": {
         icon: UtensilsCrossed,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Learning: {
         icon: GraduationCap,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Travel: {
         icon: Bus,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Entertainment: {
         icon: Clapperboard,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Groceries: {
         icon: ShoppingCart,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     "Bills & Utilities": {
         icon: Zap,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Income: {
         icon: Wallet,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
     Shopping: {
         icon: ShoppingBag,
-        badge: WARM_BADGE_CLASS,
-        iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: GRAY_BADGE_CLASS,
+        iconBox: "bg-[#F5F2EB] text-[#57534E]",
     },
 };
 
@@ -110,8 +110,8 @@ export const lightGridTheme = themeQuartz.withParams({
     accentColor: "#9A6B0A",
     wrapperBorderRadius: 0,
     cellHorizontalPadding: 14,
-    rowHeight: 58,
-    headerHeight: 44,
+    rowHeight: 64,
+    headerHeight: 46,
 });
 
 export const HEADER_BASE_CLASS =
@@ -123,7 +123,7 @@ export const formatINR = (value: number): string =>
     );
 
 export const formatSpacedINR = (amount: number): string =>
-    `₹${formatINR(amount)}`;
+    `₹ ${formatINR(amount)}`;
 
 export const formatMonthKey = (dateObj: Date): string =>
     new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" })
@@ -268,6 +268,32 @@ export const normalizeTransaction = (raw: RawTransaction): Transaction => ({
     id: String(raw.id ?? raw._id ?? ""),
     month: deriveMonthFromDate(raw.date, raw.month),
 });
+
+/**
+ * Heuristic guess that a transaction repeats monthly (salary, rent, bills).
+ * Backends that add an explicit flag should be preferred when available.
+ */
+export const isRecurringTransaction = (tx: Transaction): boolean => {
+    if (tx.type === "transaction") return false;
+
+    const hint = `${tx.title} ${tx.subtitle} ${tx.notes ?? ""} ${(
+        tx.tags ?? []
+    ).join(" ")}`.toLowerCase();
+
+    if (
+        /(salary|rent|bill|emi|subscription|insurance|recharge|recurring|monthly|weekly|quarterly|annual)/.test(
+            hint
+        )
+    ) {
+        return true;
+    }
+
+    return (
+        tx.category === "Bills & Utilities" ||
+        tx.category === "Income" ||
+        tx.category === "Freelance"
+    );
+};
 
 export const toTransactionInput = (
     transaction: Transaction

@@ -92,6 +92,8 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
 
         let currentMonthExpense = 0;
         let previousMonthExpense = 0;
+        let currentMonthIncome = 0;
+        let previousMonthIncome = 0;
         let expenseTotal = 0;
         let expenseCount = 0;
         let largestExpense = 0;
@@ -101,10 +103,26 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
         const categoryTotals = new Map<TransactionCategory, number>();
 
         for (const tx of transactions) {
+            const date = parseDateToLocalDate(tx.date);
+
+            if (tx.type === "income") {
+                const absIncome = Math.abs(tx.amount);
+                if (date) {
+                    if (date >= startOfMonth && date < startOfNextMonth) {
+                        currentMonthIncome += absIncome;
+                    } else if (
+                        date >= startOfPrevMonth &&
+                        date < startOfMonth
+                    ) {
+                        previousMonthIncome += absIncome;
+                    }
+                }
+                continue;
+            }
+
             if (tx.amount >= 0) continue;
 
             const abs = Math.abs(tx.amount);
-            const date = parseDateToLocalDate(tx.date);
 
             expenseTotal += abs;
             expenseCount += 1;
@@ -138,12 +156,23 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
                   )
                 : null;
 
+        const currentNet = currentMonthIncome - currentMonthExpense;
+        const previousNet = previousMonthIncome - previousMonthExpense;
+        const netTrend =
+            previousNet !== 0
+                ? Math.round(((currentNet - previousNet) / Math.abs(previousNet)) * 100)
+                : null;
+
         const topCategoryEntry = Array.from(categoryTotals.entries()).sort(
             (a, b) => b[1] - a[1]
         )[0];
 
         return {
             currentMonthExpense,
+            currentMonthIncome,
+            currentNet,
+            monthTrend,
+            netTrend,
             averageExpense: expenseCount > 0 ? expenseTotal / expenseCount : 0,
             expenseCount,
             largestExpense,
@@ -151,7 +180,6 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
             largestCategory,
             topCategory: topCategoryEntry?.[0] ?? null,
             topCategoryAmount: topCategoryEntry?.[1] ?? 0,
-            monthTrend,
         };
     }, [transactions]);
 
@@ -163,14 +191,10 @@ export const TransactionInsights: React.FC<TransactionInsightsProps> = ({
     return (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <InsightCard
-                label="This Month"
-                value={formatSpacedINR(insights.currentMonthExpense)}
-                hint={
-                    insights.monthTrend === null
-                        ? "Spent so far"
-                        : "vs last month"
-                }
-                trend={insights.monthTrend}
+                label="This Month (Net)"
+                value={formatSpacedINR(insights.currentNet)}
+                hint={`In ${formatSpacedINR(insights.currentMonthIncome)} · Out ${formatSpacedINR(insights.currentMonthExpense)}`}
+                trend={insights.netTrend}
                 icon={<CalendarClock className="h-4 w-4" />}
                 iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
             />

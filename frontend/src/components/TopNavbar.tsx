@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+    Activity,
     Bell,
     CalendarDays,
     ChevronDown,
@@ -9,6 +10,9 @@ import {
     Menu,
     PanelsTopLeft,
     Search,
+    Settings,
+    ShieldCheck,
+    Users,
 } from "lucide-react";
 import type { AuthUser } from "../types/finance";
 import { ProfilePanel } from "./ProfilePanel";
@@ -31,6 +35,33 @@ const SPACE_LINKS = [
         label: "Calendar",
         hint: "Browse spending day by day",
         icon: CalendarDays,
+    },
+] as const;
+
+const ADMIN_SPACE_LINKS = [
+    {
+        path: "/admin",
+        label: "Admin console",
+        hint: "Platform overview and health",
+        icon: ShieldCheck,
+    },
+    {
+        path: "/admin/users",
+        label: "Users",
+        hint: "Accounts, roles and activity",
+        icon: Users,
+    },
+    {
+        path: "/admin/activity",
+        label: "Activity",
+        hint: "Signups and transaction trends",
+        icon: Activity,
+    },
+    {
+        path: "/admin/settings",
+        label: "Admin settings",
+        hint: "Your profile and security",
+        icon: Settings,
     },
 ] as const;
 
@@ -132,6 +163,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     };
 
     const hasSearch = searchQuery.length > 0;
+    const isAdmin = user?.role === "admin";
+    const spaceLinks = isAdmin ? ADMIN_SPACE_LINKS : SPACE_LINKS;
 
     return (
         <header className="app-topbar relative z-[45] flex h-12 shrink-0 items-center gap-3 border-b border-[#3A3428] bg-[#1F1B16] px-3 text-[#E7E1D4] sm:px-4">
@@ -175,7 +208,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                         <p className="px-2.5 pb-1.5 pt-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#8C8475]">
                             My Space
                         </p>
-                        {SPACE_LINKS.map((link) => {
+                        {spaceLinks.map((link) => {
                             const Icon = link.icon;
                             const active = location.pathname.startsWith(
                                 link.path
@@ -229,22 +262,26 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             </div>
 
             <div className="ml-auto flex min-w-0 items-center gap-0.5">
-                <div className="group relative flex h-9 min-w-0 items-center">
-                    <Search className="pointer-events-none absolute left-2.5 z-10 h-4 w-4 text-[#A8A29E]" />
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(event) => onSearchChange(event.target.value)}
-                        onKeyDown={handleSearchKeyDown}
-                        placeholder="Search transactions"
-                        aria-label="Search transactions"
-                        className={`h-9 rounded-full bg-transparent text-xs text-[#F5F1E8] outline-none transition-all duration-300 ease-out placeholder:text-transparent group-hover:placeholder:text-[#8C8475] group-focus-within:placeholder:text-[#8C8475] ${
-                            hasSearch
-                                ? "w-32 pl-8 pr-2 sm:w-56"
-                                : "w-9 pl-8 pr-0 group-hover:w-32 group-hover:pr-2 group-focus-within:w-32 group-focus-within:pr-2 sm:group-hover:w-56 sm:group-focus-within:w-56"
-                        }`}
-                    />
-                </div>
+                {!isAdmin && (
+                    <div className="group relative flex h-9 min-w-0 items-center">
+                        <Search className="pointer-events-none absolute left-2.5 z-10 h-4 w-4 text-[#A8A29E]" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(event) =>
+                                onSearchChange(event.target.value)
+                            }
+                            onKeyDown={handleSearchKeyDown}
+                            placeholder="Search transactions"
+                            aria-label="Search transactions"
+                            className={`h-9 rounded-full bg-transparent text-xs text-[#F5F1E8] outline-none transition-all duration-300 ease-out placeholder:text-transparent group-hover:placeholder:text-[#8C8475] group-focus-within:placeholder:text-[#8C8475] ${
+                                hasSearch
+                                    ? "w-32 pl-8 pr-2 sm:w-56"
+                                    : "w-9 pl-8 pr-0 group-hover:w-32 group-hover:pr-2 group-focus-within:w-32 group-focus-within:pr-2 sm:group-hover:w-56 sm:group-focus-within:w-56"
+                            }`}
+                        />
+                    </div>
+                )}
 
                 <div className="relative">
                     <button
@@ -274,9 +311,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                                 </span>
                             </div>
                             <p className="mt-2 text-[11px] leading-relaxed text-[#A8A29E]">
-                                You are all caught up. Budget alerts, bill
-                                reminders and transfer updates will show up
-                                here.
+                                {isAdmin
+                                    ? "No platform alerts yet. New signups and system notices will show up here."
+                                    : "You are all caught up. Budget alerts, bill reminders and transfer updates will show up here."}
                             </p>
                         </div>
                     )}

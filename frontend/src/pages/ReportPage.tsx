@@ -1,9 +1,6 @@
 import React, { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import type { Transaction } from "../types/finance";
-import { CashFlowTrendCard } from "../components/reports/CashFlowTrendCard";
-import { CategoryPieCard } from "../components/reports/CategoryPieCard";
-import { IncomeExpenseGraphCard } from "../components/reports/IncomeExpenseGraphCard";
 import { MonthlyCashFlowTable } from "../components/reports/MonthlyCashFlowTable";
 import { ReportHeader } from "../components/reports/ReportHeader";
 import { ReportSkeleton } from "../components/reports/ReportSkeleton";
@@ -135,15 +132,6 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                         deltas={deltas}
                         comparisonLabel={comparisonLabel}
                     />
-
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                        <div className="lg:col-span-2">
-                            <CashFlowTrendCard rows={cashFlowRows} />
-                        </div>
-                        <CategoryPieCard categories={categories} />
-                    </div>
-
-                    <IncomeExpenseGraphCard rows={cashFlowRows} />
 
                     <MonthlyCashFlowTable
                         loading={loading}

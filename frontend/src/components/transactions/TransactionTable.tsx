@@ -1,4 +1,3 @@
-
 import React, {
     useCallback,
     useEffect,
@@ -21,8 +20,8 @@ import {
     ChevronRight,
     Eye,
     Inbox,
-    Loader2,
     MoreHorizontal,
+    Pencil,
     Trash2,
     TrendingDown,
     TrendingUp,
@@ -34,6 +33,7 @@ import {
     HEADER_BASE_CLASS,
     formatSpacedINR,
     lightGridTheme,
+    parseDateToLocalDate,
 } from "./transactionUtils";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -56,7 +56,9 @@ export interface TransactionTableProps {
     onToggleRowSelection: (id: string) => void;
     onToggleSelectAllPageRows: () => void;
     onViewTransaction: (transaction: Transaction) => void;
+    onEditTransaction: (transaction: Transaction) => void;
     onDeleteTransaction: (id: string) => void;
+    onClearFilters?: () => void;
     onPageChange: (page: number) => void;
     onPageSizeChange: (size: number) => void;
 }
@@ -69,15 +71,15 @@ const TYPE_META: Record<
 > = {
     expense: {
         label: "Expense",
-        badge: "bg-[#FBEAE8] text-[#A3201A]",
+        badge: "border border-[#E7E2D8] bg-[#F5F2EB] text-[#57534E]",
     },
     income: {
         label: "Income",
-        badge: "bg-[#E4F1EA] text-[#0B4F3A]",
+        badge: "border border-[#E7E2D8] bg-[#F5F2EB] text-[#57534E]",
     },
     transaction: {
         label: "Transfer",
-        badge: "bg-[#FDF3D7] text-[#9A6B0A]",
+        badge: "border border-[#E7E2D8] bg-[#F5F2EB] text-[#57534E]",
     },
 };
 
@@ -125,6 +127,24 @@ const buildPageItems = (
     return items;
 };
 
+const SkeletonRows: React.FC<{ rows: number }> = ({ rows }) => (
+    <div className="divide-y divide-[#F4F1EA]">
+        {Array.from({ length: rows }).map((_, index) => (
+            <div
+                key={index}
+                className="flex animate-pulse items-center gap-4 px-4 py-4"
+            >
+                <span className="h-4 w-4 rounded bg-[#F1EDE3]" />
+                <span className="h-3.5 w-24 rounded bg-[#F1EDE3]" />
+                <span className="h-3.5 flex-1 rounded bg-[#F1EDE3]" />
+                <span className="hidden h-6 w-24 rounded-full bg-[#F1EDE3] sm:block" />
+                <span className="hidden h-3.5 w-20 rounded bg-[#F1EDE3] md:block" />
+                <span className="h-3.5 w-16 rounded bg-[#F1EDE3]" />
+            </div>
+        ))}
+    </div>
+);
+
 export const TransactionTable: React.FC<TransactionTableProps> = ({
     loading,
     transactions,
@@ -137,7 +157,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     onToggleRowSelection,
     onToggleSelectAllPageRows,
     onViewTransaction,
+    onEditTransaction,
     onDeleteTransaction,
+    onClearFilters,
     onPageChange,
     onPageSizeChange,
 }) => {
@@ -203,7 +225,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     const toggleRowMenu = useCallback(
         (row: Transaction, buttonEl: HTMLButtonElement) => {
             const rect = buttonEl.getBoundingClientRect();
-            const menuWidth = 176;
+            const menuWidth = 190;
 
             const left = Math.max(
                 12,
@@ -213,10 +235,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 )
             );
 
-            const top = Math.min(
-                window.innerHeight - 180,
-                rect.bottom + 4
-            );
+            const top = Math.min(window.innerHeight - 200, rect.bottom + 6);
 
             setOpenMenu((prev) =>
                 prev?.transaction.id === row.id
@@ -230,6 +249,12 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
         },
         []
     );
+
+    const dateComparator = useCallback((a: string, b: string) => {
+        const ta = parseDateToLocalDate(a)?.getTime() ?? 0;
+        const tb = parseDateToLocalDate(b)?.getTime() ?? 0;
+        return ta - tb;
+    }, []);
 
     const columnDefs = useMemo<ColDef<Transaction>[]>(
         () => [
@@ -275,8 +300,10 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             {
                 headerName: "DATE",
                 field: "date",
-                minWidth: 135,
+                minWidth: 140,
                 flex: 1,
+                sort: "desc",
+                comparator: dateComparator,
                 cellRenderer: (
                     params: ICellRendererParams<Transaction>
                 ) => {
@@ -298,7 +325,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             {
                 headerName: "DESCRIPTION",
                 field: "title",
-                minWidth: 190,
+                minWidth: 195,
                 flex: 1.5,
                 cellRenderer: (
                     params: ICellRendererParams<Transaction>
@@ -321,7 +348,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             {
                 headerName: "CATEGORY",
                 field: "category",
-                minWidth: 155,
+                minWidth: 165,
                 flex: 1.1,
                 cellRenderer: (
                     params: ICellRendererParams<Transaction>
@@ -332,7 +359,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     if (row.type === "transaction") {
                         return (
                             <div className="flex h-full items-center">
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[#9A6B0A]">
+                                <span className="inline-flex min-w-[112px] items-center justify-center gap-1.5 rounded-full border border-[#E7E2D8] bg-[#F5F2EB] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[#57534E]">
                                     <ArrowLeftRight className="h-3.5 w-3.5" />
                                     <span>Transfer</span>
                                 </span>
@@ -351,10 +378,10 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     return (
                         <div className="flex h-full items-center">
                             <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${meta.badge}`}
+                                className={`inline-flex min-w-[112px] items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${meta.badge}`}
                             >
-                                <CategoryIcon className="h-3.5 w-3.5" />
-                                <span>{category}</span>
+                                <CategoryIcon className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{category}</span>
                             </span>
                         </div>
                     );
@@ -394,7 +421,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             {
                 headerName: "AMOUNT",
                 field: "amount",
-                minWidth: 135,
+                minWidth: 140,
                 flex: 1,
                 cellRenderer: (
                     params: ICellRendererParams<Transaction>
@@ -423,7 +450,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                 className={`h-3.5 w-3.5 shrink-0 ${tone}`}
                             />
                             <span
-                                className={`text-[13px] font-semibold tabular-nums ${tone}`}
+                                className={`text-[13.5px] font-bold tabular-nums ${tone}`}
                             >
                                 {formatSpacedINR(row.amount)}
                             </span>
@@ -444,13 +471,13 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
                     const meta = TYPE_META[type] ?? {
                         label: type,
-                        badge: "bg-[#F3F1EC] text-[#57534E]",
+                        badge: "border border-[#E7E2D8] bg-[#F3F1EC] text-[#57534E]",
                     };
 
                     return (
                         <div className="flex h-full items-center">
                             <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none ${meta.badge}`}
+                                className={`inline-flex min-w-[78px] items-center justify-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none ${meta.badge}`}
                             >
                                 {meta.label}
                             </span>
@@ -497,10 +524,10 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                     e.stopPropagation();
                                     toggleRowMenu(row, e.currentTarget);
                                 }}
-                                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
+                                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition ${
                                     isOpen
-                                        ? "bg-[#FDF3D7] text-[#9A6B0A]"
-                                        : "text-[#78716C] hover:bg-[#FAF7F0] hover:text-[#1C1917]"
+                                        ? "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                                        : "border-transparent text-[#78716C] hover:border-[#EAE5DA] hover:bg-[#FAF7F0] hover:text-[#1C1917]"
                                 }`}
                             >
                                 <MoreHorizontal className="h-4 w-4" />
@@ -517,6 +544,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             onToggleRowSelection,
             openMenu,
             toggleRowMenu,
+            dateComparator,
         ]
     );
 
@@ -559,12 +587,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
         currentPage * pageSize
     );
 
-    const rowHeight = dense ? 46 : 58;
-
-    const gridContainerHeight = Math.max(
-        44,
-        44 + transactions.length * rowHeight
-    );
+    const rowHeight = dense ? 52 : 64;
 
     const pageItems = buildPageItems(currentPage, totalPages);
 
@@ -572,31 +595,47 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
         <>
             <div className="overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
                 {loading ? (
-                    <div className="flex h-52 items-center justify-center gap-2 text-xs text-[#78716C]">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Loading transactions...</span>
-                    </div>
+                    <SkeletonRows rows={Math.min(pageSize, 6)} />
                 ) : transactions.length === 0 ? (
-                    <div className="flex h-44 flex-col items-center justify-center gap-2 text-xs text-[#78716C]">
-                        <Inbox className="h-6 w-6 text-[#C8C2B6]" />
-                        <span>No matching transactions found.</span>
+                    <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                        <span className="grid h-12 w-12 place-items-center rounded-full bg-[#FCFBF7] text-[#C8C2B6]">
+                            <Inbox className="h-6 w-6" />
+                        </span>
+                        <div>
+                            <p className="text-sm font-semibold text-[#1C1917]">
+                                No transactions found
+                            </p>
+                            <p className="mt-1 max-w-sm text-xs text-[#78716C]">
+                                {filteredCount === 0 && onClearFilters
+                                    ? "Try adjusting your filters or add a new transaction to get started."
+                                    : "Add your first transaction to start tracking your money."}
+                            </p>
+                        </div>
+                        {onClearFilters && (
+                            <button
+                                type="button"
+                                onClick={onClearFilters}
+                                className="mt-1 cursor-pointer rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-3.5 py-1.5 text-xs font-semibold text-[#9A6B0A] transition hover:bg-[#FCEBBE]"
+                            >
+                                Clear filters
+                            </button>
+                        )}
                     </div>
                 ) : (
-                    <div
-                        style={{ height: `${gridContainerHeight}px` }}
-                        className="w-full"
-                    >
+                    <div className="w-full">
                         <AgGridReact<Transaction>
                             ref={gridRef}
                             theme={lightGridTheme}
                             rowData={transactions}
                             columnDefs={columnDefs}
                             defaultColDef={defaultColDef}
+                            domLayout="autoHeight"
                             rowHeight={rowHeight}
-                            headerHeight={44}
+                            headerHeight={46}
                             getRowId={(params) => params.data.id}
                             onGridReady={handleGridReady}
                             onCellClicked={handleCellClicked}
+                            rowClass="cursor-pointer"
                             suppressCellFocus
                         />
                     </div>
@@ -719,14 +758,13 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                         style={{
                             top: `${openMenu.top}px`,
                             left: `${openMenu.left}px`,
-                            width: "160px",
+                            width: "178px",
                         }}
                         onPointerDown={(e) => e.stopPropagation()}
                         onMouseDown={(e) => e.stopPropagation()}
                         onClick={(e) => e.stopPropagation()}
-                        className="font-inter fixed z-[9999] rounded-xl border border-[#EAE5DA] bg-white py-1 text-xs shadow-xl"
+                        className="font-inter fixed z-[9999] rounded-xl border border-[#EAE5DA] bg-white p-1 text-xs shadow-xl"
                     >
-                        {/* View Details */}
                         <button
                             type="button"
                             onClick={() => {
@@ -734,13 +772,27 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                 setOpenMenu(null);
                                 onViewTransaction(targetTx);
                             }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
+                            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
                         >
                             <Eye className="h-3.5 w-3.5 text-stone-500" />
                             <span>View Details</span>
                         </button>
 
-                        {/* Delete */}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetTx = openMenu.transaction;
+                                setOpenMenu(null);
+                                onEditTransaction(targetTx);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-stone-700 transition hover:bg-[#FAF7F0]"
+                        >
+                            <Pencil className="h-3.5 w-3.5 text-stone-500" />
+                            <span>Edit</span>
+                        </button>
+
+                        <div className="my-1 border-t border-[#F1EDE3]" />
+
                         <button
                             type="button"
                             onClick={() => {
@@ -748,7 +800,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                                 setOpenMenu(null);
                                 onDeleteTransaction(targetId);
                             }}
-                            className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[#A3201A] transition hover:bg-[#FBEAE8]"
+                            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[#A3201A] transition hover:bg-[#FBEAE8]"
                         >
                             <Trash2 className="h-3.5 w-3.5 text-[#A3201A]" />
                             <span>Delete</span>

@@ -58,20 +58,20 @@ export const MoneyCoachPanel: React.FC<MoneyCoachPanelProps> = ({
             aria-label="Money Coach chat"
             className="fixed right-4 bottom-24 z-40 flex h-[560px] max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-[#EAE5DA] bg-[#FAF8F3] shadow-2xl sm:right-6 sm:bottom-28"
         >
-            <header className="flex items-start justify-between gap-3 bg-[#1C1917] px-4 py-3 text-white">
+            <header className="flex items-start justify-between gap-3 bg-[#FDF3D7] px-4 py-3 text-[#9A6B0A]">
                 <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FDF3D7] text-[#9A6B0A]">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FCEBBE] text-[#9A6B0A]">
                         <Sparkles className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
                         <p className="flex items-center gap-1.5 text-sm font-semibold">
                             Money Coach
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-medium text-[#F4E3B2]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FCEBBE] px-1.5 py-0.5 text-[9px] font-medium text-[#9A6B0A]">
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#7FCFAE]" />
                                 Live
                             </span>
                         </p>
-                        <p className="mt-0.5 truncate text-[10.5px] text-stone-400">
+                        <p className="mt-0.5 truncate text-[10.5px] text-[#9A6B0A]/70">
                             Understand spending, save more, decide better
                         </p>
                     </div>
@@ -84,7 +84,7 @@ export const MoneyCoachPanel: React.FC<MoneyCoachPanelProps> = ({
                             onClick={onClear}
                             aria-label="Clear conversation"
                             title="Clear conversation"
-                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-stone-400 transition hover:bg-white/10 hover:text-white"
+                            className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-[#9A6B0A]/70 transition hover:bg-[#FCEBBE] hover:text-[#9A6B0A]"
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -93,7 +93,7 @@ export const MoneyCoachPanel: React.FC<MoneyCoachPanelProps> = ({
                         type="button"
                         onClick={onClose}
                         aria-label="Close Money Coach"
-                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-stone-400 transition hover:bg-white/10 hover:text-white"
+                        className="grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-[#9A6B0A]/70 transition hover:bg-[#FCEBBE] hover:text-[#9A6B0A]"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -201,7 +201,7 @@ export const MoneyCoachPanel: React.FC<MoneyCoachPanelProps> = ({
                         type="submit"
                         disabled={!draft.trim() || sending}
                         aria-label="Send message"
-                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#1C1917] text-white transition hover:bg-[#9A6B0A] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#9A6B0A] text-white transition hover:bg-[#B07D12] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         <Send className="h-3.5 w-3.5" />
                     </button>

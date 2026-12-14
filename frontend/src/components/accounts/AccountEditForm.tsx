@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import type { FormEvent } from "react";
 import { Lock, Save, X } from "lucide-react";
+import { AccountTypePicker } from "./AccountTypePicker";
 import {
-    ACCOUNT_TYPES,
-    ACCOUNT_TYPE_META,
     type AccountDraft,
     type AccountSummary,
     type AccountType,
@@ -47,68 +46,58 @@ export const AccountEditForm: React.FC<AccountEditFormProps> = ({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="edit-account-name" className={labelClasses}>
+                    Account name
+                </label>
+                <div className="relative">
+                    <input
+                        id="edit-account-name"
+                        type="text"
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        disabled={nameLocked}
+                        placeholder="Account name"
+                        className={`${inputClasses} pr-9 disabled:cursor-not-allowed disabled:bg-[#FCFBF7] disabled:opacity-70`}
+                    />
+                    {nameLocked && (
+                        <Lock className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
+                    )}
+                </div>
+            </div>
+
+            <div>
+                <span className={labelClasses}>Account type</span>
+                <AccountTypePicker value={type} onChange={setType} />
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                    <label htmlFor="edit-account-name" className={labelClasses}>
-                        Account name
-                    </label>
-                    <div className="relative">
-                        <input
-                            id="edit-account-name"
-                            type="text"
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            disabled={nameLocked}
-                            placeholder="Account name"
-                            className={`${inputClasses} pr-9 disabled:cursor-not-allowed disabled:bg-[#FCFBF7] disabled:opacity-70`}
-                        />
-                        {nameLocked && (
-                            <Lock className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
-                        )}
-                    </div>
-                </div>
-
-                <div>
-                    <label htmlFor="edit-account-type" className={labelClasses}>
-                        Account type
-                    </label>
-                    <select
-                        id="edit-account-type"
-                        value={type}
-                        onChange={(event) =>
-                            setType(event.target.value as AccountType)
-                        }
-                        className={`${inputClasses} cursor-pointer`}
-                    >
-                        {ACCOUNT_TYPES.map((item) => (
-                            <option key={item} value={item}>
-                                {ACCOUNT_TYPE_META[item].label}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-
                 <div>
                     <label
                         htmlFor="edit-account-opening"
                         className={labelClasses}
                     >
-                        Opening balance (₹)
+                        Opening balance
                     </label>
-                    <input
-                        id="edit-account-opening"
-                        type="number"
-                        step="1"
-                        value={openingInput}
-                        onChange={(event) =>
-                            setOpeningInput(event.target.value)
-                        }
-                        placeholder="0"
-                        className={inputClasses}
-                    />
+                    <div className="relative">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
+                            ₹
+                        </span>
+                        <input
+                            id="edit-account-opening"
+                            type="number"
+                            step="1"
+                            value={openingInput}
+                            onChange={(event) =>
+                                setOpeningInput(event.target.value)
+                            }
+                            placeholder="0"
+                            className={`${inputClasses} pl-7`}
+                        />
+                    </div>
                 </div>
 
-                <div className="sm:col-span-2">
+                <div>
                     <label
                         htmlFor="edit-account-institution"
                         className={labelClasses}

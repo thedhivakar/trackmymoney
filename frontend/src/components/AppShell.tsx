@@ -27,7 +27,8 @@ export const AppShell: React.FC<AppShellProps> = ({
     children,
 }) => {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-    useWhatsAppContextSync(Boolean(user), transactions);
+    const isAdmin = user?.role === "admin";
+    useWhatsAppContextSync(Boolean(user) && !isAdmin, transactions);
 
     return (
         <div className="app-shell font-inter flex h-dvh w-full overflow-hidden bg-[#FAF8F3] text-[#1d1809] antialiased">
@@ -54,7 +55,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 </div>
             </main>
 
-            <MoneyCoachWidget transactions={transactions} />
+            {!isAdmin && <MoneyCoachWidget transactions={transactions} />}
         </div>
     );
 };

@@ -55,36 +55,46 @@ export const GoalEditForm: React.FC<GoalEditFormProps> = ({
 
                 <div>
                     <label htmlFor="edit-goal-target" className={labelClasses}>
-                        Target amount (₹)
+                        Target amount
                     </label>
-                    <input
-                        id="edit-goal-target"
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={targetInput}
-                        onChange={(event) =>
-                            setTargetInput(event.target.value)
-                        }
-                        placeholder="0"
-                        className={inputClasses}
-                    />
+                    <div className="relative">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
+                            ₹
+                        </span>
+                        <input
+                            id="edit-goal-target"
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={targetInput}
+                            onChange={(event) =>
+                                setTargetInput(event.target.value)
+                            }
+                            placeholder="0"
+                            className={`${inputClasses} pl-7`}
+                        />
+                    </div>
                 </div>
 
                 <div>
                     <label htmlFor="edit-goal-saved" className={labelClasses}>
-                        Saved so far (₹)
+                        Saved so far
                     </label>
-                    <input
-                        id="edit-goal-saved"
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={savedInput}
-                        onChange={(event) => setSavedInput(event.target.value)}
-                        placeholder="0"
-                        className={inputClasses}
-                    />
+                    <div className="relative">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
+                            ₹
+                        </span>
+                        <input
+                            id="edit-goal-saved"
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={savedInput}
+                            onChange={(event) => setSavedInput(event.target.value)}
+                            placeholder="0"
+                            className={`${inputClasses} pl-7`}
+                        />
+                    </div>
                 </div>
             </div>
 

@@ -14,6 +14,8 @@ const inputClasses =
 const labelClasses =
     "mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-[#A8A29E]";
 
+const TARGET_PRESETS = [10000, 50000, 100000, 500000];
+
 export const AddGoalForm: React.FC<AddGoalFormProps> = ({
     onCreate,
     onCancel,
@@ -58,41 +60,66 @@ export const AddGoalForm: React.FC<AddGoalFormProps> = ({
 
                 <div>
                     <label htmlFor="new-goal-target" className={labelClasses}>
-                        Target amount (₹)
+                        Target amount
                     </label>
-                    <input
-                        id="new-goal-target"
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={targetInput}
-                        onChange={(event) =>
-                            setTargetInput(event.target.value)
-                        }
-                        placeholder="0"
-                        className={inputClasses}
-                    />
+                    <div className="relative">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
+                            ₹
+                        </span>
+                        <input
+                            id="new-goal-target"
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={targetInput}
+                            onChange={(event) =>
+                                setTargetInput(event.target.value)
+                            }
+                            placeholder="0"
+                            className={`${inputClasses} pl-7`}
+                        />
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {TARGET_PRESETS.map((preset) => (
+                            <button
+                                key={preset}
+                                type="button"
+                                onClick={() => setTargetInput(String(preset))}
+                                className="cursor-pointer rounded-full border border-[#EAE5DA] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#78716C] transition hover:border-[#F4E3B2] hover:bg-[#FDF3D7] hover:text-[#9A6B0A]"
+                            >
+                                ₹{preset.toLocaleString("en-IN")}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 <div>
                     <label htmlFor="new-goal-saved" className={labelClasses}>
-                        Already saved (₹){" "}
+                        Already saved{" "}
                         <span className="normal-case tracking-normal text-[#C8C2B6]">
                             (optional)
                         </span>
                     </label>
-                    <input
-                        id="new-goal-saved"
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={savedInput}
-                        onChange={(event) =>
-                            setSavedInput(event.target.value)
-                        }
-                        placeholder="0"
-                        className={inputClasses}
-                    />
+                    <div className="relative">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
+                            ₹
+                        </span>
+                        <input
+                            id="new-goal-saved"
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={savedInput}
+                            onChange={(event) =>
+                                setSavedInput(event.target.value)
+                            }
+                            placeholder="0"
+                            className={`${inputClasses} pl-7`}
+                        />
+                    </div>
+                    <p className="mt-1 text-[10px] leading-relaxed text-[#A8A29E]">
+                        Add any amount you have already set aside.
+                    </p>
                 </div>
             </div>
 

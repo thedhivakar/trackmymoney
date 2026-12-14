@@ -1,19 +1,22 @@
 import React from "react";
-import { Plus } from "lucide-react";
+import { Plus, Target } from "lucide-react";
 
 export interface GoalsHeaderProps {
     onAdd: () => void;
 }
 
 export const GoalsHeader: React.FC<GoalsHeaderProps> = ({ onAdd }) => (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#FDF3D7] to-[#F6E4AE] text-[#9A6B0A] shadow-sm">
+                <Target className="h-5 w-5" />
+            </span>
             <div>
                 <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
                     Goals
                 </h1>
                 <p className="mt-0.5 text-xs text-[#78716C]">
-                    Track saving milestones and target progress
+                    Turn plans into milestones and watch your savings grow.
                 </p>
             </div>
         </div>
@@ -21,10 +24,10 @@ export const GoalsHeader: React.FC<GoalsHeaderProps> = ({ onAdd }) => (
         <button
             type="button"
             onClick={onAdd}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-xs font-semibold text-[#9A6B0A] shadow-2xs transition hover:bg-[#FCEBBE]"
+            className="group inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-4 text-xs font-semibold text-[#9A6B0A] shadow-sm transition hover:bg-[#FCEBBE] hover:shadow-md"
         >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Goal</span>
+            <Plus className="h-4 w-4 text-[#9A6B0A] transition group-hover:scale-110" />
+            <span>New goal</span>
         </button>
     </div>
 );

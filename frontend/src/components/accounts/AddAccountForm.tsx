@@ -1,12 +1,8 @@
 import React, { useState } from "react";
 import type { FormEvent } from "react";
 import { Save, X } from "lucide-react";
-import {
-    ACCOUNT_TYPES,
-    ACCOUNT_TYPE_META,
-    type AccountDraft,
-    type AccountType,
-} from "./accountsUtils";
+import { AccountTypePicker } from "./AccountTypePicker";
+import { type AccountDraft, type AccountType } from "./accountsUtils";
 
 export interface AddAccountFormProps {
     onCreate: (draft: AccountDraft) => boolean;
@@ -48,63 +44,56 @@ export const AddAccountForm: React.FC<AddAccountFormProps> = ({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+                <label htmlFor="new-account-name" className={labelClasses}>
+                    Account name
+                </label>
+                <input
+                    id="new-account-name"
+                    type="text"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="e.g., HDFC Savings"
+                    className={inputClasses}
+                    autoFocus
+                />
+            </div>
+
+            <div>
+                <span className={labelClasses}>Account type</span>
+                <AccountTypePicker value={type} onChange={setType} />
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                    <label htmlFor="new-account-name" className={labelClasses}>
-                        Account name
-                    </label>
-                    <input
-                        id="new-account-name"
-                        type="text"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        placeholder="e.g., HDFC Savings"
-                        className={inputClasses}
-                        autoFocus
-                    />
-                </div>
-
-                <div>
-                    <label htmlFor="new-account-type" className={labelClasses}>
-                        Account type
-                    </label>
-                    <select
-                        id="new-account-type"
-                        value={type}
-                        onChange={(event) =>
-                            setType(event.target.value as AccountType)
-                        }
-                        className={`${inputClasses} cursor-pointer`}
-                    >
-                        {ACCOUNT_TYPES.map((item) => (
-                            <option key={item} value={item}>
-                                {ACCOUNT_TYPE_META[item].label}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-
                 <div>
                     <label
                         htmlFor="new-account-opening"
                         className={labelClasses}
                     >
-                        Opening balance (₹)
+                        Opening balance
                     </label>
-                    <input
-                        id="new-account-opening"
-                        type="number"
-                        step="1"
-                        value={openingInput}
-                        onChange={(event) =>
-                            setOpeningInput(event.target.value)
-                        }
-                        placeholder="0"
-                        className={inputClasses}
-                    />
+                    <div className="relative">
+                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
+                            ₹
+                        </span>
+                        <input
+                            id="new-account-opening"
+                            type="number"
+                            step="1"
+                            value={openingInput}
+                            onChange={(event) =>
+                                setOpeningInput(event.target.value)
+                            }
+                            placeholder="0"
+                            className={`${inputClasses} pl-7`}
+                        />
+                    </div>
+                    <p className="mt-1 text-[10px] leading-relaxed text-[#A8A29E]">
+                        Use the balance this account starts with today.
+                    </p>
                 </div>
 
-                <div className="sm:col-span-2">
+                <div>
                     <label
                         htmlFor="new-account-institution"
                         className={labelClasses}
@@ -141,7 +130,7 @@ export const AddAccountForm: React.FC<AddAccountFormProps> = ({
                     className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-[#9A6B0A] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#825806]"
                 >
                     <Save className="h-3.5 w-3.5" />
-                    Save Account
+                    Save account
                 </button>
             </div>
         </form>

@@ -1,4 +1,8 @@
-import type { AuthUser, ProfilePreferences } from "../types/finance";
+import type {
+    AuthUser,
+    ProfilePreferences,
+    UserRole,
+} from "../types/finance";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
@@ -15,12 +19,16 @@ export const authApi = {
         return data?.user ?? data;
     },
 
-    async login(username: string, password: string): Promise<AuthUser> {
+    async login(
+        username: string,
+        password: string,
+        role?: UserRole
+    ): Promise<AuthUser> {
         const res = await fetch(`${API_BASE}/api/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             credentials: "include",
-            body: JSON.stringify({ username, password }),
+            body: JSON.stringify({ username, password, role }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {

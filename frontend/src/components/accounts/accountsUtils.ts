@@ -61,6 +61,7 @@ export interface AccountTypeMeta {
     icon: LucideIcon;
     badge: string;
     iconBox: string;
+    bar: string;
 }
 
 export const DEFAULT_ACCOUNTS_STORAGE_KEY = "tmm_accounts_v1";
@@ -79,30 +80,35 @@ export const ACCOUNT_TYPE_META: Record<AccountType, AccountTypeMeta> = {
         icon: Landmark,
         badge: "border-[#CBD8EE] bg-[#E8EEF9] text-[#2F5AA8]",
         iconBox: "bg-[#E8EEF9] text-[#2F5AA8]",
+        bar: "bg-[#2F5AA8]",
     },
     cash: {
         label: "Cash",
         icon: Banknote,
         badge: "border-[#BFDCCB] bg-[#E4F1EA] text-[#0B4F3A]",
         iconBox: "bg-[#E4F1EA] text-[#0B4F3A]",
+        bar: "bg-[#0B4F3A]",
     },
     wallet: {
         label: "Wallet / UPI",
         icon: Smartphone,
         badge: "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]",
         iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
+        bar: "bg-[#C08A0B]",
     },
     credit: {
         label: "Credit Card",
         icon: CreditCard,
         badge: "border-[#F0C4C0] bg-[#FBEAE8] text-[#A3201A]",
         iconBox: "bg-[#FBEAE8] text-[#A3201A]",
+        bar: "bg-[#A3201A]",
     },
     investment: {
         label: "Investment",
         icon: TrendingUp,
         badge: "border-[#DED1F5] bg-[#F0EAFB] text-[#6B46C1]",
         iconBox: "bg-[#F0EAFB] text-[#6B46C1]",
+        bar: "bg-[#6B46C1]",
     },
 };
 

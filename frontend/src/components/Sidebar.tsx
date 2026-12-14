@@ -1,12 +1,17 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
+    Activity,
+    CalendarClock,
     ChartPie,
     Landmark,
     LayoutDashboard,
     MessagesSquare,
     ReceiptText,
+    Settings,
+    ShieldCheck,
     Target,
+    Users,
     Wallet,
 } from "lucide-react";
 import type { AuthUser, NavSectionId } from "../types/finance";
@@ -50,6 +55,10 @@ const BudgetsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Wallet className={className} />;
 
+const BillsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <CalendarClock className={className} />;
+
 const AccountsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Landmark className={className} />;
@@ -61,6 +70,22 @@ const GoalsNavIcon: React.FC<{ className?: string }> = ({
 const WhatsAppNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <MessagesSquare className={className} />;
+
+const AdminNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <ShieldCheck className={className} />;
+
+const AdminUsersNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <Users className={className} />;
+
+const AdminActivityNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <Activity className={className} />;
+
+const AdminSettingsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <Settings className={className} />;
 
 const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     {
@@ -83,6 +108,13 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
         path: "/budgets",
         sectionId: "budgets",
         icon: <BudgetsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "bills",
+        label: "Bills",
+        path: "/bills",
+        sectionId: "bills",
+        icon: <BillsNavIcon className="h-4 w-4" />,
     },
     {
         id: "goals",
@@ -114,6 +146,37 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     },
 ];
 
+const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
+    {
+        id: "admin",
+        label: "Console",
+        path: "/admin",
+        sectionId: "admin",
+        icon: <AdminNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "admin-users",
+        label: "Users",
+        path: "/admin/users",
+        sectionId: "admin-users",
+        icon: <AdminUsersNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "admin-activity",
+        label: "Activity",
+        path: "/admin/activity",
+        sectionId: "admin-activity",
+        icon: <AdminActivityNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "admin-settings",
+        label: "Settings",
+        path: "/admin/settings",
+        sectionId: "admin-settings",
+        icon: <AdminSettingsNavIcon className="h-4 w-4" />,
+    },
+];
+
 export const Sidebar: React.FC<SidebarProps> = ({
     brandName = "Track My Money",
     logoIcon,
@@ -121,12 +184,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     navItems = DEFAULT_NAV_ITEMS,
     activePath = "/overview",
     activeNav,
+    user,
     mobileOpen = false,
     onCloseMobile,
     onNavigate,
     onSelectNav,
 }) => {
     const navigate = useNavigate();
+    const isAdmin = user?.role === "admin";
+    const resolvedNavItems = isAdmin ? ADMIN_NAV_ITEMS : navItems;
 
     const handleItemClick = (item: SidebarNavItem) => {
         if (onSelectNav && item.sectionId) {
@@ -170,8 +236,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         );
     };
 
-    const footerItem = navItems.find((item) => item.id === "reports");
-    const primaryNavItems = navItems.filter((item) => item.id !== "reports");
+    const footerId = isAdmin ? "admin-settings" : "reports";
+    const footerItem = resolvedNavItems.find((item) => item.id === footerId);
+    const primaryNavItems = resolvedNavItems.filter(
+        (item) => item.id !== footerId
+    );
 
     const sidebarContent = (
         <aside className="font-inter flex h-full w-[72px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[#3A3428] bg-[#1F1B16] text-[#E7E1D4]">

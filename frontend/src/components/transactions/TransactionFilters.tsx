@@ -14,6 +14,7 @@ import { ALL_CATEGORIES } from "./transactionUtils";
 import {
     DATE_RANGE_OPTIONS,
     type DateRangeFilter,
+    type FilterChip,
     type TypeFilter,
 } from "./useTransactionFilters";
 
@@ -32,6 +33,7 @@ export interface TransactionFiltersProps {
     };
 
     selectedCategory: string;
+    selectedAccount: string;
     tableSearch: string;
     filterDialogOpen: boolean;
     activeOtherFilterCount: number;
@@ -40,22 +42,28 @@ export interface TransactionFiltersProps {
     accounts: string[];
 
     draftMonth: string;
-    draftAccount: string;
     draftDateRange: DateRangeFilter;
+    draftRangeStart: string;
+    draftRangeEnd: string;
+
+    activeFilterChips: FilterChip[];
 
     onTypeFilterChange: (filter: TransactionTabFilter) => void;
     onCategoryChange: (category: TransactionCategory | "all") => void;
+    onAccountChange: (account: string) => void;
     onSearchChange: (query: string) => void;
 
     onToggleFilterDialog: () => void;
     onCloseFilterDialog: () => void;
 
     onDraftMonthChange: (month: string) => void;
-    onDraftAccountChange: (account: string) => void;
     onDraftDateRangeChange: (range: DateRangeFilter) => void;
+    onDraftRangeStartChange: (value: string) => void;
+    onDraftRangeEndChange: (value: string) => void;
 
     onApplyFilters: (event: React.FormEvent) => void;
     onResetFilters: () => void;
+    onClearAllFilters: () => void;
 }
 
 const TYPE_TABS: {
@@ -72,24 +80,30 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
     typeFilter,
     typeCounts,
     selectedCategory,
+    selectedAccount,
     tableSearch,
     filterDialogOpen,
     activeOtherFilterCount,
     months,
     accounts,
     draftMonth,
-    draftAccount,
     draftDateRange,
+    draftRangeStart,
+    draftRangeEnd,
+    activeFilterChips,
     onTypeFilterChange,
     onCategoryChange,
+    onAccountChange,
     onSearchChange,
     onToggleFilterDialog,
     onCloseFilterDialog,
     onDraftMonthChange,
-    onDraftAccountChange,
     onDraftDateRangeChange,
+    onDraftRangeStartChange,
+    onDraftRangeEndChange,
     onApplyFilters,
     onResetFilters,
+    onClearAllFilters,
 }) => {
     useEffect(() => {
         if (!filterDialogOpen) return;
@@ -181,6 +195,22 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                     ))}
                 </select>
 
+                {/* Account Filter */}
+                <select
+                    aria-label="Filter by account"
+                    value={selectedAccount}
+                    onChange={(e) => onAccountChange(e.target.value)}
+                    className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none sm:w-auto"
+                >
+                    <option value="all">All Accounts</option>
+
+                    {accounts.map((account) => (
+                        <option key={account} value={account}>
+                            {account}
+                        </option>
+                    ))}
+                </select>
+
                 {/* Advanced Filter Button */}
                 <button
                     type="button"
@@ -268,29 +298,33 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                                     </option>
                                 ))}
                             </select>
-                        </div>
 
-                        {/* Account */}
-                        <div>
-                            <label className="mb-1 block font-medium text-stone-700">
-                                Account
-                            </label>
-
-                            <select
-                                value={draftAccount}
-                                onChange={(e) =>
-                                    onDraftAccountChange(e.target.value)
-                                }
-                                className="h-9 w-full cursor-pointer rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 focus:border-[#9A6B0A] focus:outline-none"
-                            >
-                                <option value="all">All Accounts</option>
-
-                                {accounts.map((account) => (
-                                    <option key={account} value={account}>
-                                        {account}
-                                    </option>
-                                ))}
-                            </select>
+                            {draftDateRange === "custom" && (
+                                <div className="mt-2 grid grid-cols-2 gap-2">
+                                    <input
+                                        type="date"
+                                        value={draftRangeStart}
+                                        onChange={(e) =>
+                                            onDraftRangeStartChange(
+                                                e.target.value
+                                            )
+                                        }
+                                        aria-label="Start date"
+                                        className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
+                                    />
+                                    <input
+                                        type="date"
+                                        value={draftRangeEnd}
+                                        onChange={(e) =>
+                                            onDraftRangeEndChange(
+                                                e.target.value
+                                            )
+                                        }
+                                        aria-label="End date"
+                                        className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 text-xs text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
+                                    />
+                                </div>
+                            )}
                         </div>
 
                         {/* Footer Actions */}
@@ -314,6 +348,34 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                     </form>
                 )}
             </div>
+
+            {activeFilterChips.length > 0 && (
+                <div className="flex w-full flex-wrap items-center gap-1.5 border-t border-[#F1EDE3] pt-2.5">
+                    {activeFilterChips.map((chip) => (
+                        <span
+                            key={chip.id}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#F4E3B2] bg-[#FDF3D7] py-1 pr-1.5 pl-2.5 text-[11px] font-medium text-[#9A6B0A]"
+                        >
+                            {chip.label}
+                            <button
+                                type="button"
+                                onClick={chip.onRemove}
+                                aria-label={`Remove ${chip.label} filter`}
+                                className="grid h-4 w-4 cursor-pointer place-items-center rounded-full text-[#9A6B0A]/70 transition hover:bg-[#FCEBBE] hover:text-[#9A6B0A]"
+                            >
+                                <X className="h-3 w-3" />
+                            </button>
+                        </span>
+                    ))}
+                    <button
+                        type="button"
+                        onClick={onClearAllFilters}
+                        className="ml-1 cursor-pointer text-[11px] font-semibold text-[#78716C] underline-offset-2 transition hover:text-[#1C1917] hover:underline"
+                    >
+                        Clear all
+                    </button>
+                </div>
+            )}
         </div>
     );
 };
