@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowDownRight, ArrowUpRight, PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { formatSpacedINR } from "./transactionUtils";
 
 export interface TransactionSummaryCardsProps {
@@ -29,16 +29,22 @@ const TONE_CLASSES: Record<
 > = {
     income: {
         iconBox: "bg-[#E4F1EA] text-[#0B4F3A]",
-        value: "text-[#0B4F3A]",
+        value: "text-[#1C1917]",
     },
     expense: {
         iconBox: "bg-[#FBEAE8] text-[#A3201A]",
-        value: "text-[#A3201A]",
+        value: "text-[#1C1917]",
     },
     savings: {
         iconBox: "bg-[#FDF3D7] text-[#9A6B0A]",
         value: "text-[#1C1917]",
     },
+};
+
+const formatPercent = (value: number): string => {
+    const abs = Math.abs(value);
+    const rounded = abs >= 10 ? abs.toFixed(1) : abs.toFixed(2);
+    return `${parseFloat(rounded)}%`;
 };
 
 const ChangeBadge: React.FC<{
@@ -47,8 +53,7 @@ const ChangeBadge: React.FC<{
 }> = ({ change, tone }) => {
     const isUp = change >= 0;
     const Arrow = isUp ? ArrowUpRight : ArrowDownRight;
-    const isPositive =
-        tone === "expense" ? !isUp : isUp;
+    const isPositive = tone === "expense" ? !isUp : isUp;
 
     return (
         <span
@@ -59,7 +64,7 @@ const ChangeBadge: React.FC<{
             }`}
         >
             <Arrow className="h-3 w-3" strokeWidth={2.5} />
-            {Math.abs(change).toFixed(1)}%
+            {formatPercent(change)}
         </span>
     );
 };
@@ -93,7 +98,7 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
                         {formatSpacedINR(value)}
                     </p>
                     <div className="mt-2 flex items-center gap-1.5">
-                        {typeof change === "number" ? (
+                        {typeof change === "number" && Number.isFinite(change) ? (
                             <>
                                 <ChangeBadge change={change} tone={tone} />
                                 <span className="text-[10.5px] text-[#A8A29E]">
@@ -102,7 +107,7 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
                             </>
                         ) : (
                             <span className="text-[10.5px] text-[#A8A29E]">
-                                vs last month
+                                No data last month
                             </span>
                         )}
                     </div>
@@ -149,7 +154,7 @@ export const TransactionSummaryCards: React.FC<
             label="Net Savings"
             value={netSavings}
             tone="savings"
-            icon={<PiggyBank className="h-5 w-5" />}
+            icon={<Wallet className="h-5 w-5" />}
             periodLabel={periodLabel}
             change={savingsChange}
         />

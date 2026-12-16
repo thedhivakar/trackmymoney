@@ -35,6 +35,7 @@ import {
     lightGridTheme,
     parseDateToLocalDate,
 } from "./transactionUtils";
+import { Badge } from "../ui/batch/Badge";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -359,10 +360,10 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     if (row.type === "transaction") {
                         return (
                             <div className="flex h-full items-center">
-                                <span className="inline-flex min-w-[112px] items-center justify-center gap-1.5 rounded-full border border-[#E7E2D8] bg-[#F5F2EB] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[#57534E]">
+                                <Badge tone="gray" className="min-w-[112px] gap-1.5 text-[11.5px]">
                                     <ArrowLeftRight className="h-3.5 w-3.5" />
                                     <span>Transfer</span>
-                                </span>
+                                </Badge>
                             </div>
                         );
                     }
@@ -377,12 +378,10 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
                     return (
                         <div className="flex h-full items-center">
-                            <span
-                                className={`inline-flex min-w-[112px] items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium leading-none ${meta.badge}`}
-                            >
+                            <Badge tone="gray" className="min-w-[112px] gap-1.5 text-[11.5px]">
                                 <CategoryIcon className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{category}</span>
-                            </span>
+                            </Badge>
                         </div>
                     );
                 },
@@ -476,11 +475,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
                     return (
                         <div className="flex h-full items-center">
-                            <span
-                                className={`inline-flex min-w-[78px] items-center justify-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none ${meta.badge}`}
-                            >
+                            <Badge tone="gray" className="min-w-[78px]">
                                 {meta.label}
-                            </span>
+                            </Badge>
                         </div>
                     );
                 },

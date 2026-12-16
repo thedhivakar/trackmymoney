@@ -15,6 +15,11 @@ export interface LoginPageProps {
 
 type SignInRole = "user" | "admin";
 
+type FieldErrors = {
+    username?: string;
+    password?: string;
+};
+
 const ROLE_OPTIONS: Array<{
     id: SignInRole;
     label: string;
@@ -40,16 +45,42 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     const [signInRole, setSignInRole] = useState<SignInRole>(
         initialRole === "admin" ? "admin" : "user"
     );
+    const [errors, setErrors] = useState<FieldErrors>({});
+
+    const validate = () => {
+        const cleanUsername = username.trim().toLowerCase();
+        const nextErrors: FieldErrors = {};
+
+        if (!cleanUsername) {
+            nextErrors.username = "Username is required.";
+        } else if (cleanUsername.length < 3) {
+            nextErrors.username = "Username must be at least 3 characters.";
+        }
+
+        if (!password) {
+            nextErrors.password = "Password is required.";
+        } else if (password.length < 6) {
+            nextErrors.password = "Password must be at least 6 characters.";
+        }
+
+        setErrors(nextErrors);
+        return { nextErrors, cleanUsername };
+    };
+
+    const clearFieldError = (field: keyof FieldErrors) => {
+        setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const { nextErrors, cleanUsername } = validate();
+        if (Object.keys(nextErrors).length > 0) {
+            return;
+        }
+
         setSubmitting(true);
         try {
-            const account = await onLogin(
-                username.trim().toLowerCase(),
-                password,
-                signInRole
-            );
+            const account = await onLogin(cleanUsername, password, signInRole);
 
             toast.success(
                 account.role === "admin"
@@ -63,9 +94,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 }
             );
 
-            // Role-aware redirect. The authenticated route tree also
-            // redirects /login and /admin/login, but navigating here makes
-            // the destination deterministic right after sign-in.
             navigate(account.role === "admin" ? "/admin" : "/overview", {
                 replace: true,
             });
@@ -98,7 +126,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     </h1>
                     <p className="mt-1 text-xs text-[#70674f]">
                         {signInRole === "admin"
-                            ? "Use your admin credentials to open the console."
+                            ? "Use your admin credentials to continue."
                             : "Enter your username and password to continue."}
                     </p>
                 </div>
@@ -124,22 +152,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                                         : "border border-transparent text-[#70674f] hover:bg-white/60 hover:text-[#1d1809]"
                                 }`}
                             >
-                                <span
-                                    className={
-                                        active
-                                            ? "text-[#9A6B0A]"
-                                            : "text-[#9A6B0A]"
-                                    }
-                                >
-                                    {option.icon}
-                                </span>
+                                <span className="text-[#9A6B0A]">{option.icon}</span>
                                 {option.label}
                             </button>
                         );
                     })}
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
                     <div>
                         <label
                             htmlFor="login-username"
@@ -151,13 +171,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                             id="login-username"
                             type="text"
                             value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            placeholder="your_username"
+                            onChange={(e) => {
+                                setUsername(e.target.value);
+                                clearFieldError("username");
+                            }}
+                            placeholder="Enter your username"
                             autoComplete="username"
-                            required
                             disabled={submitting}
-                            className="h-10 w-full rounded-xl border border-[#e5dec9] bg-white px-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:border-[#9a6300] focus:outline-none disabled:opacity-60"
+                            aria-invalid={Boolean(errors.username)}
+                            aria-describedby={
+                                errors.username ? "login-username-error" : undefined
+                            }
+                            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:outline-none disabled:opacity-60 ${
+                                errors.username
+                                    ? "border-[#dc2626] focus:border-[#dc2626]"
+                                    : "border-[#e5dec9] focus:border-[#9a6300]"
+                            }`}
                         />
+                        {errors.username && (
+                            <p
+                                id="login-username-error"
+                                className="mt-1.5 text-[11px] text-[#dc2626]"
+                            >
+                                {errors.username}
+                            </p>
+                        )}
                     </div>
 
                     <div>
@@ -172,12 +210,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                                 id="login-password"
                                 type={showPassword ? "text" : "password"}
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Enter password"
+                                onChange={(e) => {
+                                    setPassword(e.target.value);
+                                    clearFieldError("password");
+                                }}
+                                placeholder="Enter your password"
                                 autoComplete="current-password"
-                                required
                                 disabled={submitting}
-                                className="h-10 w-full rounded-xl border border-[#e5dec9] bg-white pr-14 pl-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:border-[#9a6300] focus:outline-none disabled:opacity-60"
+                                aria-invalid={Boolean(errors.password)}
+                                aria-describedby={
+                                    errors.password ? "login-password-error" : undefined
+                                }
+                                className={`h-10 w-full rounded-xl border bg-white pr-14 pl-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:outline-none disabled:opacity-60 ${
+                                    errors.password
+                                        ? "border-[#dc2626] focus:border-[#dc2626]"
+                                        : "border-[#e5dec9] focus:border-[#9a6300]"
+                                }`}
                             />
                             <button
                                 type="button"
@@ -192,6 +240,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                                 )}
                             </button>
                         </div>
+                        {errors.password && (
+                            <p
+                                id="login-password-error"
+                                className="mt-1.5 text-[11px] text-[#dc2626]"
+                            >
+                                {errors.password}
+                            </p>
+                        )}
                     </div>
 
                     <button
@@ -215,26 +271,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     >
                         Sign up
                     </Link>
-                </p>
-
-                <p className="mt-3 border-t border-[#efe8d6] pt-3 text-center text-[10.5px] text-[#8a8168]">
-                    {signInRole === "admin" ? (
-                        <Link
-                            to="/login"
-                            className="inline-flex items-center gap-1 font-semibold text-[#9a6300] hover:underline"
-                        >
-                            <UserRound className="h-3 w-3" />
-                            Sign in as a member instead
-                        </Link>
-                    ) : (
-                        <Link
-                            to="/admin/login"
-                            className="inline-flex items-center gap-1 font-semibold text-[#9a6300] hover:underline"
-                        >
-                            <ShieldCheck className="h-3 w-3" />
-                            Administrator? Open admin sign-in
-                        </Link>
-                    )}
                 </p>
             </div>
         </div>

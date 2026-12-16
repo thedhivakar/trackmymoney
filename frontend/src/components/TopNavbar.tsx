@@ -13,6 +13,7 @@ import {
     Settings,
     ShieldCheck,
     Users,
+    X,
 } from "lucide-react";
 import type { AuthUser } from "../types/finance";
 import { ProfilePanel } from "./ProfilePanel";
@@ -110,16 +111,17 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     const initials = getInitials(user);
 
     useEffect(() => {
-        if (!profileOpen && !spaceOpen) return;
+        if (!profileOpen && !spaceOpen && !notificationsOpen) return;
         const handleKey = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 setProfileOpen(false);
                 setSpaceOpen(false);
+                setNotificationsOpen(false);
             }
         };
         window.addEventListener("keydown", handleKey);
         return () => window.removeEventListener("keydown", handleKey);
-    }, [profileOpen, spaceOpen]);
+    }, [profileOpen, spaceOpen, notificationsOpen]);
 
     const handleSearchKeyDown = (
         event: React.KeyboardEvent<HTMLInputElement>
@@ -283,41 +285,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     </div>
                 )}
 
-                <div className="relative">
-                    <button
-                        type="button"
-                        aria-label="Notifications"
-                        title="Notifications"
-                        aria-expanded={notificationsOpen}
-                        onClick={() => {
-                            setProfileOpen(false);
-                            setSpaceOpen(false);
-                            setNotificationsOpen((value) => !value);
-                        }}
-                        className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
-                    >
-                        <Bell className="h-[18px] w-[18px]" />
-                        <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#A3201A] ring-2 ring-[#1F1B16]" />
-                    </button>
-
-                    {notificationsOpen && (
-                        <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-[#3A3428] bg-[#262019] p-3 shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-semibold text-[#F5F1E8]">
-                                    Notifications
-                                </span>
-                                <span className="rounded-full bg-[#9A6B0A]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F4D58D]">
-                                    0 new
-                                </span>
-                            </div>
-                            <p className="mt-2 text-[11px] leading-relaxed text-[#A8A29E]">
-                                {isAdmin
-                                    ? "No platform alerts yet. New signups and system notices will show up here."
-                                    : "You are all caught up. Budget alerts, bill reminders and transfer updates will show up here."}
-                            </p>
-                        </div>
-                    )}
-                </div>
+                <button
+                    type="button"
+                    aria-label="Notifications"
+                    title="Notifications"
+                    aria-expanded={notificationsOpen}
+                    onClick={() => {
+                        setProfileOpen(false);
+                        setSpaceOpen(false);
+                        setNotificationsOpen((value) => !value);
+                    }}
+                    className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-[#A8A29E] transition hover:bg-white/10 hover:text-white"
+                >
+                    <Bell className="h-[18px] w-[18px]" />
+                </button>
 
                 <button
                     type="button"
@@ -349,11 +330,53 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             )}
 
             {notificationsOpen && (
-                <div
-                    className="fixed inset-0 z-20"
-                    aria-hidden="true"
-                    onClick={() => setNotificationsOpen(false)}
-                />
+                <>
+                    <div
+                        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]"
+                        aria-hidden="true"
+                        onClick={() => setNotificationsOpen(false)}
+                    />
+                    <aside className="slide-in-right fixed right-0 top-0 z-50 flex h-full w-[22rem] max-w-[88vw] flex-col overflow-hidden border-l border-[#EAE5DA] bg-[#FCFBF7] text-[#1C1917] shadow-[-24px_0_60px_rgba(28,25,23,0.22)]">
+                        <div className="flex items-center justify-between border-b border-[#EAE5DA] bg-white px-5 py-4">
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A6B0A]">
+                                    Notifications
+                                </p>
+                                <h2 className="mt-1 text-base font-bold tracking-tight text-[#1C1917]">
+                                    All caught up
+                                </h2>
+                            </div>
+                            <button
+                                type="button"
+                                aria-label="Close notifications"
+                                onClick={() => setNotificationsOpen(false)}
+                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#78716C] transition hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto px-5 py-5">
+                            <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
+                                <div className="flex items-start gap-3">
+                                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FDF3D7] text-[#9A6B0A]">
+                                        <Bell className="h-4 w-4" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-[#1C1917]">
+                                            No new notifications
+                                        </p>
+                                        <p className="mt-1 text-[11.5px] leading-relaxed text-[#78716C]">
+                                            {isAdmin
+                                                ? "Platform alerts, new signups, and system notices will appear here."
+                                                : "Budget alerts, bill reminders, and transfer updates will appear here."}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+                </>
             )}
 
             {profileOpen && (

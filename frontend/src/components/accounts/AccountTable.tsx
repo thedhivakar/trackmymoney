@@ -14,6 +14,7 @@ import {
     formatSpacedINR,
 } from "./accountsUtils";
 import { DataTableShell } from "../ui/DataTableShell";
+import { Badge } from "../ui/batch/Badge";
 
 export interface AccountTableProps {
     accounts: AccountSummary[];
@@ -45,21 +46,16 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "ACCOUNT",
                 field: "name",
-                minWidth: 210,
-                flex: 1.5,
+                minWidth: 260,
+                flex: 1.8,
+                wrapText: false,
+                cellStyle: { display: "flex", alignItems: "center" },
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
-                    const meta = ACCOUNT_TYPE_META[row.type];
-                    const Icon = meta.icon;
 
                     return (
-                        <div className="flex h-full items-center gap-2.5">
-                            <span
-                                className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${meta.iconBox}`}
-                            >
-                                <Icon className="h-4 w-4" />
-                            </span>
+                        <div className="flex h-full min-w-0 items-center">
                             <div className="min-w-0">
                                 <span className="block truncate text-[13px] font-semibold text-[#1C1917]">
                                     {row.name}
@@ -76,20 +72,19 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "TYPE",
                 field: "type",
-                minWidth: 130,
-                flex: 0.9,
+                minWidth: 150,
+                flex: 0.95,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
                     const meta = ACCOUNT_TYPE_META[row.type];
+                    const label = row.type === "wallet" ? "UPI/Wallet" : meta.label;
 
                     return (
                         <div className="flex h-full items-center">
-                            <span
-                                className={`inline-flex min-w-[104px] items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none ${meta.badge}`}
-                            >
-                                {meta.label}
-                            </span>
+                            <Badge tone="gray" className="min-w-[92px]">
+                                {label}
+                            </Badge>
                         </div>
                     );
                 },
@@ -97,7 +92,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "NET WORTH",
                 field: "balance",
-                minWidth: 145,
+                minWidth: 150,
                 flex: 1,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
@@ -107,9 +102,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                         <div className="flex h-full items-center">
                             <span
                                 className={`text-[13.5px] font-bold tabular-nums ${
-                                    row.balance < 0
-                                        ? "text-[#A3201A]"
-                                        : "text-[#0B4F3A]"
+                                    row.balance < 0 ? "text-[#A3201A]" : "text-[#1C1917]"
                                 }`}
                             >
                                 {row.balance < 0 ? "-" : ""}
@@ -160,16 +153,18 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "TRANSACTIONS",
                 field: "transactionCount",
-                minWidth: 120,
+                minWidth: 130,
                 flex: 0.8,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
 
                     return (
-                        <span className="text-[12.5px] font-semibold tabular-nums text-[#57534E]">
-                            {row.transactionCount}
-                        </span>
+                        <div className="flex h-full items-center">
+                            <span className="text-[12.5px] font-semibold tabular-nums text-[#57534E]">
+                                {row.transactionCount}
+                            </span>
+                        </div>
                     );
                 },
             },
@@ -251,10 +246,11 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             totalPages={totalPages}
             entityLabel="accounts"
             emptyTitle="No accounts found"
-            emptyDescription="Try a different type or search term, or add a new account."
+            emptyDescription="Try a different type or add a new account."
             onClearFilters={onClearFilters}
             onPageChange={onPageChange}
             onPageSizeChange={onPageSizeChange}
+            autoFitColumns={false}
         />
     );
 };

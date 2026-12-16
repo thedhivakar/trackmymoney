@@ -22,6 +22,7 @@ import {
     formatDisplayDate,
     formatSpacedINR,
 } from "../transactions/transactionUtils";
+import { Badge } from "../ui/batch/Badge";
 
 export interface BillCardProps {
     bill: BillItem;
@@ -107,10 +108,10 @@ export const BillCard: React.FC<BillCardProps> = ({
                     {BILL_STATUS_LABELS[status]}
                 </span>
                 {paidThisMonth && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#CFE6D9] bg-[#E4F1EA] px-2.5 py-1 text-[10.5px] font-semibold text-[#0B4F3A]">
+                    <Badge tone="green" className="gap-1 text-[10.5px] font-semibold">
                         <Check className="h-3 w-3" />
                         Paid this month
-                    </span>
+                    </Badge>
                 )}
                 {bill.source === "detected" && (
                     <span className="text-[10px] text-[#A8A29E]">

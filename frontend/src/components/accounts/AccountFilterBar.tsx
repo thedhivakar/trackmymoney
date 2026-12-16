@@ -12,7 +12,6 @@ export interface AccountFilterBarProps {
     onChange: (filter: AccountTypeFilter) => void;
     counts: Record<AccountType, number>;
     totalCount: number;
-    visibleCount: number;
 }
 
 export const AccountFilterBar: React.FC<AccountFilterBarProps> = ({
@@ -20,82 +19,72 @@ export const AccountFilterBar: React.FC<AccountFilterBarProps> = ({
     onChange,
     counts,
     totalCount,
-    visibleCount,
 }) => {
     const activeTypes = ACCOUNT_TYPES.filter((type) => counts[type] > 0);
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-                role="tablist"
-                aria-label="Filter accounts by type"
-                className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#EAE5DA] bg-white p-1 shadow-2xs"
+        <div
+            role="tablist"
+            aria-label="Filter accounts by type"
+            className="no-scrollbar inline-flex w-full max-w-full items-center overflow-x-auto rounded-full border border-[#EAE5DA] bg-white p-1 text-xs sm:w-auto"
+        >
+            <button
+                type="button"
+                role="tab"
+                aria-selected={value === "all"}
+                onClick={() => onChange("all")}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                    value === "all"
+                        ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                        : "text-[#78716C] hover:text-[#1C1917]"
+                }`}
             >
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={value === "all"}
-                    onClick={() => onChange("all")}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                <span>All</span>
+                <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums ${
                         value === "all"
-                            ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A] shadow-sm"
-                            : "border border-transparent text-[#78716C] hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                            ? "bg-[#FCEBBE] text-[#9A6B0A]"
+                            : "bg-[#F5F2EB] text-[#78716C]"
                     }`}
                 >
-                    All accounts
-                    <span
-                        className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
-                            value === "all"
-                                ? "bg-[#FCEBBE] text-[#9A6B0A]"
-                                : "bg-[#F1EDE4] text-[#9A6B0A]"
+                    {totalCount}
+                </span>
+            </button>
+
+            {activeTypes.map((type) => {
+                const meta = ACCOUNT_TYPE_META[type];
+                const active = value === type;
+                // Keep the requested labels (Bank, Cash, UPI/Wallet) while preserving
+                // existing account type values.
+                const label =
+                    type === "wallet" ? "UPI/Wallet" : meta.label;
+
+                return (
+                    <button
+                        key={type}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => onChange(type)}
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                            active
+                                ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                : "text-[#78716C] hover:text-[#1C1917]"
                         }`}
                     >
-                        {totalCount}
-                    </span>
-                </button>
-
-                {activeTypes.map((type) => {
-                    const meta = ACCOUNT_TYPE_META[type];
-                    const active = value === type;
-
-                    return (
-                        <button
-                            key={type}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => onChange(type)}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                        <span>{label}</span>
+                        <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums ${
                                 active
-                                    ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A] shadow-sm"
-                                    : "border border-transparent text-[#78716C] hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                                    ? "bg-[#FCEBBE] text-[#9A6B0A]"
+                                    : "bg-[#F5F2EB] text-[#78716C]"
                             }`}
                         >
-                            <span
-                                className={`h-1.5 w-1.5 rounded-full ${meta.bar}`}
-                            />
-                            {meta.label}
-                            <span
-                                className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
-                                    active
-                                        ? "bg-[#FCEBBE] text-[#9A6B0A]"
-                                        : "bg-[#F1EDE4] text-[#9A6B0A]"
-                                }`}
-                            >
-                                {counts[type]}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-
-            <p className="text-[11px] text-[#A8A29E]">
-                Showing{" "}
-                <span className="font-semibold text-[#78716C]">
-                    {visibleCount}
-                </span>{" "}
-                of {totalCount} account{totalCount === 1 ? "" : "s"}
-            </p>
+                            {counts[type]}
+                        </span>
+                    </button>
+                );
+            })}
         </div>
     );
 };

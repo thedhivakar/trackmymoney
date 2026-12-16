@@ -54,8 +54,7 @@ const percentageChange = (
     previous: number
 ): number | null => {
     if (previous === 0) {
-        if (current === 0) return null;
-        return 100;
+        return null;
     }
     return ((current - previous) / Math.abs(previous)) * 100;
 };
@@ -280,8 +279,15 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
 
     const { totalIncome, totalExpenses, netSavings, comparison } = summary;
 
-    const focusMonthLabel =
-        selectedMonth !== "all" ? selectedMonth : getCurrentMonthLabel();
+    const focusMonthLabel = (() => {
+        const label = selectedMonth !== "all" ? selectedMonth : getCurrentMonthLabel();
+        const ts = parseMonthYearTimestamp(label);
+        if (!ts) return label;
+        return new Intl.DateTimeFormat("en-US", {
+            month: "short",
+            year: "numeric",
+        }).format(new Date(ts));
+    })();
 
     // Toggle individual row selection
     const toggleRowSelection = useCallback((id: string) => {

@@ -23,9 +23,7 @@ import BillsAndSubscriptionsPage from "./pages/BillsAndSubscriptionsPage";
 import AccountsPage from "./pages/AccountsPage";
 import WhatsAppPage from "./pages/WhatsAppPage";
 import SettingsPage from "./pages/SettingsPage";
-import AdminPage from "./pages/AdminPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
-import AdminActivityPage from "./pages/AdminActivityPage";
 import AdminAccessDenied from "./pages/AdminAccessDenied";
 import { transactionApi } from "./services/transactionApi";
 import { authApi } from "./services/authApi";
@@ -83,33 +81,29 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const activeNav: NavSectionId = location.pathname.startsWith("/admin/users")
     ? "admin-users"
-    : location.pathname.startsWith("/admin/activity")
-      ? "admin-activity"
-      : location.pathname.startsWith("/admin/settings")
-        ? "admin-settings"
-        : location.pathname.startsWith("/admin")
-          ? "admin"
-          : location.pathname.startsWith("/settings")
-            ? "settings"
-            : location.pathname.startsWith("/whatsapp")
-              ? "whatsapp"
-              : location.pathname.startsWith("/budgets")
-                ? "budgets"
-                : location.pathname.startsWith("/bills")
-                  ? "bills"
-                  : location.pathname.startsWith("/accounts")
-                  ? "accounts"
-                  : location.pathname.startsWith("/goals")
-                    ? "goals"
-                    : location.pathname.startsWith("/reports")
-                      ? "reports"
-                      : location.pathname.startsWith("/dashboard")
-                        ? "dashboard"
-                        : location.pathname.startsWith("/calendar")
-                          ? "calendar"
-                          : location.pathname.startsWith("/overview")
-                            ? "overview"
-                            : "transactions";
+    : location.pathname.startsWith("/admin")
+      ? "admin-users"
+      : location.pathname.startsWith("/settings")
+        ? "settings"
+        : location.pathname.startsWith("/whatsapp")
+          ? "whatsapp"
+          : location.pathname.startsWith("/budgets")
+            ? "budgets"
+            : location.pathname.startsWith("/bills")
+              ? "bills"
+              : location.pathname.startsWith("/accounts")
+              ? "accounts"
+              : location.pathname.startsWith("/goals")
+                ? "goals"
+                : location.pathname.startsWith("/reports")
+                  ? "reports"
+                  : location.pathname.startsWith("/dashboard")
+                    ? "dashboard"
+                    : location.pathname.startsWith("/calendar")
+                      ? "calendar"
+                      : location.pathname.startsWith("/overview")
+                        ? "overview"
+                        : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
@@ -129,20 +123,8 @@ const AppContent: React.FC<AppContentProps> = ({
         navigate("/reports");
         return;
       }
-      if (id === "admin") {
-        navigate("/admin");
-        return;
-      }
-      if (id === "admin-users") {
+      if (id === "admin" || id === "admin-users" || id === "admin-activity" || id === "admin-settings") {
         navigate("/admin/users");
-        return;
-      }
-      if (id === "admin-activity") {
-        navigate("/admin/activity");
-        return;
-      }
-      if (id === "admin-settings") {
-        navigate("/admin/settings");
         return;
       }
       if (id === "overview") {
@@ -201,6 +183,10 @@ const AppContent: React.FC<AppContentProps> = ({
           element={<Navigate to="/admin/login" replace />}
         />
         <Route
+          path="/admin/users"
+          element={<Navigate to="/admin/login" replace />}
+        />
+        <Route
           path="/signup"
           element={<SignupPage onRegister={onRegister} />}
         />
@@ -210,7 +196,7 @@ const AppContent: React.FC<AppContentProps> = ({
   }
 
   const memberOnly = (element: React.ReactElement): React.ReactElement =>
-    user.role === "admin" ? <Navigate to="/admin" replace /> : element;
+    user.role === "admin" ? <Navigate to="/admin/users" replace /> : element;
 
   const adminOnly = (element: React.ReactElement): React.ReactElement =>
     user.role === "admin" ? element : <AdminAccessDenied />;
@@ -230,7 +216,7 @@ const AppContent: React.FC<AppContentProps> = ({
           path="/"
           element={
             <Navigate
-              to={user.role === "admin" ? "/admin" : "/overview"}
+              to={user.role === "admin" ? "/admin/users" : "/overview"}
               replace
             />
           }
@@ -239,7 +225,7 @@ const AppContent: React.FC<AppContentProps> = ({
           path="/login"
           element={
             <Navigate
-              to={user.role === "admin" ? "/admin" : "/overview"}
+              to={user.role === "admin" ? "/admin/users" : "/overview"}
               replace
             />
           }
@@ -248,7 +234,7 @@ const AppContent: React.FC<AppContentProps> = ({
           path="/signup"
           element={
             <Navigate
-              to={user.role === "admin" ? "/admin" : "/overview"}
+              to={user.role === "admin" ? "/admin/users" : "/overview"}
               replace
             />
           }
@@ -257,28 +243,26 @@ const AppContent: React.FC<AppContentProps> = ({
           path="/admin/login"
           element={
             <Navigate
-              to={user.role === "admin" ? "/admin" : "/overview"}
+              to={user.role === "admin" ? "/admin/users" : "/overview"}
               replace
             />
           }
         />
-        <Route path="/admin" element={adminOnly(<AdminPage />)} />
+        <Route
+          path="/admin"
+          element={<Navigate to="/admin/users" replace />}
+        />
         <Route
           path="/admin/users"
           element={adminOnly(<AdminUsersPage />)}
         />
         <Route
           path="/admin/activity"
-          element={adminOnly(<AdminActivityPage />)}
+          element={<Navigate to="/admin/users" replace />}
         />
         <Route
           path="/admin/settings"
-          element={adminOnly(
-            <SettingsPage
-              user={user}
-              onUpdatePreferences={onUpdatePreferences}
-            />
-          )}
+          element={<Navigate to="/admin/users" replace />}
         />
         <Route
           path="/overview"
@@ -397,7 +381,7 @@ const AppContent: React.FC<AppContentProps> = ({
           path="/settings"
           element={
             user.role === "admin" ? (
-              <Navigate to="/admin/settings" replace />
+              <Navigate to="/admin/users" replace />
             ) : (
               <SettingsPage
                 user={user}
@@ -410,7 +394,7 @@ const AppContent: React.FC<AppContentProps> = ({
           path="*"
           element={
             <Navigate
-              to={user.role === "admin" ? "/admin" : "/overview"}
+              to={user.role === "admin" ? "/admin/users" : "/overview"}
               replace
             />
           }

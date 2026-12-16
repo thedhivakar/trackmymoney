@@ -14,31 +14,57 @@ export interface SignupPageProps {
 
 const USERNAME_REGEX = /^[a-z0-9._-]{3,30}$/;
 
+type FieldErrors = {
+    name?: string;
+    username?: string;
+    password?: string;
+};
+
 export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
     const [name, setName] = useState("");
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [errors, setErrors] = useState<FieldErrors>({});
+
+    const validate = () => {
+        const cleanName = name.trim();
+        const cleanUsername = username.trim().toLowerCase();
+        const nextErrors: FieldErrors = {};
+
+        if (!cleanName) {
+            nextErrors.name = "Full name is required.";
+        } else if (cleanName.length < 2) {
+            nextErrors.name = "Full name must be at least 2 characters.";
+        }
+
+        if (!cleanUsername) {
+            nextErrors.username = "Username is required.";
+        } else if (!USERNAME_REGEX.test(cleanUsername)) {
+            nextErrors.username =
+                "Username must be 3-30 characters and can use letters, numbers, dots, underscores, or hyphens.";
+        }
+
+        if (!password) {
+            nextErrors.password = "Password is required.";
+        } else if (password.length < 6) {
+            nextErrors.password = "Password must be at least 6 characters.";
+        }
+
+        setErrors(nextErrors);
+        return { nextErrors, cleanName, cleanUsername };
+    };
+
+    const clearFieldError = (field: keyof FieldErrors) => {
+        setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        const cleanName = name.trim();
-        const cleanUsername = username.trim().toLowerCase();
-
-        if (!cleanName) {
-            toast.error("Please enter your full name.");
-            return;
-        }
-        if (!USERNAME_REGEX.test(cleanUsername)) {
-            toast.error(
-                "Username must be 3–30 characters (letters, numbers, dots, underscores, or hyphens)."
-            );
-            return;
-        }
-        if (password.length < 6) {
-            toast.error("Password must be at least 6 characters.");
+        const { nextErrors, cleanName, cleanUsername } = validate();
+        if (Object.keys(nextErrors).length > 0) {
             return;
         }
 
@@ -71,12 +97,9 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
                     <h1 className="text-xl font-extrabold tracking-tight text-[#1d1809]">
                         Create your account
                     </h1>
-                    <p className="mt-1 text-xs text-[#70674f]">
-                        Sign up to start tracking transactions and receipts in MongoDB.
-                    </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
                     <div>
                         <label
                             htmlFor="signup-name"
@@ -88,13 +111,29 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
                             id="signup-name"
                             type="text"
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Your full name"
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                clearFieldError("name");
+                            }}
+                            placeholder="Enter your full name"
                             autoComplete="name"
-                            required
                             disabled={submitting}
-                            className="h-10 w-full rounded-xl border border-[#e5dec9] bg-white px-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:border-[#9a6300] focus:outline-none disabled:opacity-60"
+                            aria-invalid={Boolean(errors.name)}
+                            aria-describedby={errors.name ? "signup-name-error" : undefined}
+                            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:outline-none disabled:opacity-60 ${
+                                errors.name
+                                    ? "border-[#dc2626] focus:border-[#dc2626]"
+                                    : "border-[#e5dec9] focus:border-[#9a6300]"
+                            }`}
                         />
+                        {errors.name && (
+                            <p
+                                id="signup-name-error"
+                                className="mt-1.5 text-[11px] text-[#dc2626]"
+                            >
+                                {errors.name}
+                            </p>
+                        )}
                     </div>
 
                     <div>
@@ -108,13 +147,31 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
                             id="signup-username"
                             type="text"
                             value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            placeholder="your_username"
+                            onChange={(e) => {
+                                setUsername(e.target.value);
+                                clearFieldError("username");
+                            }}
+                            placeholder="Enter your username"
                             autoComplete="username"
-                            required
                             disabled={submitting}
-                            className="h-10 w-full rounded-xl border border-[#e5dec9] bg-white px-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:border-[#9a6300] focus:outline-none disabled:opacity-60"
+                            aria-invalid={Boolean(errors.username)}
+                            aria-describedby={
+                                errors.username ? "signup-username-error" : undefined
+                            }
+                            className={`h-10 w-full rounded-xl border bg-white px-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:outline-none disabled:opacity-60 ${
+                                errors.username
+                                    ? "border-[#dc2626] focus:border-[#dc2626]"
+                                    : "border-[#e5dec9] focus:border-[#9a6300]"
+                            }`}
                         />
+                        {errors.username && (
+                            <p
+                                id="signup-username-error"
+                                className="mt-1.5 text-[11px] text-[#dc2626]"
+                            >
+                                {errors.username}
+                            </p>
+                        )}
                     </div>
 
                     <div>
@@ -129,12 +186,22 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
                                 id="signup-password"
                                 type={showPassword ? "text" : "password"}
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="At least 6 characters"
+                                onChange={(e) => {
+                                    setPassword(e.target.value);
+                                    clearFieldError("password");
+                                }}
+                                placeholder="Enter your password"
                                 autoComplete="new-password"
-                                required
                                 disabled={submitting}
-                                className="h-10 w-full rounded-xl border border-[#e5dec9] bg-white pr-14 pl-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:border-[#9a6300] focus:outline-none disabled:opacity-60"
+                                aria-invalid={Boolean(errors.password)}
+                                aria-describedby={
+                                    errors.password ? "signup-password-error" : undefined
+                                }
+                                className={`h-10 w-full rounded-xl border bg-white pr-14 pl-3.5 text-[#1d1809] placeholder-[#b5ad98] focus:outline-none disabled:opacity-60 ${
+                                    errors.password
+                                        ? "border-[#dc2626] focus:border-[#dc2626]"
+                                        : "border-[#e5dec9] focus:border-[#9a6300]"
+                                }`}
                             />
                             <button
                                 type="button"
@@ -149,6 +216,14 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
                                 )}
                             </button>
                         </div>
+                        {errors.password && (
+                            <p
+                                id="signup-password-error"
+                                className="mt-1.5 text-[11px] text-[#dc2626]"
+                            >
+                                {errors.password}
+                            </p>
+                        )}
                     </div>
 
                     <button

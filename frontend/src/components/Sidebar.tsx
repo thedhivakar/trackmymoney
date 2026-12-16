@@ -1,15 +1,12 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    Activity,
     CalendarClock,
     ChartPie,
     Landmark,
     LayoutDashboard,
     MessagesSquare,
     ReceiptText,
-    Settings,
-    ShieldCheck,
     Target,
     Users,
     Wallet,
@@ -71,21 +68,9 @@ const WhatsAppNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <MessagesSquare className={className} />;
 
-const AdminNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <ShieldCheck className={className} />;
-
 const AdminUsersNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Users className={className} />;
-
-const AdminActivityNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <Activity className={className} />;
-
-const AdminSettingsNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <Settings className={className} />;
 
 const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     {
@@ -148,32 +133,11 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
 
 const ADMIN_NAV_ITEMS: SidebarNavItem[] = [
     {
-        id: "admin",
-        label: "Console",
-        path: "/admin",
-        sectionId: "admin",
-        icon: <AdminNavIcon className="h-4 w-4" />,
-    },
-    {
         id: "admin-users",
         label: "Users",
         path: "/admin/users",
         sectionId: "admin-users",
         icon: <AdminUsersNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "admin-activity",
-        label: "Activity",
-        path: "/admin/activity",
-        sectionId: "admin-activity",
-        icon: <AdminActivityNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "admin-settings",
-        label: "Settings",
-        path: "/admin/settings",
-        sectionId: "admin-settings",
-        icon: <AdminSettingsNavIcon className="h-4 w-4" />,
     },
 ];
 

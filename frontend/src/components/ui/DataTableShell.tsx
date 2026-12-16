@@ -87,6 +87,7 @@ export interface DataTableShellProps<T> {
     onPageSizeChange: (size: number) => void;
     onRowClick?: (row: T) => void;
     rowHeight?: number;
+    autoFitColumns?: boolean;
 }
 
 export function DataTableShell<T>({
@@ -106,12 +107,14 @@ export function DataTableShell<T>({
     onPageSizeChange,
     onRowClick,
     rowHeight = 64,
+    autoFitColumns = true,
 }: DataTableShellProps<T>) {
     const gridRef = useRef<AgGridReact<T>>(null);
 
     const fitGridColumns = useCallback(() => {
+        if (!autoFitColumns) return;
         gridRef.current?.api?.sizeColumnsToFit();
-    }, []);
+    }, [autoFitColumns]);
 
     useEffect(() => {
         window.addEventListener("resize", fitGridColumns);
@@ -173,7 +176,7 @@ export function DataTableShell<T>({
                     )}
                 </div>
             ) : (
-                <div className="w-full">
+                <div className="w-full overflow-x-auto">
                     <AgGridReact<T>
                         ref={gridRef}
                         theme={lightGridTheme}
