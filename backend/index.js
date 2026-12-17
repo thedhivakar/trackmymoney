@@ -6,8 +6,6 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import authRouter from "./routes/auth.js";
 import transactionsRouter from "./routes/transactions.js";
-import coachRouter from "./routes/coach.js";
-import whatsappRouter from "./routes/whatsapp.js";
 import adminRouter from "./routes/admin.js";
 import { User } from "./models/User.js";
 import { requireAdmin, requireAuth } from "./middleware/auth.js";
@@ -41,8 +39,6 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/transactions", requireAuth, transactionsRouter);
-app.use("/api/coach", requireAuth, coachRouter);
-app.use("/api/whatsapp", whatsappRouter);
 app.use("/api/admin", requireAuth, requireAdmin, adminRouter);
 
 app.use((err, _req, res, _next) => {

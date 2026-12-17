@@ -97,7 +97,7 @@ router.get("/overview", async (_req, res, next) => {
         ] = await Promise.all([
             User.find({})
                 .select(
-                    "name username role avatarUrl profileDate lastLoginAt whatsappNumber createdAt"
+                    "name username role avatarUrl profileDate lastLoginAt createdAt"
                 )
                 .sort({ createdAt: -1 })
                 .lean(),
@@ -183,7 +183,6 @@ router.get("/overview", async (_req, res, next) => {
                 avatarUrl: user.avatarUrl || null,
                 joinedAt: toIsoOrNull(joinedAt),
                 lastLoginAt: toIsoOrNull(user.lastLoginAt),
-                whatsappLinked: Boolean(user.whatsappNumber),
                 transactionCount: stats?.transactionCount ?? 0,
                 totalIncome: stats?.totalIncome ?? 0,
                 totalExpense: stats?.totalExpense ?? 0,
@@ -216,9 +215,6 @@ router.get("/overview", async (_req, res, next) => {
         ).length;
         const usersWithTransactions = userSummaries.filter(
             (user) => user.transactionCount > 0
-        ).length;
-        const whatsappLinked = userSummaries.filter(
-            (user) => user.whatsappLinked
         ).length;
 
         const totalTransactions = userSummaries.reduce(
@@ -258,7 +254,6 @@ router.get("/overview", async (_req, res, next) => {
                 totalExpense,
                 totalTrackedVolume,
                 usersWithTransactions,
-                whatsappLinked,
                 averageTransactionsPerActiveUser:
                     usersWithTransactions > 0
                         ? Math.round(totalTransactions / usersWithTransactions)
