@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
     ArrowDownWideNarrow,
-    MessageCircle,
     Search,
     ShieldCheck,
     UserRound,
@@ -380,14 +379,8 @@ export const AdminUsersTable: React.FC<AdminUsersTableProps> = ({ users }) => {
                                             <div className="flex items-center gap-2.5">
                                                 <Avatar user={user} />
                                                 <div className="min-w-0">
-                                                    <p className="flex items-center gap-1.5 truncate text-[11.5px] font-semibold text-[#1C1917]">
+                                                    <p className="truncate text-[11.5px] font-semibold text-[#1C1917]">
                                                         {user.name}
-                                                        {user.whatsappLinked && (
-                                                            <MessageCircle
-                                                                className="h-3 w-3 text-[#0B4F3A]"
-                                                                aria-label="WhatsApp linked"
-                                                            />
-                                                        )}
                                                     </p>
                                                     <p className="truncate text-[10px] text-[#A8A29E]">
                                                         @{user.username}
@@ -445,11 +438,8 @@ export const AdminUsersTable: React.FC<AdminUsersTableProps> = ({ users }) => {
                                     <div className="flex min-w-0 items-center gap-2.5">
                                         <Avatar user={user} />
                                         <div className="min-w-0">
-                                            <p className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-[#1C1917]">
+                                            <p className="truncate text-[12px] font-semibold text-[#1C1917]">
                                                 {user.name}
-                                                {user.whatsappLinked && (
-                                                    <MessageCircle className="h-3 w-3 text-[#0B4F3A]" />
-                                                )}
                                             </p>
                                             <p className="truncate text-[10px] text-[#A8A29E]">
                                                 @{user.username}

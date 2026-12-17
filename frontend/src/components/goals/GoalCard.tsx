@@ -88,11 +88,6 @@ export const GoalCard: React.FC<GoalCardProps> = ({
 
     return (
         <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-[#D9D2C4] hover:shadow-lg">
-            <div
-                aria-hidden="true"
-                className={`h-1 w-full ${achieved ? "bg-[#0B4F3A]" : "bg-gradient-to-r from-[#9A6B0A] to-[#E2BE63]"}`}
-            />
-
             <div className="flex flex-1 flex-col p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-start gap-3">

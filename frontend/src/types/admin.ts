@@ -18,7 +18,6 @@ export interface AdminTotals {
     totalExpense: number;
     totalTrackedVolume: number;
     usersWithTransactions: number;
-    whatsappLinked: number;
     averageTransactionsPerActiveUser: number;
     activeRate: number;
     averageTrackedPerUser: number;
@@ -40,7 +39,6 @@ export interface AdminUserSummary {
     avatarUrl: string | null;
     joinedAt: string | null;
     lastLoginAt: string | null;
-    whatsappLinked: boolean;
     transactionCount: number;
     totalIncome: number;
     totalExpense: number;

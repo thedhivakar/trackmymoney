@@ -3,8 +3,8 @@ import type { Transaction } from "../../types/finance";
 import {
     computeCategorySpending,
     computeOverviewStats,
-    getMonthlyCashFlow,
     getRecentTransactions,
+    getYearlyCashFlow,
     normalizeOverviewTransactions,
 } from "./overviewUtils";
 
@@ -14,7 +14,7 @@ export function useOverviewData(transactions: Transaction[]) {
 
         return {
             stats: computeOverviewStats(normalized),
-            monthlyCashFlow: getMonthlyCashFlow(normalized),
+            yearlyCashFlow: getYearlyCashFlow(normalized),
             categorySpending: computeCategorySpending(normalized),
             recentTransactions: getRecentTransactions(normalized),
         };

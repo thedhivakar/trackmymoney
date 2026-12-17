@@ -1,11 +1,10 @@
 import React from "react";
 import { Inbox, TrendingUp } from "lucide-react";
 import { formatSpacedINR } from "../transactions/transactionUtils";
-import type { MonthlySummaryRow } from "../reports/reportUtils";
-import { formatShortMonthLabel } from "./overviewUtils";
+import type { YearlyCashFlowRow } from "./overviewUtils";
 
 export interface OverviewCashFlowProps {
-    rows: MonthlySummaryRow[];
+    rows: YearlyCashFlowRow[];
 }
 
 export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
@@ -27,7 +26,7 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
                             Cash Flow
                         </h2>
                         <p className="text-[11px] text-[#78716C]">
-                            Income vs expenses, last 6 months
+                            Income vs expenses, last 6 years
                         </p>
                     </div>
                 </div>
@@ -58,7 +57,7 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
 
                         return (
                             <div
-                                key={row.month}
+                                key={row.year}
                                 className="flex flex-1 flex-col items-center gap-2"
                             >
                                 <div className="flex h-32 w-full items-end justify-center gap-1.5">
@@ -78,7 +77,7 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
                                     />
                                 </div>
                                 <span className="text-[10.5px] font-medium text-[#78716C]">
-                                    {formatShortMonthLabel(row.month)}
+                                    {row.label}
                                 </span>
                                 <span
                                     className={`text-[10px] tabular-nums ${

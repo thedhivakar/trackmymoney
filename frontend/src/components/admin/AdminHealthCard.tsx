@@ -3,7 +3,6 @@ import {
     Activity,
     ArrowDownLeft,
     ArrowUpRight,
-    MessageCircle,
     PieChart,
 } from "lucide-react";
 import type { AdminTotals } from "../../types/admin";
@@ -55,10 +54,7 @@ export const AdminHealthCard: React.FC<AdminHealthCardProps> = ({ totals }) => {
         totals.totalUsers > 0
             ? Math.round((totals.active7d / totals.totalUsers) * 100)
             : 0;
-    const whatsapp =
-        totals.totalUsers > 0
-            ? Math.round((totals.whatsappLinked / totals.totalUsers) * 100)
-            : 0;
+
 
     return (
         <section className="flex h-full flex-col rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs sm:p-5">
@@ -131,17 +127,11 @@ export const AdminHealthCard: React.FC<AdminHealthCardProps> = ({ totals }) => {
                     hint={`${totals.active7d} users signed in during the last 7 days`}
                     barClass="bg-gradient-to-r from-[#9A6B0A] to-[#E2BE63]"
                 />
-                <Meter
-                    label="WhatsApp adoption"
-                    value={whatsapp}
-                    hint={`${totals.whatsappLinked} accounts linked their number`}
-                    barClass="bg-[#2F5AA8]"
-                />
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F1EDE4] pt-3 text-[10px] text-[#A8A29E]">
                 <span className="inline-flex items-center gap-1.5">
-                    <MessageCircle className="h-3 w-3" />
+                    <Activity className="h-3 w-3" />
                     {totals.transactions7d} transactions this week
                 </span>
                 <span className="rounded-full bg-[#F5F2EB] px-2 py-0.5 font-semibold text-[#78716C]">

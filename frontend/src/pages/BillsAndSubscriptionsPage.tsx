@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CalendarClock, Plus, Search } from "lucide-react";
+import { CalendarClock, Plus } from "lucide-react";
 import type { Transaction } from "../types/finance";
 
 import { AddBillForm } from "../components/bills/AddBillForm";
@@ -21,6 +21,9 @@ import {
 } from "../components/bills/billsUtils";
 import { useBills } from "../components/bills/useBills";
 import { FormModal } from "../components/ui/FormModal";
+import { SearchInput } from "../components/ui/SearchInput";
+import { SelectDropdown } from "../components/ui/SelectDropdown";
+import { Toolbar } from "../components/ui/Toolbar";
 import {
     formatMonthKey,
     formatSpacedINR,
@@ -224,64 +227,56 @@ export const BillsAndSubscriptionsPage: React.FC<
 
             <BillSummaryCards summary={summary} />
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="no-scrollbar inline-flex w-full max-w-full items-center overflow-x-auto rounded-full border border-[#EAE5DA] bg-white p-1 text-xs sm:w-auto">
-                    {KIND_TABS.map((tab) => {
-                        const active = kindFilter === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setKindFilter(tab.id)}
-                                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                                    active
-                                        ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
-                                        : "text-[#78716C] hover:text-[#1C1917]"
-                                }`}
-                            >
-                                <span>{tab.label}</span>
-                                <span
-                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums ${
+            <Toolbar
+                left={
+                    <div className="no-scrollbar inline-flex w-full max-w-full items-center overflow-x-auto rounded-full border border-[#EAE5DA] bg-white p-1 text-xs sm:w-auto">
+                        {KIND_TABS.map((tab) => {
+                            const active = kindFilter === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setKindFilter(tab.id)}
+                                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                         active
-                                            ? "bg-[#FCEBBE] text-[#9A6B0A]"
-                                            : "bg-[#F5F2EB] text-[#78716C]"
+                                            ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                            : "text-[#78716C] hover:text-[#1C1917]"
                                     }`}
                                 >
-                                    {kindCounts[tab.id]}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative w-full sm:w-auto">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
-                        <input
-                            type="text"
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search bills..."
-                            className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-white pr-3 pl-8 text-xs text-stone-800 placeholder-[#A8A29E] focus:border-[#9A6B0A] focus:outline-none sm:w-48"
-                        />
+                                    <span>{tab.label}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums ${
+                                            active
+                                                ? "bg-[#FCEBBE] text-[#9A6B0A]"
+                                                : "bg-[#F5F2EB] text-[#78716C]"
+                                        }`}
+                                    >
+                                        {kindCounts[tab.id]}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
-
-                    <select
-                        aria-label="Filter by status"
-                        value={statusFilter}
-                        onChange={(event) =>
-                            setStatusFilter(event.target.value as StatusFilter)
-                        }
-                        className="h-9 cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
-                    >
-                        {STATUS_FILTERS.map((option) => (
-                            <option key={option.id} value={option.id}>
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            </div>
+                }
+                right={
+                    <>
+                        <SearchInput
+                            value={query}
+                            onChange={setQuery}
+                            placeholder="Search bills..."
+                        />
+                        <SelectDropdown
+                            aria-label="Filter by status"
+                            value={statusFilter}
+                            onChange={(value) => setStatusFilter(value as StatusFilter)}
+                            options={STATUS_FILTERS.map((option) => ({
+                                value: option.id,
+                                label: option.label,
+                            }))}
+                        />
+                    </>
+                }
+            />
 
             {allBills.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#D9D2C4] bg-white px-6 py-12 text-center">

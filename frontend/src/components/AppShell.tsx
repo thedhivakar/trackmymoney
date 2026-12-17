@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import Sidebar from "./Sidebar";
 import TopNavbar from "./TopNavbar";
-import { MoneyCoachWidget } from "./coach/MoneyCoachWidget";
-import { useWhatsAppContextSync } from "./whatsapp/useWhatsAppContextSync";
 import type { AuthUser, NavSectionId, Transaction } from "../types/finance";
 
 export interface AppShellProps {
@@ -23,12 +21,10 @@ export const AppShell: React.FC<AppShellProps> = ({
     onSearchChange,
     onSelectNav,
     onLogout,
-    transactions = [],
+    transactions: _transactions = [],
     children,
 }) => {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-    const isAdmin = user?.role === "admin";
-    useWhatsAppContextSync(Boolean(user) && !isAdmin, transactions);
 
     return (
         <div className="app-shell font-inter flex h-dvh w-full overflow-hidden bg-[#FAF8F3] text-[#1d1809] antialiased">
@@ -54,8 +50,6 @@ export const AppShell: React.FC<AppShellProps> = ({
                     {children}
                 </div>
             </main>
-
-            {!isAdmin && <MoneyCoachWidget transactions={transactions} />}
         </div>
     );
 };

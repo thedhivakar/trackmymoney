@@ -4,7 +4,6 @@ import {
     ArrowLeftRight,
     Database,
     IndianRupee,
-    MessageCircle,
     ShieldCheck,
     UserCheck,
     UserPlus,
@@ -77,10 +76,7 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({ totals }) => {
                   (totals.usersWithTransactions / totals.totalUsers) * 100
               )
             : 0;
-    const whatsappRate =
-        totals.totalUsers > 0
-            ? Math.round((totals.whatsappLinked / totals.totalUsers) * 100)
-            : 0;
+
 
     return (
         <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
@@ -181,14 +177,6 @@ export const AdminStatCards: React.FC<AdminStatCardsProps> = ({ totals }) => {
                             hint={`${totals.usersWithTransactions} of ${totals.totalUsers} users`}
                             icon={
                                 <Database className="h-3 w-3 text-[#9A6B0A]" />
-                            }
-                        />
-                        <MiniStat
-                            label="WhatsApp"
-                            value={`${whatsappRate}%`}
-                            hint={`${totals.whatsappLinked} linked`}
-                            icon={
-                                <MessageCircle className="h-3 w-3 text-[#0B4F3A]" />
                             }
                         />
                     </div>

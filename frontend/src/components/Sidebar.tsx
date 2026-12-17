@@ -1,12 +1,14 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
+    BarChart3,
     CalendarClock,
     ChartPie,
+    HandCoins,
+    Home,
     Landmark,
-    LayoutDashboard,
-    MessagesSquare,
     ReceiptText,
+    Settings,
     Target,
     Users,
     Wallet,
@@ -38,7 +40,7 @@ export interface SidebarProps {
 
 const OverviewNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <LayoutDashboard className={className} />;
+}) => <Home className={className} />;
 
 const TransactionsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
@@ -64,9 +66,17 @@ const GoalsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Target className={className} />;
 
-const WhatsAppNavIcon: React.FC<{ className?: string }> = ({
+const LoansNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
-}) => <MessagesSquare className={className} />;
+}) => <HandCoins className={className} />;
+
+const AnalyticsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <BarChart3 className={className} />;
+
+const SettingsNavIcon: React.FC<{ className?: string }> = ({
+    className = "h-4 w-4",
+}) => <Settings className={className} />;
 
 const AdminUsersNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
@@ -109,11 +119,32 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
         icon: <GoalsNavIcon className="h-4 w-4" />,
     },
     {
-        id: "whatsapp",
-        label: "WhatsApp",
-        path: "/whatsapp",
-        sectionId: "whatsapp",
-        icon: <WhatsAppNavIcon className="h-4 w-4" />,
+        id: "accounts",
+        label: "Accounts",
+        path: "/accounts",
+        sectionId: "accounts",
+        icon: <AccountsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "loans",
+        label: "Loans / EMI",
+        path: "/loans",
+        sectionId: "loans",
+        icon: <LoansNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "analytics",
+        label: "Analytics",
+        path: "/analytics",
+        sectionId: "analytics",
+        icon: <AnalyticsNavIcon className="h-4 w-4" />,
+    },
+    {
+        id: "settings",
+        label: "Settings",
+        path: "/settings",
+        sectionId: "settings",
+        icon: <SettingsNavIcon className="h-4 w-4" />,
     },
     {
         id: "reports",
@@ -121,13 +152,6 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
         path: "/reports",
         sectionId: "reports",
         icon: <ReportsNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "accounts",
-        label: "Accounts",
-        path: "/accounts",
-        sectionId: "accounts",
-        icon: <AccountsNavIcon className="h-4 w-4" />,
     },
 ];
 

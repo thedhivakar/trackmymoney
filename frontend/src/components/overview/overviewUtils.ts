@@ -1,9 +1,5 @@
 import type { AuthUser, Transaction, TransactionCategory } from "../../types/finance";
 import {
-    buildMonthlySummary,
-    type MonthlySummaryRow,
-} from "../reports/reportUtils";
-import {
     normalizeTransaction,
     parseDateToLocalDate,
 } from "../transactions/transactionUtils";
@@ -57,11 +53,19 @@ export interface CategorySpend {
 export const computeOverviewStats = (
     transactions: Transaction[]
 ): OverviewStats => {
+    const currentYear = new Date().getFullYear();
     let totalIncome = 0;
     let totalExpenses = 0;
+    let transactionCount = 0;
 
     for (const tx of transactions) {
         if (tx.type === "transaction") continue;
+
+        const txDate = parseDateToLocalDate(tx.date);
+        if (!txDate || txDate.getFullYear() !== currentYear) continue;
+
+        transactionCount += 1;
+
         if (tx.amount > 0) {
             totalIncome += tx.amount;
         } else {
@@ -78,13 +82,14 @@ export const computeOverviewStats = (
         totalExpenses,
         netSavings,
         savingsRate,
-        transactionCount: transactions.length,
+        transactionCount,
     };
 };
 
 export const computeCategorySpending = (
     transactions: Transaction[]
 ): CategorySpend[] => {
+    const currentYear = new Date().getFullYear();
     const totals = new Map<
         TransactionCategory,
         { amount: number; count: number }
@@ -93,6 +98,9 @@ export const computeCategorySpending = (
     for (const tx of transactions) {
         if (tx.type === "transaction") continue;
         if (tx.amount >= 0) continue;
+
+        const txDate = parseDateToLocalDate(tx.date);
+        if (!txDate || txDate.getFullYear() !== currentYear) continue;
 
         const entry = totals.get(tx.category) ?? { amount: 0, count: 0 };
         entry.amount += Math.abs(tx.amount);
@@ -129,11 +137,50 @@ export const getRecentTransactions = (
         .sort((a, b) => toTimestamp(b) - toTimestamp(a))
         .slice(0, limit);
 
-export const getMonthlyCashFlow = (
+export interface YearlyCashFlowRow {
+    year: number;
+    label: string;
+    income: number;
+    expense: number;
+    net: number;
+}
+
+export const getYearlyCashFlow = (
     transactions: Transaction[],
-    months = 6
-): MonthlySummaryRow[] =>
-    buildMonthlySummary(transactions).slice(0, months).reverse();
+    years = 6
+): YearlyCashFlowRow[] => {
+    const totals = new Map<number, { income: number; expense: number }>();
+
+    for (const tx of transactions) {
+        if (tx.type === "transaction") continue;
+
+        const txDate = parseDateToLocalDate(tx.date);
+        if (!txDate) continue;
+
+        const year = txDate.getFullYear();
+        const entry = totals.get(year) ?? { income: 0, expense: 0 };
+
+        if (tx.amount > 0) {
+            entry.income += tx.amount;
+        } else {
+            entry.expense += Math.abs(tx.amount);
+        }
+
+        totals.set(year, entry);
+    }
+
+    return Array.from(totals.entries())
+        .sort((a, b) => b[0] - a[0])
+        .slice(0, years)
+        .reverse()
+        .map(([year, entry]) => ({
+            year,
+            label: String(year),
+            income: entry.income,
+            expense: entry.expense,
+            net: entry.income - entry.expense,
+        }));
+};
 
 export const formatShortMonthLabel = (label: string): string => {
     const parsed = Date.parse(`1 ${label}`);

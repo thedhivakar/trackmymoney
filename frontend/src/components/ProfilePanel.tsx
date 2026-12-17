@@ -1,16 +1,10 @@
 import React from "react";
 import {
-    Activity,
-    ArrowLeftRight,
     AtSign,
     CalendarDays,
-    ChartPie,
-    ChevronRight,
     Clock3,
     LogOut,
-    Settings,
     ShieldCheck,
-    Users,
     X,
 } from "lucide-react";
 import type { AuthUser } from "../types/finance";
@@ -47,38 +41,13 @@ const DetailRow: React.FC<{
     </div>
 );
 
-const QuickLink: React.FC<{
-    icon: React.ReactNode;
-    label: string;
-    hint: string;
-    onClick: () => void;
-}> = ({ icon, label, hint, onClick }) => (
-    <button
-        type="button"
-        onClick={onClick}
-        className="group flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition hover:bg-[#FCFBF7]"
-    >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F6F1E4] text-[#9A6B0A] transition group-hover:bg-[#FDF3D7]">
-            {icon}
-        </span>
-        <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-semibold text-[#1C1917]">
-                {label}
-            </span>
-            <span className="block truncate text-[10.5px] text-[#A8A29E]">
-                {hint}
-            </span>
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-[#C8C2B6] transition group-hover:translate-x-0.5 group-hover:text-[#9A6B0A]" />
-    </button>
-);
+
 
 export const ProfilePanel: React.FC<ProfilePanelProps> = ({
     user,
     initials,
     onClose,
     onLogout,
-    onNavigate,
 }) => {
     const displayName =
         user?.name?.trim() || user?.username?.trim() || "Account";
@@ -207,71 +176,6 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                             label="Account created"
                             value={memberSince ?? "Not available"}
                         />
-                    </div>
-                </section>
-
-                <section>
-                    <h3 className="mb-2 px-1 text-[10px] font-semibold tracking-[0.14em] text-[#A8A29E] uppercase">
-                        Quick links
-                    </h3>
-                    <div className="divide-y divide-[#F1EDE4] overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
-                        {user?.role === "admin" ? (
-                            <>
-                                <QuickLink
-                                    icon={
-                                        <ShieldCheck className="h-3.5 w-3.5" />
-                                    }
-                                    label="Admin console"
-                                    hint="Platform overview and health"
-                                    onClick={() => onNavigate("/admin")}
-                                />
-                                <QuickLink
-                                    icon={<Users className="h-3.5 w-3.5" />}
-                                    label="Users"
-                                    hint="Search accounts, roles and activity"
-                                    onClick={() => onNavigate("/admin/users")}
-                                />
-                                <QuickLink
-                                    icon={<Activity className="h-3.5 w-3.5" />}
-                                    label="Activity"
-                                    hint="Signups and transaction trends"
-                                    onClick={() =>
-                                        onNavigate("/admin/activity")
-                                    }
-                                />
-                                <QuickLink
-                                    icon={<Settings className="h-3.5 w-3.5" />}
-                                    label="Account settings"
-                                    hint="Profile, password and security"
-                                    onClick={() =>
-                                        onNavigate("/admin/settings")
-                                    }
-                                />
-                            </>
-                        ) : (
-                            <>
-                                <QuickLink
-                                    icon={<Settings className="h-3.5 w-3.5" />}
-                                    label="Account settings"
-                                    hint="Profile, password and preferences"
-                                    onClick={() => onNavigate("/settings")}
-                                />
-                                <QuickLink
-                                    icon={
-                                        <ArrowLeftRight className="h-3.5 w-3.5" />
-                                    }
-                                    label="Transactions"
-                                    hint="Review and manage your activity"
-                                    onClick={() => onNavigate("/transactions")}
-                                />
-                                <QuickLink
-                                    icon={<ChartPie className="h-3.5 w-3.5" />}
-                                    label="Reports"
-                                    hint="See spending trends and charts"
-                                    onClick={() => onNavigate("/reports")}
-                                />
-                            </>
-                        )}
                     </div>
                 </section>
             </div>

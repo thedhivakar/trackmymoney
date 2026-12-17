@@ -23,6 +23,7 @@ import {
     toTimeInputFromDisplay,
     toTimeInputValue,
 } from "./transactionUtils";
+import { CATEGORIES as CATEGORY_CATALOG } from "./categoryCatalog";
 
 export interface TransactionFormModalProps {
     mode: "add" | "edit";
@@ -48,6 +49,36 @@ const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
     { value: "income", label: "Income" },
     { value: "transaction", label: "Transfer" },
 ];
+
+const CATALOG_TYPE_BY_TX: Record<TransactionType, "expense" | "income" | "transfer"> = {
+    expense: "expense",
+    income: "income",
+    transaction: "transfer",
+};
+
+const LEGACY_CATEGORY_BY_GROUP: Record<string, TransactionCategory> = {
+    "Food & Dining": "Food & Dining",
+    "Health & Medical": "Health",
+    "Entertainment & Leisure": "Entertainment",
+    "Travel & Vacation": "Travel",
+    "Shopping & Lifestyle": "Shopping",
+    "Education & Career": "Learning",
+    "Salary & Employment": "Income",
+    "Business & Freelance": "Freelance",
+};
+
+const GROUP_NAME_BY_LEGACY: Partial<Record<TransactionCategory, string>> = {
+    "Food & Dining": "Food & Dining",
+    Health: "Health & Medical",
+    Entertainment: "Entertainment & Leisure",
+    Travel: "Travel & Vacation",
+    Shopping: "Shopping & Lifestyle",
+    Learning: "Education & Career",
+    Income: "Salary & Employment",
+    Freelance: "Business & Freelance",
+    Groceries: "Food & Dining",
+    "Bills & Utilities": "Housing & Utilities",
+};
 
 interface TypeMeta {
     label: string;
@@ -140,48 +171,30 @@ const formatShortAmPmTime = (
     period: "AM" | "PM"
 ): string => `${hour12.padStart(2, "0")}:${minute.padStart(2, "0")} ${period}`;
 
-const AccountRadioGroup: React.FC<{
+const AccountToolbar: React.FC<{
     label: string;
-    name: string;
     options: string[];
     selectedValue: string;
     onChange: (value: string) => void;
-}> = ({ label, name, options, selectedValue, onChange }) => (
+}> = ({ label, options, selectedValue, onChange }) => (
     <div>
         <span className={labelClasses}>{label}</span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-[#EAE5DA] bg-white p-1">
             {options.map((acc) => {
-                const checked = selectedValue === acc;
+                const active = selectedValue === acc;
                 return (
-                    <label
+                    <button
                         key={acc}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
-                            checked
-                                ? "border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A] shadow-2xs"
-                                : "border-[#EAE5DA] bg-white text-[#57534E] hover:border-[#D9D2C4] hover:bg-[#FCFBF7]"
+                        type="button"
+                        onClick={() => onChange(acc)}
+                        className={`shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-medium transition ${
+                            active
+                                ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A] shadow-2xs"
+                                : "text-[#78716C] hover:bg-[#FCFBF7] hover:text-[#1C1917]"
                         }`}
                     >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={acc}
-                            checked={checked}
-                            onChange={() => onChange(acc)}
-                            className="sr-only"
-                        />
-                        <span
-                            className={`grid h-3 w-3 shrink-0 place-items-center rounded-full border ${
-                                checked
-                                    ? "border-[#9A6B0A]"
-                                    : "border-[#D6D0C4]"
-                            }`}
-                        >
-                            {checked && (
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#9A6B0A]" />
-                            )}
-                        </span>
-                        <span className="truncate">{acc}</span>
-                    </label>
+                        {acc}
+                    </button>
                 );
             })}
         </div>
@@ -197,8 +210,30 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     onClose,
     onSave,
 }) => {
+    const initialTypeValue = initialTransaction?.type ?? initialType ?? "expense";
+
+    const resolveInitialCategoryGroup = (): string => {
+        const catalogType = CATALOG_TYPE_BY_TX[initialTypeValue];
+        const groups = CATEGORY_CATALOG.filter((c) => c.type === catalogType);
+        const byLegacy = initialTransaction?.category
+            ? GROUP_NAME_BY_LEGACY[initialTransaction.category]
+            : undefined;
+        if (byLegacy && groups.some((g) => g.name === byLegacy)) return byLegacy;
+        return groups[0]?.name ?? "Food & Dining";
+    };
+
+    const initialCategoryGroup = resolveInitialCategoryGroup();
+    const initialCatalogGroup = CATEGORY_CATALOG.find(
+        (c) => c.type === CATALOG_TYPE_BY_TX[initialTypeValue] && c.name === initialCategoryGroup
+    );
+    const initialSubtitle =
+        initialTransaction?.subtitle?.trim() ||
+        initialCatalogGroup?.subcategories[0] ||
+        "";
+
     const [title, setTitle] = useState(initialTransaction?.title ?? "");
-    const [subtitle, setSubtitle] = useState(initialTransaction?.subtitle ?? "");
+    const [subtitle, setSubtitle] = useState(initialSubtitle);
+    const [categoryGroup, setCategoryGroup] = useState(initialCategoryGroup);
     const [category, setCategory] = useState<TransactionCategory>(
         initialTransaction?.category ?? "Food & Dining"
     );
@@ -208,9 +243,7 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     const [toAccount, setToAccount] = useState(
         initialTransaction?.toAccount ?? ""
     );
-    const [type, setType] = useState<TransactionType>(
-        initialTransaction?.type ?? initialType ?? "expense"
-    );
+    const [type, setType] = useState<TransactionType>(initialTypeValue);
     const [absAmount, setAbsAmount] = useState(
         initialTransaction ? Math.abs(initialTransaction.amount).toString() : ""
     );
@@ -290,6 +323,50 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             "Cash",
         ])
     );
+
+    const availableCategoryGroups = CATEGORY_CATALOG.filter(
+        (c) => c.type === CATALOG_TYPE_BY_TX[type]
+    );
+    const activeCategoryGroup =
+        availableCategoryGroups.find((c) => c.name === categoryGroup) ??
+        availableCategoryGroups[0];
+    const subcategoryOptions = activeCategoryGroup?.subcategories ?? [];
+
+    const prevTypeRef = useRef<TransactionType>(type);
+    useEffect(() => {
+        if (prevTypeRef.current === type) return;
+        prevTypeRef.current = type;
+        const groups = CATEGORY_CATALOG.filter((c) => c.type === CATALOG_TYPE_BY_TX[type]);
+        if (groups.length === 0) return;
+        const match = groups[0];
+        setCategoryGroup(match.name);
+        const nextCategory = (LEGACY_CATEGORY_BY_GROUP[match.name] ??
+            (ALL_CATEGORIES.includes(match.name as TransactionCategory)
+                ? (match.name as TransactionCategory)
+                : type === "income"
+                  ? "Income"
+                  : type === "transaction"
+                    ? "Bills & Utilities"
+                    : "Food & Dining")) as TransactionCategory;
+        setCategory(nextCategory);
+        setSubtitle(match.subcategories[0] ?? "");
+    }, [type]);
+
+    const handleCategoryGroupChange = (groupName: string) => {
+        const group = availableCategoryGroups.find((c) => c.name === groupName);
+        if (!group) return;
+        setCategoryGroup(group.name);
+        const nextCategory = (LEGACY_CATEGORY_BY_GROUP[group.name] ??
+            (ALL_CATEGORIES.includes(group.name as TransactionCategory)
+                ? (group.name as TransactionCategory)
+                : type === "income"
+                  ? "Income"
+                  : type === "transaction"
+                    ? "Bills & Utilities"
+                    : "Food & Dining")) as TransactionCategory;
+        setCategory(nextCategory);
+        setSubtitle(group.subcategories[0] ?? "");
+    };
 
     const handleTypeSelect = (next: TransactionType) => {
         setType(next);
@@ -493,102 +570,87 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div
-                                className={
-                                    type === "transaction"
-                                        ? "sm:col-span-2"
-                                        : undefined
-                                }
-                            >
-                                <label
-                                    htmlFor="tx-title"
-                                    className={labelClasses}
-                                >
-                                    Title
-                                </label>
-                                <input
-                                    id="tx-title"
-                                    type="text"
-                                    value={title}
-                                    onChange={(e) => setTitle(e.target.value)}
-                                    placeholder="e.g., Pharmacy"
-                                    required
-                                    className={inputClasses}
-                                />
-                            </div>
-
-                            {type !== "transaction" && (
-                                <div>
-                                    <label
-                                        htmlFor="tx-category"
-                                        className={labelClasses}
-                                    >
-                                        Category
-                                    </label>
-                                    <select
-                                        id="tx-category"
-                                        value={category}
-                                        onChange={(e) =>
-                                            setCategory(
-                                                e.target
-                                                    .value as TransactionCategory
-                                            )
-                                        }
-                                        className={`${inputClasses} cursor-pointer`}
-                                    >
-                                        {ALL_CATEGORIES.map((cat) => (
-                                            <option key={cat} value={cat}>
-                                                {cat}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-                        </div>
-
                         <div>
                             <label
-                                htmlFor="tx-subtitle"
+                                htmlFor="tx-title"
                                 className={labelClasses}
                             >
-                                Merchant / Subtitle
+                                Title
                             </label>
                             <input
-                                id="tx-subtitle"
+                                id="tx-title"
                                 type="text"
-                                value={subtitle}
-                                onChange={(e) => setSubtitle(e.target.value)}
-                                placeholder={
-                                    type === "transaction"
-                                        ? "e.g., Savings transfer"
-                                        : "e.g., Medical store"
-                                }
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                placeholder={type === "transaction" ? "e.g., Savings transfer" : "e.g., Pharmacy"}
+                                required
                                 className={inputClasses}
                             />
                         </div>
 
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    htmlFor="tx-category-group"
+                                    className={labelClasses}
+                                >
+                                    Category
+                                </label>
+                                <select
+                                    id="tx-category-group"
+                                    value={activeCategoryGroup?.name ?? ""}
+                                    onChange={(e) => handleCategoryGroupChange(e.target.value)}
+                                    className={`${inputClasses} cursor-pointer`}
+                                >
+                                    {availableCategoryGroups.map((group) => (
+                                        <option key={group.id} value={group.name}>
+                                            {group.icon} {group.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label
+                                    htmlFor="tx-subtitle"
+                                    className={labelClasses}
+                                >
+                                    {type === "transaction" ? "Transfer detail" : "Subcategory"}
+                                </label>
+                                <select
+                                    id="tx-subtitle"
+                                    value={subtitle}
+                                    onChange={(e) => setSubtitle(e.target.value)}
+                                    className={`${inputClasses} cursor-pointer`}
+                                >
+                                    {subcategoryOptions.map((item) => (
+                                        <option key={item} value={item}>
+                                            {item}
+                                        </option>
+                                    ))}
+                                    {subtitle && !subcategoryOptions.includes(subtitle) && (
+                                        <option value={subtitle}>{subtitle}</option>
+                                    )}
+                                </select>
+                            </div>
+                        </div>
+
                         {type === "transaction" ? (
                             <div className="space-y-3 rounded-2xl border border-[#EAE5DA] bg-[#FCFBF7] p-3.5">
-                                <AccountRadioGroup
-                                    label="From account"
-                                    name="from-account"
-                                    options={accountOptions}
-                                    selectedValue={account}
-                                    onChange={setAccount}
-                                />
-                                <div className="flex items-center gap-2">
-                                    <div className="h-px flex-1 bg-[#EFECE4]" />
-                                    <ArrowLeftRight className="h-3.5 w-3.5 text-[#9A6B0A]" />
-                                    <div className="h-px flex-1 bg-[#EFECE4]" />
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <AccountToolbar
+                                        label="From account"
+                                        options={accountOptions}
+                                        selectedValue={account}
+                                        onChange={setAccount}
+                                    />
+                                    <AccountToolbar
+                                        label="To account"
+                                        options={accountOptions}
+                                        selectedValue={toAccount}
+                                        onChange={setToAccount}
+                                    />
                                 </div>
-                                <AccountRadioGroup
-                                    label="To account"
-                                    name="to-account"
-                                    options={accountOptions}
-                                    selectedValue={toAccount}
-                                    onChange={setToAccount}
-                                />
                                 <p className="rounded-xl border border-[#F4E3B2] bg-[#FDF3D7] px-3 py-2 text-[10.5px] leading-relaxed text-[#9A6B0A]">
                                     Moves money between your own accounts.
                                     Transfers stay out of income and expense
@@ -596,9 +658,8 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                                 </p>
                             </div>
                         ) : (
-                            <AccountRadioGroup
+                            <AccountToolbar
                                 label="Account"
-                                name="account"
                                 options={accountOptions}
                                 selectedValue={account}
                                 onChange={setAccount}

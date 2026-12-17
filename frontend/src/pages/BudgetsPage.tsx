@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pencil, Search, Wallet } from "lucide-react";
+import { Pencil, Wallet } from "lucide-react";
 import type { Transaction, TransactionCategory } from "../types/finance";
 import { AddBudgetForm } from "../components/budgets/AddBudgetForm";
 import { BudgetEditForm } from "../components/budgets/BudgetEditForm";
@@ -42,10 +42,6 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
     const [showAddForm, setShowAddForm] = useState(false);
     const [suggestedCategory, setSuggestedCategory] =
         useState<TransactionCategory | null>(null);
-    const [query, setQuery] = useState("");
-    const [categoryFilter, setCategoryFilter] = useState<
-        "all" | TransactionCategory
-    >("all");
     const [pageSize, setPageSize] = useState(10);
     const [page, setPage] = useState(1);
 
@@ -75,24 +71,7 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
         [budgets, spending]
     );
 
-    const normalizedQuery = query.trim().toLowerCase();
-
-    const visibleRows = useMemo(
-        () =>
-            tableRows.filter((row) => {
-                if (
-                    categoryFilter !== "all" &&
-                    row.budget.category !== categoryFilter
-                )
-                    return false;
-                if (!normalizedQuery) return true;
-
-                return row.budget.category
-                    .toLowerCase()
-                    .includes(normalizedQuery);
-            }),
-        [tableRows, categoryFilter, normalizedQuery]
-    );
+    const visibleRows = tableRows;
 
     const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
     const currentPage = Math.min(page, totalPages);
@@ -117,14 +96,6 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
             ),
         [budgetedCategories]
     );
-    const filterCategories = useMemo(
-        () =>
-            BUDGETABLE_CATEGORIES.filter((category) =>
-                budgetedCategories.has(category)
-            ),
-        [budgetedCategories]
-    );
-
     const editingBudget = useMemo(
         () =>
             budgets.find((budget) => budget.id === editingBudgetId) ?? null,
@@ -141,26 +112,8 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
         setShowAddForm(true);
     };
 
-    const handleQueryChange = (value: string) => {
-        setQuery(value);
-        setPage(1);
-    };
-
-    const handleCategoryFilterChange = (
-        value: "all" | TransactionCategory
-    ) => {
-        setCategoryFilter(value);
-        setPage(1);
-    };
-
     const handlePageSizeChange = (size: number) => {
         setPageSize(size);
-        setPage(1);
-    };
-
-    const clearFilters = () => {
-        setCategoryFilter("all");
-        setQuery("");
         setPage(1);
     };
 
@@ -173,64 +126,17 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
             {budgets.length === 0 ? (
                 <BudgetsEmptyState />
             ) : (
-                <>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-[#EAE5DA] bg-white px-3 py-2 text-[11px] font-semibold text-[#78716C]">
-                            All budgets
-                            <span className="rounded-full bg-[#F1EDE4] px-1.5 py-0.5 text-[10px] tabular-nums text-[#9A6B0A]">
-                                {budgets.length}
-                            </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="relative w-full sm:w-auto">
-                                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A8A29E]" />
-                                <input
-                                    type="text"
-                                    value={query}
-                                    onChange={(event) =>
-                                        handleQueryChange(event.target.value)
-                                    }
-                                    placeholder="Search categories..."
-                                    className="h-9 w-full rounded-xl border border-[#EAE5DA] bg-white pr-3 pl-8 text-xs text-stone-800 placeholder-[#A8A29E] focus:border-[#9A6B0A] focus:outline-none sm:w-48"
-                                />
-                            </div>
-
-                            <select
-                                aria-label="Filter by category"
-                                value={categoryFilter}
-                                onChange={(event) =>
-                                    handleCategoryFilterChange(
-                                        event.target.value as
-                                            | "all"
-                                            | TransactionCategory
-                                    )
-                                }
-                                className="h-9 cursor-pointer rounded-xl border border-[#EAE5DA] bg-white px-3 text-xs font-medium text-stone-700 focus:border-[#9A6B0A] focus:outline-none"
-                            >
-                                <option value="all">All Categories</option>
-                                {filterCategories.map((category) => (
-                                    <option key={category} value={category}>
-                                        {category}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    <BudgetTable
-                        rows={pageRows}
-                        filteredCount={visibleRows.length}
-                        pageSize={pageSize}
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        onStartEdit={startEdit}
-                        onRemove={(budget) => removeBudget(budget.id)}
-                        onPageChange={setPage}
-                        onPageSizeChange={handlePageSizeChange}
-                        onClearFilters={clearFilters}
-                    />
-                </>
+                <BudgetTable
+                    rows={pageRows}
+                    filteredCount={visibleRows.length}
+                    pageSize={pageSize}
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onStartEdit={startEdit}
+                    onRemove={(budget) => removeBudget(budget.id)}
+                    onPageChange={setPage}
+                    onPageSizeChange={handlePageSizeChange}
+                />
             )}
 
             <BudgetUnbudgeted items={unbudgeted} onQuickAdd={handleQuickAdd} />

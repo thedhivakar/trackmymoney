@@ -27,7 +27,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 }) => {
     const { greeting, quote, dateLabel, loginLabel } =
         useOverviewGreeting(user);
-    const { stats, monthlyCashFlow, categorySpending, recentTransactions } =
+    const { stats, yearlyCashFlow, categorySpending, recentTransactions } =
         useOverviewData(transactions);
     const goals = useStoredGoals();
 
@@ -54,11 +54,11 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 <OverviewSkeleton />
             ) : (
                 <>
-                    <OverviewStatCards stats={stats} />
+                    <OverviewStatCards stats={stats} user={user} />
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                         <div className="lg:col-span-2">
-                            <OverviewCashFlow rows={monthlyCashFlow} />
+                            <OverviewCashFlow rows={yearlyCashFlow} />
                         </div>
                         <OverviewCategories items={categorySpending} />
                     </div>

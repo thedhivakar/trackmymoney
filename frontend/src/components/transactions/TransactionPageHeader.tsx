@@ -1,5 +1,7 @@
 import React from "react";
 import { Download, Loader2, Plus, Trash2, X } from "lucide-react";
+import { PageHeader } from "../ui/PageHeader";
+import { PrimaryActionButton } from "../ui/PrimaryActionButton";
 
 export interface TransactionPageHeaderProps {
     selectedCount: number;
@@ -23,41 +25,34 @@ export const TransactionPageHeader: React.FC<TransactionPageHeaderProps> = ({
     onAddTransaction,
 }) => (
     <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                    Transactions
-                </h1>
-                <p className="mt-0.5 text-xs text-[#78716C]">
-                    Track income, expenses, and transfers between your accounts.
-                </p>
-            </div>
+        <PageHeader
+            title="Transactions"
+            subtitle="Track income, expenses, and transfers between your accounts."
+            action={
+                <>
+                    <button
+                        type="button"
+                        onClick={onExport}
+                        disabled={exportDisabled || exporting}
+                        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3.5 text-xs font-semibold text-[#44403C] transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {exporting ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                            <Download className="h-3.5 w-3.5 text-[#78716C]" />
+                        )}
+                        <span>{exporting ? "Exporting..." : "Export CSV"}</span>
+                    </button>
 
-            <div className="flex flex-wrap items-center gap-2">
-                <button
-                    type="button"
-                    onClick={onExport}
-                    disabled={exportDisabled || exporting}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAE5DA] bg-white px-3.5 text-xs font-semibold text-[#44403C] transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    {exporting ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                        <Download className="h-3.5 w-3.5 text-[#78716C]" />
-                    )}
-                    <span>{exporting ? "Exporting..." : "Export CSV"}</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={onAddTransaction}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-[#9A6B0A] px-4 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(154,107,10,0.28)] transition hover:bg-[#855C09] active:scale-[0.99]"
-                >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add Transaction</span>
-                </button>
-            </div>
-        </div>
+                    <PrimaryActionButton
+                        onClick={onAddTransaction}
+                        icon={<Plus className="h-3.5 w-3.5" />}
+                    >
+                        Add Transaction
+                    </PrimaryActionButton>
+                </>
+            }
+        />
 
         {selectedCount > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E2D8] bg-[#FAF8F3] px-3.5 py-2.5">

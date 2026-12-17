@@ -4,7 +4,6 @@ import type { Transaction } from "../types/finance";
 import { MonthlyCashFlowTable } from "../components/reports/MonthlyCashFlowTable";
 import { ReportHeader } from "../components/reports/ReportHeader";
 import { ReportSkeleton } from "../components/reports/ReportSkeleton";
-import { ReportStatCards } from "../components/reports/ReportStatCards";
 import { useReportData } from "../components/reports/useReportData";
 import { useReportFilters } from "../components/reports/useReportFilters";
 import {
@@ -47,7 +46,6 @@ export const ReportPage: React.FC<ReportPageProps> = ({
 
     const {
         stats,
-        deltas,
         cashFlowRows,
         categories,
         topExpenses,
@@ -113,7 +111,6 @@ export const ReportPage: React.FC<ReportPageProps> = ({
                 availableMonths={availableMonths}
                 effectiveYear={effectiveYear}
                 effectiveMonth={effectiveMonth}
-                periodLabel={periodLabel}
                 hasActiveFilter={hasActiveFilter}
                 exportDisabled={filteredTransactions.length === 0}
                 onYearChange={handleYearChange}
@@ -126,19 +123,11 @@ export const ReportPage: React.FC<ReportPageProps> = ({
             {showSkeleton ? (
                 <ReportSkeleton />
             ) : (
-                <>
-                    <ReportStatCards
-                        stats={stats}
-                        deltas={deltas}
-                        comparisonLabel={comparisonLabel}
-                    />
-
-                    <MonthlyCashFlowTable
-                        loading={loading}
-                        rows={cashFlowRows}
-                        effectiveYear={effectiveYear}
-                    />
-                </>
+                <MonthlyCashFlowTable
+                    loading={loading}
+                    rows={cashFlowRows}
+                    effectiveYear={effectiveYear}
+                />
             )}
         </div>
     );

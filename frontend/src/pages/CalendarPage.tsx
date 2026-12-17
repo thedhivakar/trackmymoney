@@ -8,8 +8,8 @@ import {
     ChevronLeft,
     ChevronRight,
     Inbox,
-    PiggyBank,
     ReceiptText,
+    Wallet,
 } from "lucide-react";
 import type { Transaction } from "../types/finance";
 import {
@@ -35,7 +35,7 @@ export interface CalendarPageProps {
     transactions?: Transaction[];
 }
 
-interface SummaryTileProps {
+interface SummaryMetricProps {
     label: string;
     value: string;
     hint: string;
@@ -44,7 +44,7 @@ interface SummaryTileProps {
     valueColor: string;
 }
 
-const SummaryTile: React.FC<SummaryTileProps> = ({
+const SummaryMetric: React.FC<SummaryMetricProps> = ({
     label,
     value,
     hint,
@@ -52,25 +52,21 @@ const SummaryTile: React.FC<SummaryTileProps> = ({
     iconBox,
     valueColor,
 }) => (
-    <div className="rounded-2xl border border-[#EAE5DA] bg-white p-3 shadow-2xs sm:p-4">
-        <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium text-[#78716C] sm:text-[11px]">
-                {label}
-            </span>
-            <span
-                className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg sm:h-8 sm:w-8 ${iconBox}`}
-            >
-                {icon}
-            </span>
-        </div>
-        <p
-            className={`mt-1.5 truncate text-base font-bold tabular-nums sm:text-lg ${valueColor}`}
+    <div className="flex items-start gap-3">
+        <span
+            className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${iconBox}`}
         >
-            {value}
-        </p>
-        <p className="mt-0.5 truncate text-[10px] text-[#A8A29E] sm:text-[10.5px]">
-            {hint}
-        </p>
+            {icon}
+        </span>
+        <div className="min-w-0">
+            <p className="text-[11px] font-medium tracking-wide text-[#78716C] uppercase">
+                {label}
+            </p>
+            <p className={`mt-1 text-xl font-bold tabular-nums ${valueColor}`}>
+                {value}
+            </p>
+            <p className="mt-0.5 text-[10.5px] text-[#A8A29E]">{hint}</p>
+        </div>
     </div>
 );
 
@@ -155,49 +151,57 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <SummaryTile
-                    label="Income"
-                    value={formatSpacedINR(monthSummary.income)}
-                    hint={`For ${monthLabel}`}
-                    icon={<ArrowUpRight className="h-4 w-4" />}
-                    iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
-                    valueColor="text-[#0B4F3A]"
-                />
-                <SummaryTile
-                    label="Expenses"
-                    value={formatSpacedINR(monthSummary.expense)}
-                    hint={`For ${monthLabel}`}
-                    icon={<ArrowDownRight className="h-4 w-4" />}
-                    iconBox="bg-[#FBEAE8] text-[#A3201A]"
-                    valueColor="text-[#A3201A]"
-                />
-                <SummaryTile
-                    label="Net"
-                    value={`${monthSummary.net < 0 ? "-" : ""}${formatSpacedINR(
-                        monthSummary.net
-                    )}`}
-                    hint={
-                        monthSummary.net < 0
-                            ? "Spending exceeds income"
-                            : "Kept this month"
-                    }
-                    icon={<PiggyBank className="h-4 w-4" />}
-                    iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
-                    valueColor={
-                        monthSummary.net < 0
-                            ? "text-[#A3201A]"
-                            : "text-[#1C1917]"
-                    }
-                />
-                <SummaryTile
-                    label="Transactions"
-                    value={String(monthSummary.count)}
-                    hint="Including transfers"
-                    icon={<ReceiptText className="h-4 w-4" />}
-                    iconBox="bg-[#EFECE4] text-[#736E5E]"
-                    valueColor="text-[#1C1917]"
-                />
+            <div className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p className="text-[11px] font-semibold tracking-[0.12em] text-[#78716C] uppercase">
+                            Month summary
+                        </p>
+                        <p className="mt-1 text-xs text-[#A8A29E]">{monthLabel}</p>
+                    </div>
+                    <span className="inline-flex items-center rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 py-1 text-[10px] font-semibold text-[#57534E]">
+                        {monthSummary.count} transactions
+                    </span>
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                    <SummaryMetric
+                        label="Income"
+                        value={formatSpacedINR(monthSummary.income)}
+                        hint={`For ${monthLabel}`}
+                        icon={<ArrowUpRight className="h-4 w-4" />}
+                        iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
+                        valueColor="text-[#0B4F3A]"
+                    />
+                    <SummaryMetric
+                        label="Expenses"
+                        value={formatSpacedINR(monthSummary.expense)}
+                        hint={`For ${monthLabel}`}
+                        icon={<ArrowDownRight className="h-4 w-4" />}
+                        iconBox="bg-[#FBEAE8] text-[#A3201A]"
+                        valueColor="text-[#A3201A]"
+                    />
+                    <SummaryMetric
+                        label="Net"
+                        value={`${monthSummary.net < 0 ? "-" : ""}${formatSpacedINR(monthSummary.net)}`}
+                        hint={
+                            monthSummary.net < 0
+                                ? "Spending exceeds income"
+                                : "Kept this month"
+                        }
+                        icon={<Wallet className="h-4 w-4" />}
+                        iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
+                        valueColor={monthSummary.net < 0 ? "text-[#A3201A]" : "text-[#1C1917]"}
+                    />
+                    <SummaryMetric
+                        label="Transactions"
+                        value={String(monthSummary.count)}
+                        hint="Including transfers"
+                        icon={<ReceiptText className="h-4 w-4" />}
+                        iconBox="bg-[#EFECE4] text-[#736E5E]"
+                        valueColor="text-[#1C1917]"
+                    />
+                </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

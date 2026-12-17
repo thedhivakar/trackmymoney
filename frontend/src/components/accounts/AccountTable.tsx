@@ -49,14 +49,19 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                 minWidth: 260,
                 flex: 1.8,
                 wrapText: false,
-                cellStyle: { display: "flex", alignItems: "center" },
+                cellStyle: {
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                    textAlign: "left",
+                },
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
 
                     return (
-                        <div className="flex h-full min-w-0 items-center">
-                            <div className="min-w-0">
+                        <div className="flex h-full w-full min-w-0 items-center justify-start">
+                            <div className="min-w-0 text-left">
                                 <span className="block truncate text-[13px] font-semibold text-[#1C1917]">
                                     {row.name}
                                 </span>

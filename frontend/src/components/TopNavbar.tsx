@@ -6,7 +6,7 @@ import {
     CalendarDays,
     ChevronDown,
     Gauge,
-    LayoutDashboard,
+    Home,
     Menu,
     PanelsTopLeft,
     Search,
@@ -23,7 +23,7 @@ const SPACE_LINKS = [
         path: "/overview",
         label: "Overview",
         hint: "Your daily money snapshot",
-        icon: LayoutDashboard,
+        icon: Home,
     },
     {
         path: "/dashboard",

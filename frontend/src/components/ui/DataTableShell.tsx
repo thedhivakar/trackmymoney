@@ -88,6 +88,7 @@ export interface DataTableShellProps<T> {
     onRowClick?: (row: T) => void;
     rowHeight?: number;
     autoFitColumns?: boolean;
+    showFooter?: boolean;
 }
 
 export function DataTableShell<T>({
@@ -108,6 +109,7 @@ export function DataTableShell<T>({
     onRowClick,
     rowHeight = 64,
     autoFitColumns = true,
+    showFooter = true,
 }: DataTableShellProps<T>) {
     const gridRef = useRef<AgGridReact<T>>(null);
 
@@ -132,6 +134,7 @@ export function DataTableShell<T>({
             resizable: true,
             suppressMovable: true,
             headerClass: HEADER_BASE_CLASS,
+            cellStyle: { textAlign: "left" },
         }),
         []
     );
@@ -197,6 +200,7 @@ export function DataTableShell<T>({
                 </div>
             )}
 
+            {showFooter && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE4] bg-[#FCFBF7] px-3 py-3 text-xs text-[#78716C] sm:px-5">
                 <div>
                     Showing{" "}
@@ -286,6 +290,7 @@ export function DataTableShell<T>({
                     </div>
                 </div>
             </div>
+            )}
         </div>
     );
 }

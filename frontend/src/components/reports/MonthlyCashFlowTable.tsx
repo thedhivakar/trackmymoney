@@ -1,10 +1,7 @@
-import React from "react";
-import {
-    ArrowDownRight,
-    ArrowUpRight,
-    Inbox,
-    Loader2,
-} from "lucide-react";
+import React, { useCallback, useMemo } from "react";
+import type { ColDef, ICellRendererParams } from "ag-grid-community";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { DataTableShell } from "../ui/DataTableShell";
 import {
     type CashFlowMonthRow,
     formatSpacedINR,
@@ -45,15 +42,6 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
     rows,
     effectiveYear,
 }) => {
-    if (loading) {
-        return (
-            <div className="flex h-64 items-center justify-center gap-2 rounded-2xl border border-[#EAE5DA] bg-white text-xs text-[#78716C]">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Generating report...</span>
-            </div>
-        );
-    }
-
     const totals = rows.reduce(
         (acc, row) => ({
             income: acc.income + row.income,
@@ -62,21 +50,74 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
         }),
         { income: 0, expense: 0, net: 0 }
     );
-    const totalSavingsRate =
-        totals.income > 0
-            ? Math.round((totals.net / totals.income) * 100)
-            : 0;
+
+    const columnDefs = useMemo<ColDef<CashFlowMonthRow>[]>(
+        () => [
+            { field: "month", headerName: "Month", flex: 1.4, minWidth: 140, cellClass: "font-medium text-[#1C1917]" },
+            {
+                field: "income",
+                headerName: "Income",
+                flex: 1,
+                minWidth: 140,
+                cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
+                    <span className="tabular-nums text-[#0B4F3A]">+{formatSpacedINR(p.data?.income ?? 0)}</span>
+                ),
+            },
+            {
+                field: "expense",
+                headerName: "Expense",
+                flex: 1,
+                minWidth: 140,
+                cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
+                    <span className="tabular-nums text-[#A3201A]">-{formatSpacedINR(p.data?.expense ?? 0)}</span>
+                ),
+            },
+            {
+                field: "net",
+                headerName: "Net",
+                flex: 1,
+                minWidth: 140,
+                cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => {
+                    const net = p.data?.net ?? 0;
+                    return (
+                        <span className={`font-semibold tabular-nums ${net < 0 ? "text-[#A3201A]" : "text-[#1C1917]"}`}>
+                            {net < 0 ? "-" : "+"}{formatSpacedINR(net)}
+                        </span>
+                    );
+                },
+            },
+            {
+                field: "savingsRate",
+                headerName: "Savings Rate",
+                flex: 0.9,
+                minWidth: 120,
+                cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => {
+                    const rate = p.data?.savingsRate ?? 0;
+                    return <span className={`tabular-nums ${rate < 0 ? "text-[#A3201A]" : "text-[#9A6B0A]"}`}>{rate}%</span>;
+                },
+            },
+            {
+                field: "expenseChange",
+                headerName: "Vs Prev",
+                flex: 0.8,
+                minWidth: 110,
+                cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
+                    <MonthChange change={p.data?.expenseChange ?? null} />
+                ),
+            },
+        ],
+        []
+    );
+
+    const getRowId = useCallback((row: CashFlowMonthRow) => row.month, []);
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] bg-[#FCFBF7] px-5 py-4">
+        <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div>
-                    <h2 className="text-sm font-semibold text-[#1C1917]">
-                        Monthly Cash Flow
-                    </h2>
+                    <h2 className="text-sm font-semibold text-[#1C1917]">Monthly Cash Flow</h2>
                     <p className="mt-0.5 text-[11px] text-[#78716C]">
-                        {rows.length} month{rows.length === 1 ? "" : "s"} of
-                        detailed income and spending
+                        {rows.length} month{rows.length === 1 ? "" : "s"} of detailed income and spending
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -94,110 +135,28 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
                 </div>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                    <thead>
-                        <tr className="border-b border-[#EFECE4] bg-[#FCFBF7] text-[11px] font-semibold tracking-[0.05em] text-[#736E5E] uppercase">
-                            <th className="px-5 py-3">Month</th>
-                            <th className="px-5 py-3">Income</th>
-                            <th className="px-5 py-3">Expense</th>
-                            <th className="px-5 py-3">Net</th>
-                            <th className="px-5 py-3">Savings Rate</th>
-                            <th className="px-5 py-3 text-right">vs Prev</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EFECE4]">
-                        {rows.length === 0 ? (
-                            <tr>
-                                <td colSpan={6} className="px-5 py-10">
-                                    <div className="flex flex-col items-center gap-2 text-[#78716C]">
-                                        <Inbox className="h-5 w-5 text-[#C8C2B6]" />
-                                        <span>
-                                            {effectiveYear !== "all"
-                                                ? `No monthly records found for ${effectiveYear}.`
-                                                : "No monthly records available."}
-                                        </span>
-                                    </div>
-                                </td>
-                            </tr>
-                        ) : (
-                            rows.map((row) => (
-                                <tr key={row.month} className="hover:bg-[#FAF7F0]">
-                                    <td className="px-5 py-3.5 font-medium text-[#1C1917]">
-                                        {row.month}
-                                    </td>
-                                    <td className="px-5 py-3.5 tabular-nums text-[#0B4F3A]">
-                                        +{formatSpacedINR(row.income)}
-                                    </td>
-                                    <td className="px-5 py-3.5 tabular-nums text-[#A3201A]">
-                                        -{formatSpacedINR(row.expense)}
-                                    </td>
-                                    <td
-                                        className={`px-5 py-3.5 font-semibold tabular-nums ${
-                                            row.net < 0
-                                                ? "text-[#A3201A]"
-                                                : "text-[#1C1917]"
-                                        }`}
-                                    >
-                                        {row.net < 0 ? "-" : "+"}
-                                        {formatSpacedINR(row.net)}
-                                    </td>
-                                    <td
-                                        className={`px-5 py-3.5 tabular-nums ${
-                                            row.savingsRate < 0
-                                                ? "text-[#A3201A]"
-                                                : "text-[#9A6B0A]"
-                                        }`}
-                                    >
-                                        {row.savingsRate}%
-                                    </td>
-                                    <td className="px-5 py-3.5 text-right tabular-nums">
-                                        <MonthChange
-                                            change={row.expenseChange}
-                                        />
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                    {rows.length > 0 && (
-                        <tfoot>
-                            <tr className="border-t border-[#EAE5DA] bg-[#FCFBF7] font-semibold text-[#1C1917]">
-                                <td className="px-5 py-3.5">
-                                    Total ({rows.length} month
-                                    {rows.length === 1 ? "" : "s"})
-                                </td>
-                                <td className="px-5 py-3.5 tabular-nums text-[#0B4F3A]">
-                                    +{formatSpacedINR(totals.income)}
-                                </td>
-                                <td className="px-5 py-3.5 tabular-nums text-[#A3201A]">
-                                    -{formatSpacedINR(totals.expense)}
-                                </td>
-                                <td
-                                    className={`px-5 py-3.5 tabular-nums ${
-                                        totals.net < 0
-                                            ? "text-[#A3201A]"
-                                            : "text-[#1C1917]"
-                                    }`}
-                                >
-                                    {totals.net < 0 ? "-" : "+"}
-                                    {formatSpacedINR(totals.net)}
-                                </td>
-                                <td
-                                    className={`px-5 py-3.5 tabular-nums ${
-                                        totalSavingsRate < 0
-                                            ? "text-[#A3201A]"
-                                            : "text-[#9A6B0A]"
-                                    }`}
-                                >
-                                    {totalSavingsRate}%
-                                </td>
-                                <td className="px-5 py-3.5" />
-                            </tr>
-                        </tfoot>
-                    )}
-                </table>
-            </div>
+            <DataTableShell<CashFlowMonthRow>
+                rows={rows}
+                columnDefs={columnDefs}
+                getRowId={getRowId}
+                loading={loading}
+                filteredCount={rows.length}
+                pageSize={Math.max(rows.length, 1)}
+                currentPage={1}
+                totalPages={1}
+                entityLabel="months"
+                emptyTitle="No monthly records"
+                emptyDescription={
+                    effectiveYear !== "all"
+                        ? `No monthly records found for ${effectiveYear}.`
+                        : "No monthly records available."
+                }
+                onPageChange={() => {}}
+                onPageSizeChange={() => {}}
+                rowHeight={52}
+                showFooter={false}
+            />
+
         </div>
     );
 };

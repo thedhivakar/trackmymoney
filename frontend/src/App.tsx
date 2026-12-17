@@ -21,7 +21,8 @@ import GoalsPage from "./pages/GoalsPage";
 import BudgetsPage from "./pages/BudgetsPage";
 import BillsAndSubscriptionsPage from "./pages/BillsAndSubscriptionsPage";
 import AccountsPage from "./pages/AccountsPage";
-import WhatsAppPage from "./pages/WhatsAppPage";
+import LoansPage from "./pages/LoansPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 import SettingsPage from "./pages/SettingsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AdminAccessDenied from "./pages/AdminAccessDenied";
@@ -85,25 +86,27 @@ const AppContent: React.FC<AppContentProps> = ({
       ? "admin-users"
       : location.pathname.startsWith("/settings")
         ? "settings"
-        : location.pathname.startsWith("/whatsapp")
-          ? "whatsapp"
-          : location.pathname.startsWith("/budgets")
-            ? "budgets"
-            : location.pathname.startsWith("/bills")
-              ? "bills"
-              : location.pathname.startsWith("/accounts")
-              ? "accounts"
-              : location.pathname.startsWith("/goals")
-                ? "goals"
-                : location.pathname.startsWith("/reports")
-                  ? "reports"
-                  : location.pathname.startsWith("/dashboard")
-                    ? "dashboard"
-                    : location.pathname.startsWith("/calendar")
-                      ? "calendar"
-                      : location.pathname.startsWith("/overview")
-                        ? "overview"
-                        : "transactions";
+        : location.pathname.startsWith("/loans")
+          ? "loans"
+          : location.pathname.startsWith("/analytics")
+            ? "analytics"
+            : location.pathname.startsWith("/budgets")
+              ? "budgets"
+              : location.pathname.startsWith("/bills")
+                ? "bills"
+                : location.pathname.startsWith("/accounts")
+                  ? "accounts"
+                  : location.pathname.startsWith("/goals")
+                    ? "goals"
+                    : location.pathname.startsWith("/reports")
+                      ? "reports"
+                      : location.pathname.startsWith("/dashboard")
+                        ? "dashboard"
+                        : location.pathname.startsWith("/calendar")
+                          ? "calendar"
+                          : location.pathname.startsWith("/overview")
+                            ? "overview"
+                            : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
@@ -117,6 +120,14 @@ const AppContent: React.FC<AppContentProps> = ({
       }
       if (id === "goals") {
         navigate("/goals");
+        return;
+      }
+      if (id === "loans") {
+        navigate("/loans");
+        return;
+      }
+      if (id === "analytics") {
+        navigate("/analytics");
         return;
       }
       if (id === "reports") {
@@ -370,12 +381,12 @@ const AppContent: React.FC<AppContentProps> = ({
           )}
         />
         <Route
-          path="/whatsapp"
-          element={memberOnly(
-            <WhatsAppPage
-              onTransactionsChanged={onReloadTransactions}
-            />
-          )}
+          path="/loans"
+          element={memberOnly(<LoansPage transactions={transactions} />)}
+        />
+        <Route
+          path="/analytics"
+          element={memberOnly(<AnalyticsPage transactions={transactions} />)}
         />
         <Route
           path="/settings"

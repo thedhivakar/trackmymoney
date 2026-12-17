@@ -2,19 +2,13 @@ import React, { useMemo, useState } from "react";
 import { Landmark, Pencil } from "lucide-react";
 import type { AuthUser, Transaction } from "../types/finance";
 import { AccountEditForm } from "../components/accounts/AccountEditForm";
-import {
-    AccountFilterBar,
-    type AccountTypeFilter,
-} from "../components/accounts/AccountFilterBar";
 import { AccountStatCards } from "../components/accounts/AccountStatCards";
 import { AccountTable } from "../components/accounts/AccountTable";
 import { AccountsEmptyState } from "../components/accounts/AccountsEmptyState";
 import { AccountsHeader } from "../components/accounts/AccountsHeader";
 import { AddAccountForm } from "../components/accounts/AddAccountForm";
 import {
-    ACCOUNT_TYPES,
     DEFAULT_ACCOUNTS_STORAGE_KEY,
-    type AccountType,
     getAccountTotals,
 } from "../components/accounts/accountsUtils";
 import { useAccounts } from "../components/accounts/useAccounts";
@@ -42,36 +36,12 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
     } = useAccounts(transactions, storageKey);
 
     const [showAddForm, setShowAddForm] = useState(false);
-    const [typeFilter, setTypeFilter] = useState<AccountTypeFilter>("all");
     const [pageSize, setPageSize] = useState(10);
     const [page, setPage] = useState(1);
 
     const totals = useMemo(() => getAccountTotals(accounts), [accounts]);
 
-    const counts = useMemo(
-        () =>
-            ACCOUNT_TYPES.reduce(
-                (acc, type) => {
-                    acc[type] = accounts.filter(
-                        (account) => account.type === type
-                    ).length;
-                    return acc;
-                },
-                {} as Record<AccountType, number>
-            ),
-        [accounts]
-    );
-
-    const activeTypeFilter: AccountTypeFilter =
-        typeFilter !== "all" && counts[typeFilter] > 0 ? typeFilter : "all";
-
-    const visibleAccounts = useMemo(
-        () =>
-            activeTypeFilter === "all"
-                ? accounts
-                : accounts.filter((account) => account.type === activeTypeFilter),
-        [accounts, activeTypeFilter]
-    );
+    const visibleAccounts = accounts;
 
     const totalPages = Math.max(1, Math.ceil(visibleAccounts.length / pageSize));
     const currentPage = Math.min(page, totalPages);
@@ -93,18 +63,8 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
 
     const displayName = user?.name?.trim() || user?.username?.trim();
 
-    const handleTypeFilterChange = (next: AccountTypeFilter) => {
-        setTypeFilter(next);
-        setPage(1);
-    };
-
     const handlePageSizeChange = (size: number) => {
         setPageSize(size);
-        setPage(1);
-    };
-
-    const clearFilters = () => {
-        setTypeFilter("all");
         setPage(1);
     };
 
@@ -118,15 +78,6 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
                 <>
                     <AccountStatCards totals={totals} userName={displayName} />
 
-                    {accounts.length > 1 && (
-                        <AccountFilterBar
-                            value={activeTypeFilter}
-                            onChange={handleTypeFilterChange}
-                            counts={counts}
-                            totalCount={accounts.length}
-                        />
-                    )}
-
                     <AccountTable
                         accounts={pageRows}
                         filteredCount={visibleAccounts.length}
@@ -137,7 +88,6 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
                         onRemove={(account) => removeAccount(account)}
                         onPageChange={setPage}
                         onPageSizeChange={handlePageSizeChange}
-                        onClearFilters={clearFilters}
                     />
                 </>
             )}
