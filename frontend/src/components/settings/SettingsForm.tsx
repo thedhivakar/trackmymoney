@@ -1,28 +1,20 @@
 import React from "react";
 import type { ChangeEvent, FormEvent, RefObject } from "react";
-import { Eye, EyeOff, KeyRound, Loader2, Save, UserRound } from "lucide-react";
+import { Loader2, Save, UserRound } from "lucide-react";
 import { ProfileFields } from "./ProfileFields";
 import { ProfilePhotoSection } from "./ProfilePhotoSection";
 import { SettingsSection } from "./SettingsSection";
-import type { PasswordStrength } from "./settingsUtils";
 
 export interface SettingsFormProps {
   name: string;
   username: string;
-  password: string;
-  confirmPassword: string;
-  showPassword: boolean;
   avatarUrl: string | null;
   displayName: string;
   initials: string;
   saving: boolean;
-  passwordStrength: PasswordStrength;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onNameChange: (value: string) => void;
   onUsernameChange: (value: string) => void;
-  onPasswordChange: (value: string) => void;
-  onConfirmPasswordChange: (value: string) => void;
-  onTogglePassword: () => void;
   onChoosePhoto: () => void;
   onFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onRemovePhoto: () => void;
@@ -32,20 +24,13 @@ export interface SettingsFormProps {
 export const SettingsForm: React.FC<SettingsFormProps> = ({
   name,
   username,
-  password,
-  confirmPassword,
-  showPassword,
   avatarUrl,
   displayName,
   initials,
   saving,
-  passwordStrength,
   fileInputRef,
   onNameChange,
   onUsernameChange,
-  onPasswordChange,
-  onConfirmPasswordChange,
-  onTogglePassword,
   onChoosePhoto,
   onFileChange,
   onRemovePhoto,
@@ -78,65 +63,6 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({
           onNameChange={onNameChange}
           onUsernameChange={onUsernameChange}
         />
-      </div>
-    </SettingsSection>
-
-    <SettingsSection
-      icon={<KeyRound className="h-4 w-4" />}
-      title="Password"
-      description="Leave blank to keep your current password"
-    >
-      <div className="space-y-4">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-[#44403C]">
-            New password
-          </label>
-          <div className="relative">
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              disabled={saving}
-              onChange={(e) => onPasswordChange(e.target.value)}
-              placeholder="Enter new password"
-              className="w-full rounded-xl border border-[#E6E0D4] px-3.5 py-2 pr-10 text-sm outline-none focus:border-[#9A6B0A]"
-            />
-            <button
-              type="button"
-              onClick={onTogglePassword}
-              disabled={saving}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#78716C] hover:text-[#1C1917]"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-          {password && (
-            <p className="mt-1.5 text-[11px] text-[#78716C]">
-              Strength:{" "}
-              <span className="font-medium text-[#1C1917]">
-                {String(passwordStrength)}
-              </span>
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-medium text-[#44403C]">
-            Confirm password
-          </label>
-          <input
-            type={showPassword ? "text" : "password"}
-            value={confirmPassword}
-            disabled={saving}
-            onChange={(e) => onConfirmPasswordChange(e.target.value)}
-            placeholder="Confirm new password"
-            className="w-full rounded-xl border border-[#E6E0D4] px-3.5 py-2 text-sm outline-none focus:border-[#9A6B0A]"
-          />
-        </div>
       </div>
     </SettingsSection>
 

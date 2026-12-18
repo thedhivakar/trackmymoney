@@ -1,17 +1,13 @@
 import React from "react";
 import {
     AtSign,
-    CalendarDays,
-    Clock3,
+    ChevronRight,
     LogOut,
+    Settings,
     ShieldCheck,
     X,
 } from "lucide-react";
 import type { AuthUser } from "../types/finance";
-import {
-    formatAccountDate,
-    getAccountAgeLabel,
-} from "./settings/settingsUtils";
 
 export interface ProfilePanelProps {
     user?: AuthUser | null;
@@ -41,6 +37,28 @@ const DetailRow: React.FC<{
     </div>
 );
 
+const ActionRow: React.FC<{
+    icon: React.ReactNode;
+    label: string;
+    description: string;
+    onClick: () => void;
+}> = ({ icon, label, description, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition hover:bg-[#FCFAF5]"
+    >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F6F1E4] text-[#9A6B0A]">
+            {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-medium text-[#1C1917]">{label}</p>
+            <p className="truncate text-[10.5px] text-[#78716C]">{description}</p>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-[#C7C0B3]" />
+    </button>
+);
+
 
 
 export const ProfilePanel: React.FC<ProfilePanelProps> = ({
@@ -48,13 +66,11 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
     initials,
     onClose,
     onLogout,
+    onNavigate,
 }) => {
     const displayName =
         user?.name?.trim() || user?.username?.trim() || "Account";
     const cleanUsername = user?.username?.trim().replace(/^@/, "") || "";
-    const joined = getAccountAgeLabel(user?.profileDate);
-    const memberSince = formatAccountDate(user?.profileDate);
-    const lastLogin = formatAccountDate(user?.lastLoginAt);
     const hasAvatar = Boolean(user?.avatarUrl);
 
     return (
@@ -103,11 +119,6 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                                 <span className="h-1 w-1 rounded-full bg-[#7FCFAE]" />
                                 Signed in
                             </span>
-                            {joined && (
-                                <span className="rounded-full bg-white/70 px-2 py-0.5 text-[9.5px] font-medium text-[#78716C]">
-                                    {joined}
-                                </span>
-                            )}
                             {user?.role === "admin" && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FCEBBE] px-2 py-0.5 text-[9.5px] font-semibold text-[#9A6B0A]">
                                     <ShieldCheck className="h-2.5 w-2.5" />
@@ -121,26 +132,19 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
 
             {/* Body */}
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-                <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-xl border border-[#EAE5DA] bg-white p-3 shadow-2xs">
-                        <span className="flex items-center gap-1.5 text-[9.5px] font-medium tracking-wide text-[#A8A29E] uppercase">
-                            <CalendarDays className="h-3 w-3 text-[#9A6B0A]" />
-                            Member since
-                        </span>
-                        <p className="mt-1 truncate text-[11.5px] font-semibold text-[#1C1917]">
-                            {memberSince ?? "Not available"}
-                        </p>
-                    </div>
-                    <div className="rounded-xl border border-[#EAE5DA] bg-white p-3 shadow-2xs">
-                        <span className="flex items-center gap-1.5 text-[9.5px] font-medium tracking-wide text-[#A8A29E] uppercase">
-                            <Clock3 className="h-3 w-3 text-[#9A6B0A]" />
-                            Last login
-                        </span>
-                        <p className="mt-1 truncate text-[11.5px] font-semibold text-[#1C1917]">
-                            {lastLogin ?? "This session"}
-                        </p>
-                    </div>
-                </div>
+                {user?.role !== "admin" && (
+                    <section>
+                        <ActionRow
+                            icon={<Settings className="h-3.5 w-3.5" />}
+                            label="Settings"
+                            description="Profile and account settings"
+                            onClick={() => {
+                                onClose();
+                                onNavigate("/settings");
+                            }}
+                        />
+                    </section>
+                )}
 
                 <section>
                     <h3 className="mb-2 px-1 text-[10px] font-semibold tracking-[0.14em] text-[#A8A29E] uppercase">
@@ -161,21 +165,6 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                                     : "Member"
                             }
                         />
-                        <DetailRow
-                            icon={<ShieldCheck className="h-3.5 w-3.5" />}
-                            label="Account status"
-                            value={
-                                <span className="inline-flex items-center gap-1 text-[#0B4F3A]">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[#0B4F3A]" />
-                                    Active
-                                </span>
-                            }
-                        />
-                        <DetailRow
-                            icon={<CalendarDays className="h-3.5 w-3.5" />}
-                            label="Account created"
-                            value={memberSince ?? "Not available"}
-                        />
                     </div>
                 </section>
             </div>
@@ -190,9 +179,6 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                     <LogOut className="h-4 w-4" />
                     Sign out
                 </button>
-                <p className="mt-2.5 text-center text-[9.5px] tracking-wide text-[#A8A29E] uppercase">
-                    Track My Money · Secure session
-                </p>
             </div>
         </aside>
     );

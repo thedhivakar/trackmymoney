@@ -1,30 +1,30 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Inbox, TrendingUp } from "lucide-react";
+import type { Transaction } from "../../types/finance";
 import {
-    type CashFlowMonthRow,
-    formatSpacedINR,
-} from "./reportUtils";
+    buildYearlyCashFlowBars,
+    getLatestTransactionYear,
+} from "./cashFlowChartUtils";
+import { formatSpacedINR } from "./reportUtils";
 
 export interface CashFlowTrendCardProps {
-    rows: CashFlowMonthRow[];
+    transactions: Transaction[];
+    accountStart?: string | Date | null;
 }
 
-const formatShortMonth = (label: string): string => {
-    const parsed = Date.parse(`1 ${label}`);
-    if (Number.isNaN(parsed)) return label;
-
-    return new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        year: "2-digit",
-    }).format(new Date(parsed));
-};
-
-const MAX_MONTHS = 12;
-
 export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
-    rows,
+    transactions,
+    accountStart,
 }) => {
-    const visibleRows = rows.slice(0, MAX_MONTHS).reverse();
+    const visibleRows = useMemo(
+        () =>
+            buildYearlyCashFlowBars(
+                transactions,
+                getLatestTransactionYear(transactions),
+                accountStart
+            ),
+        [transactions, accountStart]
+    );
     const monthCount = visibleRows.length;
 
     const maxBar = visibleRows.reduce(
@@ -66,8 +66,7 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                             Cash Flow Trend
                         </h2>
                         <p className="text-[11px] text-[#78716C]">
-                            Income vs expenses · latest{" "}
-                            {monthCount === 1 ? "month" : `${monthCount} months`}
+                            Income vs expenses · 12 months
                         </p>
                     </div>
                 </div>
@@ -137,22 +136,26 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
 
                                     return (
                                         <div
-                                            key={row.month}
+                                            key={row.key}
                                             className="flex flex-1 items-end justify-center gap-0.5 px-0.5"
                                         >
                                             <div
                                                 title={`Income ${formatSpacedINR(
                                                     row.income
                                                 )}`}
-                                                className="w-2.5 rounded-t bg-[#0B4F3A]/80 transition-all hover:bg-[#0B4F3A] sm:w-3"
+                                                className={`w-2.5 rounded-t transition-all sm:w-3 ${
+                                                    row.hasData
+                                                        ? "bg-[#0B4F3A]/80 hover:bg-[#0B4F3A]"
+                                                        : "bg-[#EFECE4]"
+                                                }`}
                                                 style={{
                                                     height: `${
-                                                        row.income > 0
+                                                        row.hasData
                                                             ? Math.max(
                                                                   incomeHeight,
                                                                   2
                                                               )
-                                                            : 0
+                                                            : 8
                                                     }%`,
                                                 }}
                                             />
@@ -160,15 +163,19 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                                                 title={`Expense ${formatSpacedINR(
                                                     row.expense
                                                 )}`}
-                                                className="w-2.5 rounded-t bg-[#A3201A]/80 transition-all hover:bg-[#A3201A] sm:w-3"
+                                                className={`w-2.5 rounded-t transition-all sm:w-3 ${
+                                                    row.hasData
+                                                        ? "bg-[#A3201A]/80 hover:bg-[#A3201A]"
+                                                        : "bg-[#EFECE4]"
+                                                }`}
                                                 style={{
                                                     height: `${
-                                                        row.expense > 0
+                                                        row.hasData
                                                             ? Math.max(
                                                                   expenseHeight,
                                                                   2
                                                               )
-                                                            : 0
+                                                            : 8
                                                     }%`,
                                                 }}
                                             />
@@ -179,11 +186,15 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
 
                             {points.map((point, index) => (
                                 <span
-                                    key={visibleRows[index].month}
+                                    key={visibleRows[index].key}
                                     title={`Net ${formatSpacedINR(
                                         visibleRows[index].net
                                     )}`}
-                                    className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9A6B0A] ring-2 ring-white"
+                                    className={`absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white ${
+                                        visibleRows[index].hasData
+                                            ? "bg-[#9A6B0A]"
+                                            : "bg-[#D6D0C4]"
+                                    }`}
                                     style={{
                                         left: `${point.x}%`,
                                         top: `${point.y}%`,
@@ -195,10 +206,15 @@ export const CashFlowTrendCard: React.FC<CashFlowTrendCardProps> = ({
                         <div className="mt-2 flex">
                             {visibleRows.map((row) => (
                                 <div
-                                    key={row.month}
-                                    className="flex-1 truncate text-center text-[10px] font-medium text-[#78716C]"
+                                    key={row.key}
+                                    title={row.label}
+                                    className={`flex-1 truncate text-center text-[10px] font-medium ${
+                                        row.hasData
+                                            ? "text-[#78716C]"
+                                            : "text-[#D6D0C4]"
+                                    }`}
                                 >
-                                    {formatShortMonth(row.month)}
+                                    {row.shortLabel}
                                 </div>
                             ))}
                         </div>

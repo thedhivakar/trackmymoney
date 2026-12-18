@@ -50,8 +50,8 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
 
     return (
         <PageHeader
-            title="Financial Reports"
-            subtitle="Analyze income, spending patterns, and monthly cash flow"
+            title="Reports & Analytics"
+            subtitle="Analyze cash flow, spending patterns, and financial trends"
             action={
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="relative" ref={popoverRef}>

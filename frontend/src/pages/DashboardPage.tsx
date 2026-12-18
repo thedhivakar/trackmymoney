@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import type { Transaction } from "../types/finance";
+import type { AuthUser, Transaction } from "../types/finance";
 import { CategoryPieCard } from "../components/reports/CategoryPieCard";
 import { IncomeExpenseGraphCard } from "../components/reports/IncomeExpenseGraphCard";
 import { DashboardHero } from "../components/dashboard/DashboardHero";
@@ -13,11 +13,13 @@ import { OverviewSkeleton } from "../components/overview/OverviewSkeleton";
 export interface DashboardPageProps {
     transactions?: Transaction[];
     loading?: boolean;
+    user?: AuthUser | null;
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
     transactions = [],
     loading = false,
+    user,
 }) => {
     const {
         availableMonths,
@@ -32,7 +34,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         deltas,
         categories,
         topExpenses,
-        cashFlowRows,
         rhythm,
     } = useDashboardData(transactions);
 
@@ -113,7 +114,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                         <div className="lg:col-span-2">
-                            <IncomeExpenseGraphCard rows={cashFlowRows} />
+                            <IncomeExpenseGraphCard
+                                transactions={transactions}
+                                accountStart={user?.profileDate}
+                            />
                         </div>
                         <CategoryPieCard categories={categories} />
                     </div>

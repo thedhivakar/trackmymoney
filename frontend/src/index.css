@@ -90,8 +90,15 @@
 
 /* Reports: cleaner paper output when printing / saving as PDF */
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
   body {
     background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   aside,
@@ -121,6 +128,7 @@
 
   .report-page {
     padding: 0 !important;
+    max-width: none !important;
   }
 
   .report-page section,

@@ -1,32 +1,29 @@
 import React, { useMemo } from "react";
 import { Inbox, TrendingUp } from "lucide-react";
 import {
-    type CashFlowMonthRow,
-    formatSpacedINR,
-} from "./reportUtils";
+    buildYearlyCashFlowBars,
+    getLatestTransactionYear,
+} from "./cashFlowChartUtils";
+import { formatSpacedINR } from "./reportUtils";
+import type { Transaction } from "../../types/finance";
 
 export interface IncomeExpenseGraphCardProps {
-    rows: CashFlowMonthRow[];
+    transactions: Transaction[];
+    accountStart?: string | Date | null;
 }
 
-const MAX_MONTHS = 12;
-
-const formatShortMonth = (label: string): string => {
-    const parsed = Date.parse(`1 ${label}`);
-    if (Number.isNaN(parsed)) return label;
-
-    return new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        year: "2-digit",
-    }).format(new Date(parsed));
-};
-
 export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
-    rows,
+    transactions,
+    accountStart,
 }) => {
     const visibleRows = useMemo(
-        () => rows.slice(0, MAX_MONTHS).reverse(),
-        [rows]
+        () =>
+            buildYearlyCashFlowBars(
+                transactions,
+                getLatestTransactionYear(transactions),
+                accountStart
+            ),
+        [transactions, accountStart]
     );
     const monthCount = visibleRows.length;
 
@@ -37,8 +34,7 @@ export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
 
     const points = useMemo(() => {
         return visibleRows.map((row, index) => {
-            const x =
-                monthCount <= 1 ? 50 : (index / Math.max(1, monthCount - 1)) * 100;
+            const x = ((index + 0.5) / monthCount) * 100;
             const toY = (value: number) =>
                 peak > 0 ? ((peak - value) / peak) * 100 : 100;
 
@@ -74,10 +70,7 @@ export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
                             Income vs Expense
                         </h2>
                         <p className="text-[11px] text-[#78716C]">
-                            Monthly movement · latest{" "}
-                            {monthCount === 1
-                                ? "month"
-                                : `${monthCount} months`}
+                            Monthly movement · 12 months
                         </p>
                     </div>
                 </div>
@@ -185,12 +178,16 @@ export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
                             </svg>
 
                             {points.map((point) => (
-                                <React.Fragment key={point.row.month}>
+                                <React.Fragment key={point.row.key}>
                                     <span
                                         title={`Income ${formatSpacedINR(
                                             point.row.income
                                         )}`}
-                                        className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0B4F3A] ring-2 ring-white"
+                                        className={`absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white ${
+                                            point.row.hasData
+                                                ? "bg-[#0B4F3A]"
+                                                : "bg-[#D6D0C4]"
+                                        }`}
                                         style={{
                                             left: `${point.income.x}%`,
                                             top: `${point.income.y}%`,
@@ -200,7 +197,11 @@ export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
                                         title={`Expense ${formatSpacedINR(
                                             point.row.expense
                                         )}`}
-                                        className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#A3201A] ring-2 ring-white"
+                                        className={`absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white ${
+                                            point.row.hasData
+                                                ? "bg-[#A3201A]"
+                                                : "bg-[#D6D0C4]"
+                                        }`}
                                         style={{
                                             left: `${point.expense.x}%`,
                                             top: `${point.expense.y}%`,
@@ -213,10 +214,15 @@ export const IncomeExpenseGraphCard: React.FC<IncomeExpenseGraphCardProps> = ({
                         <div className="mt-2 flex">
                             {visibleRows.map((row) => (
                                 <div
-                                    key={row.month}
-                                    className="flex-1 truncate text-center text-[10px] font-medium text-[#78716C]"
+                                    key={row.key}
+                                    title={row.label}
+                                    className={`flex-1 truncate text-center text-[10px] font-medium ${
+                                        row.hasData
+                                            ? "text-[#78716C]"
+                                            : "text-[#D6D0C4]"
+                                    }`}
                                 >
-                                    {formatShortMonth(row.month)}
+                                    {row.shortLabel}
                                 </div>
                             ))}
                         </div>

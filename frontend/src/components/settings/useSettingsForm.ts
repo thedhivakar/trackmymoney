@@ -5,14 +5,11 @@ import type { AuthUser, ProfilePreferences } from "../../types/finance";
 import {
     MAX_NAME_LENGTH,
     NAME_HINT,
-    PASSWORD_HINT,
-    PASSWORD_MIN_LENGTH,
     USERNAME_HINT,
     USERNAME_REGEX,
     buildPreferencesDiff,
     getAvatarValidationError,
     getInitials,
-    getPasswordStrength,
 } from "./settingsUtils";
 
 const SAVE_TOAST_ID = "settings-save";
@@ -28,9 +25,6 @@ export function useSettingsForm({
 }: UseSettingsFormOptions) {
     const [name, setName] = useState(user.name || "");
     const [username, setUsername] = useState(user.username || "");
-    const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [showPassword, setShowPassword] = useState(false);
     const [avatarUrl, setAvatarUrl] = useState<string | null>(
         user.avatarUrl || null
     );
@@ -43,12 +37,13 @@ export function useSettingsForm({
     };
 
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
+        const input = event.target;
+        const file = input.files?.[0];
         if (!file) return;
 
         const validationError = getAvatarValidationError(file);
         if (validationError) {
-            event.target.value = "";
+            input.value = "";
             toast.error("Invalid profile photo", {
                 description: validationError,
             });
@@ -67,6 +62,9 @@ export function useSettingsForm({
         reader.onerror = () => {
             toast.error("Could not read the selected image file.");
         };
+        reader.onloadend = () => {
+            input.value = "";
+        };
         reader.readAsDataURL(file);
     };
 
@@ -78,10 +76,6 @@ export function useSettingsForm({
         toast.info("Profile photo removed", {
             description: "Save changes to apply.",
         });
-    };
-
-    const togglePassword = () => {
-        setShowPassword((prev) => !prev);
     };
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -106,24 +100,9 @@ export function useSettingsForm({
         const diff = buildPreferencesDiff(user, {
             name: cleanName,
             username: cleanUsername,
-            password,
+            password: "",
             avatarUrl,
         });
-
-        if (diff.passwordChanged) {
-            if (password.length < PASSWORD_MIN_LENGTH) {
-                toast.error("Invalid password", {
-                    description: PASSWORD_HINT,
-                });
-                return;
-            }
-            if (password !== confirmPassword) {
-                toast.error("Passwords do not match", {
-                    description: "Re-type the new password to confirm it.",
-                });
-                return;
-            }
-        }
 
         if (diff.changedLabels.length === 0) {
             toast.info("No changes to save", {
@@ -139,8 +118,6 @@ export function useSettingsForm({
             await onUpdatePreferences(diff.payload);
             setName(cleanName);
             setUsername(cleanUsername);
-            setPassword("");
-            setConfirmPassword("");
             toast.success(`${diff.changedLabels.join(" & ")} saved`, {
                 id: SAVE_TOAST_ID,
                 description: "Your profile has been updated.",
@@ -161,13 +138,6 @@ export function useSettingsForm({
         setName,
         username,
         setUsername,
-        password,
-        setPassword,
-        confirmPassword,
-        setConfirmPassword,
-        showPassword,
-        togglePassword,
-        passwordStrength: getPasswordStrength(password),
         avatarUrl,
         saving,
         fileInputRef,

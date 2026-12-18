@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthUser } from "../types/finance";
+import LoadingSpinner from "../components/ui/LoadingSpinner";
 
 export interface SignupPageProps {
     onRegister: (
@@ -231,7 +232,18 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onRegister }) => {
                         disabled={submitting}
                         className="mt-2 h-10 w-full cursor-pointer rounded-full bg-[#9a6300] px-6 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(154,99,0,0.22)] transition hover:bg-[#7c4f00] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {submitting ? "Creating account..." : "Create Account"}
+                        {submitting ? (
+                            <span className="inline-flex items-center justify-center gap-2">
+                                <LoadingSpinner
+                                    label=""
+                                    className="gap-0"
+                                    spinnerClassName="h-3.5 w-3.5 text-white"
+                                />
+                                Creating account...
+                            </span>
+                        ) : (
+                            "Create Account"
+                        )}
                     </button>
                 </form>
 

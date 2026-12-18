@@ -16,12 +16,29 @@ export type DateRangeFilter =
     | "this-month"
     | "custom";
 
+export type SortOption =
+    | "newest"
+    | "oldest"
+    | "title-asc"
+    | "title-desc"
+    | "amount-desc"
+    | "amount-asc";
+
 export const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
     { value: "all", label: "All time" },
     { value: "today", label: "Today" },
     { value: "this-week", label: "This week" },
     { value: "this-month", label: "This month" },
     { value: "custom", label: "Custom" },
+];
+
+export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+    { value: "newest", label: "Newest added" },
+    { value: "oldest", label: "Oldest first" },
+    { value: "title-asc", label: "Sort A to Z" },
+    { value: "title-desc", label: "Sort Z to A" },
+    { value: "amount-desc", label: "Amount: high to low" },
+    { value: "amount-asc", label: "Amount: low to high" },
 ];
 
 const startOfDay = (d: Date): Date => {
@@ -96,6 +113,8 @@ export interface TransactionFilters {
     selectedDateRange: DateRangeFilter;
     customRangeStart: string;
     customRangeEnd: string;
+    sortOption: SortOption;
+    setSortOption: (option: SortOption) => void;
     tableSearch: string;
     setTableSearch: (query: string) => void;
     filterDialogOpen: boolean;
@@ -143,6 +162,7 @@ interface PersistedFilters {
     selectedDateRange: DateRangeFilter;
     customRangeStart: string;
     customRangeEnd: string;
+    sortOption: SortOption;
 }
 
 const readPersistedFilters = (): Partial<PersistedFilters> => {
@@ -183,6 +203,9 @@ export function useTransactionFilters(
     const [customRangeEnd, setCustomRangeEndState] = useState(
         persisted.customRangeEnd ?? ""
     );
+    const [sortOption, setSortOptionState] = useState<SortOption>(
+        persisted.sortOption ?? "newest"
+    );
 
     const [internalSearch, setInternalSearch] = useState("");
     const tableSearch = controls.onSearchChange
@@ -208,6 +231,7 @@ export function useTransactionFilters(
             selectedDateRange,
             customRangeStart,
             customRangeEnd,
+            sortOption,
         };
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -222,6 +246,7 @@ export function useTransactionFilters(
         selectedDateRange,
         customRangeStart,
         customRangeEnd,
+        sortOption,
     ]);
 
     const months = useMemo(
@@ -308,6 +333,10 @@ export function useTransactionFilters(
     );
     const setSelectedCategory = useCallback(
         (category: string) => setSelectedCategoryState(category),
+        []
+    );
+    const setSortOption = useCallback(
+        (option: SortOption) => setSortOptionState(option),
         []
     );
 
@@ -446,7 +475,22 @@ export function useTransactionFilters(
             .sort((a, b) => {
                 const ta = parseDateToLocalDate(a.date)?.getTime() ?? 0;
                 const tb = parseDateToLocalDate(b.date)?.getTime() ?? 0;
-                return tb - ta;
+
+                switch (sortOption) {
+                    case "oldest":
+                        return ta - tb;
+                    case "title-asc":
+                        return a.title.localeCompare(b.title);
+                    case "title-desc":
+                        return b.title.localeCompare(a.title);
+                    case "amount-desc":
+                        return Math.abs(b.amount) - Math.abs(a.amount);
+                    case "amount-asc":
+                        return Math.abs(a.amount) - Math.abs(b.amount);
+                    case "newest":
+                    default:
+                        return tb - ta;
+                }
             });
     }, [
         transactions,
@@ -457,6 +501,7 @@ export function useTransactionFilters(
         selectedDateRange,
         customRangeStart,
         customRangeEnd,
+        sortOption,
     ]);
 
     const typeCounts = useMemo(() => {
@@ -492,6 +537,8 @@ export function useTransactionFilters(
         selectedDateRange,
         customRangeStart,
         customRangeEnd,
+        sortOption,
+        setSortOption,
         tableSearch,
         setTableSearch,
         filterDialogOpen,

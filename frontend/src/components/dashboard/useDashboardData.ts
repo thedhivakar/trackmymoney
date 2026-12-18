@@ -5,8 +5,6 @@ import {
     parseDateToLocalDate,
 } from "../transactions/transactionUtils";
 import {
-    buildCashFlowRows,
-    buildMonthlySummary,
     computeCategoryBreakdown,
     computeReportStats,
     computeStatDeltas,
@@ -150,9 +148,6 @@ export function useDashboardData(transactions: Transaction[]) {
                 previousTransactions
             ),
             topExpenses: getTopExpenses(filtered, 5),
-            cashFlowRows: buildCashFlowRows(
-                buildMonthlySummary(transactions)
-            ),
             rhythm: computeRhythm(filtered, stats),
         };
     }, [transactions, effectiveMonth]);

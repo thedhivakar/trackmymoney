@@ -128,11 +128,10 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                        Calendar
+                        Personal Calendar
                     </h1>
                     <p className="mt-1 text-xs text-[#78716C]">
-                        Browse your money day by day and spot busy spending
-                        periods.
+                        Petrol, cab, food, shopping and other personal spends — day by day.
                     </p>
                 </div>
 

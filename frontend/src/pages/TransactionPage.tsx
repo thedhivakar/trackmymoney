@@ -119,6 +119,8 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
         selectedDateRange,
         customRangeStart,
         customRangeEnd,
+        sortOption,
+        setSortOption,
         tableSearch,
         setTableSearch,
         filterDialogOpen,
@@ -182,6 +184,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 selectedDateRange,
                 customRangeStart,
                 customRangeEnd,
+                sortOption,
                 rowsPerPage,
             ]),
         [
@@ -193,6 +196,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
             selectedDateRange,
             customRangeStart,
             customRangeEnd,
+            sortOption,
             rowsPerPage,
         ]
     );
@@ -640,6 +644,7 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 typeCounts={typeCounts}
                 selectedCategory={selectedCategory}
                 selectedAccount={selectedAccount}
+                sortOption={sortOption}
                 tableSearch={tableSearch}
                 filterDialogOpen={filterDialogOpen}
                 activeOtherFilterCount={activeOtherFilterCount}
@@ -660,6 +665,10 @@ export const TransactionPage: React.FC<TransactionPageProps> = ({
                 }}
                 onAccountChange={(value) => {
                     setSelectedAccount(value);
+                    setCurrentPage(1);
+                }}
+                onSortChange={(value) => {
+                    setSortOption(value);
                     setCurrentPage(1);
                 }}
                 onSearchChange={(value) => {

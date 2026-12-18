@@ -1,8 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import type { AuthUser, Transaction } from "../types/finance";
-import { OverviewCashFlow } from "../components/overview/OverviewCashFlow";
-import { OverviewCategories } from "../components/overview/OverviewCategories";
+import { CategoryPieCard } from "../components/reports/CategoryPieCard";
+import { IncomeExpenseGraphCard } from "../components/reports/IncomeExpenseGraphCard";
+import { computeCategoryBreakdown } from "../components/reports/reportUtils";
 import { OverviewGoals } from "../components/overview/OverviewGoals";
 import { OverviewHeader } from "../components/overview/OverviewHeader";
 import { OverviewRecentTransactions } from "../components/overview/OverviewRecentTransactions";
@@ -27,8 +28,11 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 }) => {
     const { greeting, quote, dateLabel, loginLabel } =
         useOverviewGreeting(user);
-    const { stats, yearlyCashFlow, categorySpending, recentTransactions } =
-        useOverviewData(transactions);
+    const { stats, recentTransactions } = useOverviewData(transactions);
+    const categoryBreakdown = useMemo(
+        () => computeCategoryBreakdown(transactions),
+        [transactions]
+    );
     const goals = useStoredGoals();
 
     useEffect(() => {
@@ -58,9 +62,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                         <div className="lg:col-span-2">
-                            <OverviewCashFlow rows={yearlyCashFlow} />
+                            <IncomeExpenseGraphCard
+                                transactions={transactions}
+                                accountStart={user?.profileDate}
+                            />
                         </div>
-                        <OverviewCategories items={categorySpending} />
+                        <CategoryPieCard categories={categoryBreakdown} />
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

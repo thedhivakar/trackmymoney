@@ -1,11 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { HandCoins, Landmark, Plus, Trash2, TrendingDown } from "lucide-react";
+import {
+    CreditCard,
+    HandCoins,
+    Landmark,
+    Plus,
+    ReceiptText,
+    Trash2,
+    TrendingDown,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { Transaction } from "../types/finance";
 import { FormModal } from "../components/ui/FormModal";
-import { PageHeader } from "../components/ui/PageHeader";
 import { PrimaryActionButton } from "../components/ui/PrimaryActionButton";
-import { formatSpacedINR, normalizeTransaction } from "../components/transactions/transactionUtils";
+import {
+    formatSpacedINR,
+    normalizeTransaction,
+} from "../components/transactions/transactionUtils";
 
 export interface LoansPageProps {
     transactions: Transaction[];
@@ -103,48 +113,84 @@ export const LoansPage: React.FC<LoansPageProps> = ({ transactions }) => {
 
     return (
         <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
-            <PageHeader
-                title="Loans / EMI"
-                subtitle="Track loan and EMI related payments from your transactions."
-                action={
-                    <PrimaryActionButton icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setShowAdd(true)}>
+            <div className="relative overflow-hidden rounded-3xl border border-[#E7DFC8] bg-gradient-to-br from-[#FFF8EA] via-white to-[#F7F3EA] p-5 shadow-2xs sm:p-6">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#F4E3B2]/60 blur-3xl"
+                />
+                <div className="relative flex flex-wrap items-start justify-between gap-4">
+                    <div className="max-w-xl">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-white/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A6B0A]">
+                            <CreditCard className="h-3 w-3" />
+                            Loans & EMI
+                        </span>
+                        <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#1C1917]">
+                            Stay on top of every loan payment
+                        </h1>
+                        <p className="mt-1.5 max-w-lg text-xs leading-relaxed text-[#78716C] sm:text-sm">
+                            Track loan details, monthly EMI commitments, and payments detected from your transactions.
+                        </p>
+                    </div>
+
+                    <PrimaryActionButton
+                        icon={<Plus className="h-3.5 w-3.5" />}
+                        onClick={() => setShowAdd(true)}
+                        className="shadow-[0_10px_24px_rgba(154,107,10,0.22)]"
+                    >
                         Add new loan / EMI
                     </PrimaryActionButton>
-                }
-            />
+                </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-medium text-[#78716C]">Tracked loans</p>
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EFECE4] text-[#736E5E]"><HandCoins className="h-4 w-4" /></span>
+                <div className="relative mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div className="rounded-2xl border border-white/80 bg-white/85 p-4 backdrop-blur">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10.5px] font-medium text-[#78716C]">Tracked loans</p>
+                            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#FDF3D7] text-[#9A6B0A]">
+                                <HandCoins className="h-4 w-4" />
+                            </span>
+                        </div>
+                        <p className="mt-2 text-lg font-bold tabular-nums text-[#1C1917]">{loans.length}</p>
+                        <p className="mt-1 text-[10.5px] text-[#A8A29E]">Manually added loans</p>
                     </div>
-                    <p className="mt-2 text-2xl font-bold tabular-nums text-[#1C1917]">{loans.length}</p>
-                    <p className="mt-1 text-[11px] text-[#A8A29E]">Manually added loans</p>
-                </div>
-                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-medium text-[#78716C]">Total principal</p>
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EFECE4] text-[#736E5E]"><Landmark className="h-4 w-4" /></span>
+
+                    <div className="rounded-2xl border border-white/80 bg-white/85 p-4 backdrop-blur">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10.5px] font-medium text-[#78716C]">Total principal</p>
+                            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#EFECE4] text-[#736E5E]">
+                                <Landmark className="h-4 w-4" />
+                            </span>
+                        </div>
+                        <p className="mt-2 text-lg font-bold tabular-nums text-[#1C1917]">
+                            {formatSpacedINR(activeLoanTotal)}
+                        </p>
+                        <p className="mt-1 text-[10.5px] text-[#A8A29E]">Across tracked loans</p>
                     </div>
-                    <p className="mt-2 text-2xl font-bold tabular-nums text-[#1C1917]">{formatSpacedINR(activeLoanTotal)}</p>
-                    <p className="mt-1 text-[11px] text-[#A8A29E]">Across tracked loans</p>
-                </div>
-                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-medium text-[#78716C]">Monthly EMI</p>
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EFECE4] text-[#736E5E]"><TrendingDown className="h-4 w-4" /></span>
+
+                    <div className="rounded-2xl border border-white/80 bg-white/85 p-4 backdrop-blur">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10.5px] font-medium text-[#78716C]">Monthly EMI</p>
+                            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#FBEAE8] text-[#A3201A]">
+                                <TrendingDown className="h-4 w-4" />
+                            </span>
+                        </div>
+                        <p className="mt-2 text-lg font-bold tabular-nums text-[#1C1917]">
+                            {formatSpacedINR(monthlyEmiTotal)}
+                        </p>
+                        <p className="mt-1 text-[10.5px] text-[#A8A29E]">Combined monthly commitment</p>
                     </div>
-                    <p className="mt-2 text-2xl font-bold tabular-nums text-[#1C1917]">{formatSpacedINR(monthlyEmiTotal)}</p>
-                    <p className="mt-1 text-[11px] text-[#A8A29E]">Combined monthly commitment</p>
-                </div>
-                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-medium text-[#78716C]">Paid via transactions</p>
-                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EFECE4] text-[#736E5E]"><HandCoins className="h-4 w-4" /></span>
+
+                    <div className="rounded-2xl border border-white/80 bg-white/85 p-4 backdrop-blur">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10.5px] font-medium text-[#78716C]">Paid via transactions</p>
+                            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#E4F1EA] text-[#0B4F3A]">
+                                <ReceiptText className="h-4 w-4" />
+                            </span>
+                        </div>
+                        <p className="mt-2 text-lg font-bold tabular-nums text-[#1C1917]">
+                            {formatSpacedINR(totalPaid)}
+                        </p>
+                        <p className="mt-1 text-[10.5px] text-[#A8A29E]">Last payment: {lastPayment}</p>
                     </div>
-                    <p className="mt-2 text-2xl font-bold tabular-nums text-[#1C1917]">{formatSpacedINR(totalPaid)}</p>
-                    <p className="mt-1 text-[11px] text-[#A8A29E]">Last payment: {lastPayment}</p>
                 </div>
             </div>
 

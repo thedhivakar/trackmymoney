@@ -5,12 +5,10 @@ import {
     Bell,
     CalendarDays,
     ChevronDown,
-    Gauge,
-    Home,
+    Fuel,
     Menu,
     PanelsTopLeft,
     Search,
-    Settings,
     ShieldCheck,
     Users,
     X,
@@ -20,21 +18,15 @@ import { ProfilePanel } from "./ProfilePanel";
 
 const SPACE_LINKS = [
     {
-        path: "/overview",
-        label: "Overview",
-        hint: "Your daily money snapshot",
-        icon: Home,
-    },
-    {
-        path: "/dashboard",
-        label: "Dashboard",
-        hint: "Deeper analytics and trends",
-        icon: Gauge,
+        path: "/personal",
+        label: "Personal Tracker",
+        hint: "Petrol, cab, haircut & more",
+        icon: Fuel,
     },
     {
         path: "/calendar",
-        label: "Calendar",
-        hint: "Browse spending day by day",
+        label: "Personal Calendar",
+        hint: "Petrol, cab, food and daily spends",
         icon: CalendarDays,
     },
 ] as const;
@@ -57,12 +49,6 @@ const ADMIN_SPACE_LINKS = [
         label: "Activity",
         hint: "Signups and transaction trends",
         icon: Activity,
-    },
-    {
-        path: "/admin/settings",
-        label: "Admin settings",
-        hint: "Your profile and security",
-        icon: Settings,
     },
 ] as const;
 
@@ -179,89 +165,91 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <Menu className="h-4 w-4" />
             </button>
 
-            <div className="relative">
-                <button
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={spaceOpen}
-                    title="My Space"
-                    onClick={toggleSpace}
-                    className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition ${
-                        spaceOpen
-                            ? "border-[#9A6B0A]/50 bg-white/10 text-white"
-                            : "border-[#3A3428] bg-white/5 text-[#E7E1D4] hover:bg-white/10 hover:text-white"
-                    }`}
-                >
-                    <PanelsTopLeft className="h-4 w-4 text-[#F4D58D]" />
-                    <span className="hidden sm:inline">My Space</span>
-                    <ChevronDown
-                        className={`h-3.5 w-3.5 text-[#A8A29E] transition-transform ${
-                            spaceOpen ? "rotate-180" : ""
+            {!isAdmin && (
+                <div className="relative">
+                    <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={spaceOpen}
+                        title="My Space"
+                        onClick={toggleSpace}
+                        className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition ${
+                            spaceOpen
+                                ? "border-[#9A6B0A]/50 bg-white/10 text-white"
+                                : "border-[#3A3428] bg-white/5 text-[#E7E1D4] hover:bg-white/10 hover:text-white"
                         }`}
-                    />
-                </button>
-
-                {spaceOpen && (
-                    <div
-                        role="menu"
-                        aria-label="My Space"
-                        className="absolute left-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-[#3A3428] bg-[#262019] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
                     >
-                        <p className="px-2.5 pb-1.5 pt-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#8C8475]">
-                            My Space
-                        </p>
-                        {spaceLinks.map((link) => {
-                            const Icon = link.icon;
-                            const active = location.pathname.startsWith(
-                                link.path
-                            );
+                        <PanelsTopLeft className="h-4 w-4 text-[#F4D58D]" />
+                        <span className="hidden sm:inline">My Space</span>
+                        <ChevronDown
+                            className={`h-3.5 w-3.5 text-[#A8A29E] transition-transform ${
+                                spaceOpen ? "rotate-180" : ""
+                            }`}
+                        />
+                    </button>
 
-                            return (
-                                <button
-                                    key={link.path}
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={() =>
-                                        handleSpaceNavigate(link.path)
-                                    }
-                                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
-                                        active
-                                            ? "bg-white/10"
-                                            : "hover:bg-white/5"
-                                    }`}
-                                >
-                                    <span
-                                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
+                    {spaceOpen && (
+                        <div
+                            role="menu"
+                            aria-label="My Space"
+                            className="absolute left-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-[#3A3428] bg-[#262019] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
+                        >
+                            <p className="px-2.5 pb-1.5 pt-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#8C8475]">
+                                My Space
+                            </p>
+                            {spaceLinks.map((link) => {
+                                const Icon = link.icon;
+                                const active = location.pathname.startsWith(
+                                    link.path
+                                );
+
+                                return (
+                                    <button
+                                        key={link.path}
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() =>
+                                            handleSpaceNavigate(link.path)
+                                        }
+                                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
                                             active
-                                                ? "bg-[#9A6B0A] text-white"
-                                                : "bg-white/5 text-[#D6D0C4]"
+                                                ? "bg-white/10"
+                                                : "hover:bg-white/5"
                                         }`}
                                     >
-                                        <Icon className="h-4 w-4" />
-                                    </span>
-                                    <span className="min-w-0 flex-1">
                                         <span
-                                            className={`block text-xs font-semibold ${
+                                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
                                                 active
-                                                    ? "text-white"
-                                                    : "text-[#F5F1E8]"
+                                                    ? "bg-[#9A6B0A] text-white"
+                                                    : "bg-white/5 text-[#D6D0C4]"
                                             }`}
                                         >
-                                            {link.label}
+                                            <Icon className="h-4 w-4" />
                                         </span>
-                                        <span className="block truncate text-[10.5px] text-[#A8A29E]">
-                                            {link.hint}
+                                        <span className="min-w-0 flex-1">
+                                            <span
+                                                className={`block text-xs font-semibold ${
+                                                    active
+                                                        ? "text-white"
+                                                        : "text-[#F5F1E8]"
+                                                }`}
+                                            >
+                                                {link.label}
+                                            </span>
+                                            <span className="block truncate text-[10.5px] text-[#A8A29E]">
+                                                {link.hint}
+                                            </span>
                                         </span>
-                                    </span>
-                                    {active && (
-                                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F4D58D]" />
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+                                        {active && (
+                                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F4D58D]" />
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            )}
 
             <div className="ml-auto flex min-w-0 items-center gap-0.5">
                 {!isAdmin && (

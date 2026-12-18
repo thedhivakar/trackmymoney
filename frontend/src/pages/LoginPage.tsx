@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, ShieldCheck, UserRound } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthUser, UserRole } from "../types/finance";
+import LoadingSpinner from "../components/ui/LoadingSpinner";
 
 export interface LoginPageProps {
     onLogin: (
@@ -20,19 +21,6 @@ type FieldErrors = {
     password?: string;
 };
 
-const ROLE_OPTIONS: Array<{
-    id: SignInRole;
-    label: string;
-    icon: React.ReactNode;
-}> = [
-    { id: "user", label: "Member", icon: <UserRound className="h-3.5 w-3.5" /> },
-    {
-        id: "admin",
-        label: "Administrator",
-        icon: <ShieldCheck className="h-3.5 w-3.5" />,
-    },
-];
-
 export const LoginPage: React.FC<LoginPageProps> = ({
     onLogin,
     initialRole = "user",
@@ -42,9 +30,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [signInRole, setSignInRole] = useState<SignInRole>(
-        initialRole === "admin" ? "admin" : "user"
-    );
+    const signInRole: SignInRole = initialRole === "admin" ? "admin" : "user";
     const [errors, setErrors] = useState<FieldErrors>({});
 
     const validate = () => {
@@ -131,33 +117,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     </p>
                 </div>
 
-                <div
-                    role="tablist"
-                    aria-label="Choose sign-in role"
-                    className="mb-5 grid grid-cols-2 gap-1 rounded-2xl border border-[#ece3c6] bg-[#F6F1E4] p-1"
-                >
-                    {ROLE_OPTIONS.map((option) => {
-                        const active = signInRole === option.id;
-
-                        return (
-                            <button
-                                key={option.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => setSignInRole(option.id)}
-                                className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[11px] font-semibold transition ${
-                                    active
-                                        ? "border border-[#E8C66A] bg-[#FDF3D7] text-[#9A6B0A] shadow-sm"
-                                        : "border border-transparent text-[#70674f] hover:bg-white/60 hover:text-[#1d1809]"
-                                }`}
-                            >
-                                <span className="text-[#9A6B0A]">{option.icon}</span>
-                                {option.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                {signInRole === "admin" && (
+                    <p className="mb-4 rounded-xl border border-[#F4E3B2] bg-[#FDF9EE] px-3 py-2 text-[11px] text-[#8A6A1F]">
+                        Administrator access. Not an admin?{" "}
+                        <Link
+                            to="/login"
+                            className="font-semibold text-[#9a6300] hover:underline"
+                        >
+                            Go to member login
+                        </Link>
+                    </p>
+                )}
 
                 <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
                     <div>
@@ -255,11 +225,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         disabled={submitting}
                         className="mt-2 h-10 w-full cursor-pointer rounded-full bg-[#9a6300] px-6 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(154,99,0,0.22)] transition hover:bg-[#7c4f00] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        {submitting
-                            ? "Signing in..."
-                            : signInRole === "admin"
-                              ? "Open admin console"
-                              : "Log In"}
+                        {submitting ? (
+                            <span className="inline-flex items-center justify-center gap-2">
+                                <LoadingSpinner
+                                    label=""
+                                    className="gap-0"
+                                    spinnerClassName="h-3.5 w-3.5 text-white"
+                                />
+                                Signing in...
+                            </span>
+                        ) : signInRole === "admin" ? (
+                            "Open admin console"
+                        ) : (
+                            "Log In"
+                        )}
                     </button>
                 </form>
 
@@ -272,6 +251,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         Sign up
                     </Link>
                 </p>
+                {signInRole !== "admin" && (
+                    <p className="mt-2 text-center text-[11px] text-[#A8A29E]">
+                        Administrator?{" "}
+                        <Link
+                            to="/admin/login"
+                            className="font-medium text-[#78716C] underline-offset-2 hover:text-[#9a6300] hover:underline"
+                        >
+                            Sign in here
+                        </Link>
+                    </p>
+                )}
             </div>
         </div>
     );

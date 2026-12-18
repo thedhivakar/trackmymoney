@@ -12,7 +12,6 @@ import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import OverviewPage from "./pages/OverviewPage";
-import DashboardPage from "./pages/DashboardPage";
 import CalendarPage from "./pages/CalendarPage";
 import TransactionPage from "./pages/TransactionPage";
 import TransactionDetailsPage from "./pages/TransactionDetailsPage";
@@ -20,12 +19,13 @@ import ReportPage from "./pages/ReportPage";
 import GoalsPage from "./pages/GoalsPage";
 import BudgetsPage from "./pages/BudgetsPage";
 import BillsAndSubscriptionsPage from "./pages/BillsAndSubscriptionsPage";
+import PersonalTrackerPage from "./pages/PersonalTrackerPage";
 import AccountsPage from "./pages/AccountsPage";
 import LoansPage from "./pages/LoansPage";
-import AnalyticsPage from "./pages/AnalyticsPage";
 import SettingsPage from "./pages/SettingsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AdminAccessDenied from "./pages/AdminAccessDenied";
+import LoadingSpinner from "./components/ui/LoadingSpinner";
 import { transactionApi } from "./services/transactionApi";
 import { authApi } from "./services/authApi";
 import { Toaster } from "sonner";
@@ -84,36 +84,30 @@ const AppContent: React.FC<AppContentProps> = ({
     ? "admin-users"
     : location.pathname.startsWith("/admin")
       ? "admin-users"
-      : location.pathname.startsWith("/settings")
-        ? "settings"
-        : location.pathname.startsWith("/loans")
-          ? "loans"
-          : location.pathname.startsWith("/analytics")
-            ? "analytics"
-            : location.pathname.startsWith("/budgets")
-              ? "budgets"
-              : location.pathname.startsWith("/bills")
-                ? "bills"
-                : location.pathname.startsWith("/accounts")
-                  ? "accounts"
-                  : location.pathname.startsWith("/goals")
-                    ? "goals"
-                    : location.pathname.startsWith("/reports")
-                      ? "reports"
-                      : location.pathname.startsWith("/dashboard")
-                        ? "dashboard"
-                        : location.pathname.startsWith("/calendar")
-                          ? "calendar"
-                          : location.pathname.startsWith("/overview")
-                            ? "overview"
-                            : "transactions";
+      : location.pathname.startsWith("/loans")
+        ? "loans"
+        : location.pathname.startsWith("/budgets")
+          ? "budgets"
+          : location.pathname.startsWith("/bills")
+            ? "bills"
+            : location.pathname.startsWith("/accounts")
+              ? "accounts"
+              : location.pathname.startsWith("/goals")
+                ? "goals"
+                : location.pathname.startsWith("/reports")
+                  ? "reports"
+                  : location.pathname.startsWith("/dashboard")
+                    ? "dashboard"
+                    : location.pathname.startsWith("/calendar")
+                      ? "calendar"
+                      : location.pathname.startsWith("/personal")
+                        ? "personal"
+                        : location.pathname.startsWith("/overview")
+                          ? "overview"
+                          : "transactions";
 
   const handleSelectNav = useCallback(
     (id: NavSectionId) => {
-      if (id === "settings") {
-        navigate("/settings");
-        return;
-      }
       if (id === "bills") {
         navigate("/bills");
         return;
@@ -126,10 +120,6 @@ const AppContent: React.FC<AppContentProps> = ({
         navigate("/loans");
         return;
       }
-      if (id === "analytics") {
-        navigate("/analytics");
-        return;
-      }
       if (id === "reports") {
         navigate("/reports");
         return;
@@ -140,6 +130,10 @@ const AppContent: React.FC<AppContentProps> = ({
       }
       if (id === "overview") {
         navigate("/overview");
+        return;
+      }
+      if (id === "personal") {
+        navigate("/personal");
         return;
       }
       if (id === "transactions") {
@@ -165,11 +159,7 @@ const AppContent: React.FC<AppContentProps> = ({
   );
 
   if (authLoading) {
-    return (
-      <div className="font-inter flex min-h-screen items-center justify-center bg-[#FAF8F3] text-xs text-[#70674f]">
-        Checking session...
-      </div>
-    );
+    return <LoadingSpinner fullScreen label="Checking session..." />;
   }
 
   if (!user) {
@@ -288,14 +278,23 @@ const AppContent: React.FC<AppContentProps> = ({
         />
         <Route
           path="/dashboard"
-          element={memberOnly(
-            <DashboardPage transactions={transactions} loading={loading} />
-          )}
+          element={<Navigate to="/personal" replace />}
         />
         <Route
           path="/calendar"
           element={memberOnly(
             <CalendarPage transactions={transactions} />
+          )}
+        />
+        <Route
+          path="/personal"
+          element={memberOnly(
+            <PersonalTrackerPage
+              transactions={transactions}
+              loading={loading}
+              onAddTransaction={onAddTransaction}
+              onReloadTransactions={onReloadTransactions}
+            />
           )}
         />
         <Route
@@ -353,6 +352,7 @@ const AppContent: React.FC<AppContentProps> = ({
               transactions={transactions}
               loading={loading}
               error={error}
+              user={user}
             />
           )}
         />
@@ -384,10 +384,7 @@ const AppContent: React.FC<AppContentProps> = ({
           path="/loans"
           element={memberOnly(<LoansPage transactions={transactions} />)}
         />
-        <Route
-          path="/analytics"
-          element={memberOnly(<AnalyticsPage transactions={transactions} />)}
-        />
+        <Route path="/analytics" element={<Navigate to="/reports" replace />} />
         <Route
           path="/settings"
           element={

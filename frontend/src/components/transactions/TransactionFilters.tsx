@@ -11,8 +11,10 @@ import { Toolbar } from "../ui/Toolbar";
 
 import {
     DATE_RANGE_OPTIONS,
+    SORT_OPTIONS,
     type DateRangeFilter,
     type FilterChip,
+    type SortOption,
     type TypeFilter,
 } from "./useTransactionFilters";
 
@@ -32,6 +34,7 @@ export interface TransactionFiltersProps {
 
     selectedCategory: string;
     selectedAccount: string;
+    sortOption: SortOption;
     tableSearch: string;
     filterDialogOpen: boolean;
     activeOtherFilterCount: number;
@@ -49,6 +52,7 @@ export interface TransactionFiltersProps {
     onTypeFilterChange: (filter: TransactionTabFilter) => void;
     onCategoryChange: (category: TransactionCategory | "all") => void;
     onAccountChange: (account: string) => void;
+    onSortChange: (option: SortOption) => void;
     onSearchChange: (query: string) => void;
 
     onToggleFilterDialog: () => void;
@@ -79,6 +83,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
     typeCounts,
     selectedCategory,
     selectedAccount,
+    sortOption,
     tableSearch,
     filterDialogOpen,
     activeOtherFilterCount,
@@ -92,6 +97,7 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
     onTypeFilterChange,
     onCategoryChange,
     onAccountChange,
+    onSortChange,
     onSearchChange,
     onToggleFilterDialog,
     onCloseFilterDialog,
@@ -186,6 +192,13 @@ export const TransactionFilters: React.FC<TransactionFiltersProps> = ({
                                 { value: "all", label: "All Accounts" },
                                 ...accounts.map((account) => ({ value: account, label: account })),
                             ]}
+                        />
+
+                        <SelectDropdown
+                            aria-label="Sort transactions"
+                            value={sortOption}
+                            onChange={(value) => onSortChange(value as SortOption)}
+                            options={SORT_OPTIONS}
                         />
 
                         <FilterButton

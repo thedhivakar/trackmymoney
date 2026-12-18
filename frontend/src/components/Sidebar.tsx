@@ -1,14 +1,12 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    BarChart3,
     CalendarClock,
     ChartPie,
     HandCoins,
     Home,
     Landmark,
     ReceiptText,
-    Settings,
     Target,
     Users,
     Wallet,
@@ -46,10 +44,6 @@ const TransactionsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <ReceiptText className={className} />;
 
-const ReportsNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <ChartPie className={className} />;
-
 const BudgetsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Wallet className={className} />;
@@ -69,14 +63,6 @@ const GoalsNavIcon: React.FC<{ className?: string }> = ({
 const LoansNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <HandCoins className={className} />;
-
-const AnalyticsNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <BarChart3 className={className} />;
-
-const SettingsNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <Settings className={className} />;
 
 const AdminUsersNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
@@ -127,31 +113,10 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
     },
     {
         id: "loans",
-        label: "Loans / EMI",
+        label: "Loans",
         path: "/loans",
         sectionId: "loans",
         icon: <LoansNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "analytics",
-        label: "Analytics",
-        path: "/analytics",
-        sectionId: "analytics",
-        icon: <AnalyticsNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "settings",
-        label: "Settings",
-        path: "/settings",
-        sectionId: "settings",
-        icon: <SettingsNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "reports",
-        label: "Reports",
-        path: "/reports",
-        sectionId: "reports",
-        icon: <ReportsNavIcon className="h-4 w-4" />,
     },
 ];
 
@@ -224,36 +189,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
         );
     };
 
-    const footerId = isAdmin ? "admin-settings" : "reports";
-    const footerItem = resolvedNavItems.find((item) => item.id === footerId);
-    const primaryNavItems = resolvedNavItems.filter(
-        (item) => item.id !== footerId
-    );
+    const reportsNavItem: SidebarNavItem = {
+        id: "reports",
+        label: "Reports",
+        path: "/reports",
+        sectionId: "reports",
+        icon: <ChartPie className="h-4 w-4" />,
+    };
 
     const sidebarContent = (
-        <aside className="font-inter flex h-full w-[72px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[#3A3428] bg-[#1F1B16] text-[#E7E1D4]">
-            <div>
-                <div
-                    className="flex h-12 items-center justify-center border-b border-[#3A3428]"
-                    title={brandName}
-                >
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#9A6B0A] text-sm font-bold text-white shadow-[0_6px_16px_rgba(154,107,10,0.3)]">
-                        {logoIcon ?? "₹"}
-                    </span>
-                    {showLogoSubtitle && null}
-                </div>
-
-                <nav
-                    aria-label="Primary navigation"
-                    className="space-y-1 px-1 py-3"
-                >
-                    {primaryNavItems.map(renderNavItem)}
-                </nav>
+        <aside className="font-inter flex h-full w-[72px] shrink-0 flex-col border-r border-[#3A3428] bg-[#1F1B16] text-[#E7E1D4]">
+            <div
+                className="flex h-12 shrink-0 items-center justify-center border-b border-[#3A3428]"
+                title={brandName}
+            >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#9A6B0A] text-sm font-bold text-white shadow-[0_6px_16px_rgba(154,107,10,0.3)]">
+                    {logoIcon ?? "₹"}
+                </span>
+                {showLogoSubtitle && null}
             </div>
 
-            {footerItem && (
-                <div className="border-t border-[#3A3428] px-1 py-3">
-                    {renderNavItem(footerItem)}
+            <nav
+                aria-label="Primary navigation"
+                className="min-h-0 flex-1 space-y-1 overflow-y-auto px-1 py-3"
+            >
+                {resolvedNavItems.map(renderNavItem)}
+            </nav>
+
+            {!isAdmin && (
+                <div className="shrink-0 border-t border-[#3A3428] px-1 py-3">
+                    {renderNavItem(reportsNavItem)}
                 </div>
             )}
         </aside>

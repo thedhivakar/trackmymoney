@@ -24,6 +24,7 @@ import {
     toTimeInputValue,
 } from "./transactionUtils";
 import { CATEGORIES as CATEGORY_CATALOG } from "./categoryCatalog";
+import LoadingSpinner from "../ui/LoadingSpinner";
 
 export interface TransactionFormModalProps {
     mode: "add" | "edit";
@@ -856,7 +857,18 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
                             disabled={submitting}
                             className={`h-10 cursor-pointer rounded-xl px-5 text-xs font-semibold text-white shadow-sm transition disabled:opacity-50 ${meta.saveButton}`}
                         >
-                            {submitting ? "Saving..." : actionLabel}
+                            {submitting ? (
+                                <span className="inline-flex items-center justify-center gap-2">
+                                    <LoadingSpinner
+                                        label=""
+                                        className="gap-0"
+                                        spinnerClassName="h-3.5 w-3.5 text-white"
+                                    />
+                                    Saving...
+                                </span>
+                            ) : (
+                                actionLabel
+                            )}
                         </button>
                     </div>
                 </form>
