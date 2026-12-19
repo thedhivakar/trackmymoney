@@ -214,6 +214,7 @@ export const persistBudgets = (
 ): string | null => {
     try {
         localStorage.setItem(storageKey, JSON.stringify(budgets));
+        window.dispatchEvent(new Event("tmm:finance-storage"));
         return null;
     } catch {
         return "Your browser storage is full or unavailable.";

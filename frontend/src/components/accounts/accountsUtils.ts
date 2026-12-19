@@ -191,6 +191,7 @@ export const persistStoredAccounts = (
 ): string | null => {
     try {
         localStorage.setItem(storageKey, JSON.stringify(accounts));
+        window.dispatchEvent(new Event("tmm:finance-storage"));
         return null;
     } catch {
         return "Your browser storage is full or unavailable.";

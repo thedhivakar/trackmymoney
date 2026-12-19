@@ -4,6 +4,7 @@ import { ProfileSummaryCard } from "../components/settings/ProfileSummaryCard";
 import { SettingsForm } from "../components/settings/SettingsForm";
 import { SettingsHeader } from "../components/settings/SettingsHeader";
 import { useSettingsForm } from "../components/settings/useSettingsForm";
+import { WhatsAppSettings } from "../components/settings/WhatsAppSettings";
 
 export interface SettingsPageProps {
     user: AuthUser;
@@ -30,7 +31,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     initials={form.initials}
                 />
 
-                <SettingsForm
+                <div className="space-y-5"><SettingsForm
                     name={form.name}
                     username={form.username}
                     avatarUrl={form.avatarUrl}
@@ -45,7 +46,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     onFileChange={form.handleFileChange}
                     onRemovePhoto={form.handleRemovePhoto}
                     onSubmit={form.handleSubmit}
-                />
+                /><WhatsAppSettings /></div>
             </div>
         </div>
     );

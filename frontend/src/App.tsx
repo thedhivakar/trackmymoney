@@ -36,6 +36,8 @@ import type {
   Transaction,
   UserRole,
 } from "./types/finance";
+import { DEFAULT_BUDGETS_STORAGE_KEY } from "./components/budgets/budgetsUtils";
+import { DEFAULT_ACCOUNTS_STORAGE_KEY } from "./components/accounts/accountsUtils";
 
 interface AppContentProps {
   user: AuthUser | null;
@@ -79,6 +81,37 @@ const AppContent: React.FC<AppContentProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const financeStorageSuffix = encodeURIComponent(user?.id || user?.username || "guest");
+  const budgetsStorageKey = `${DEFAULT_BUDGETS_STORAGE_KEY}_${financeStorageSuffix}`;
+  const accountsStorageKey = `${DEFAULT_ACCOUNTS_STORAGE_KEY}_${financeStorageSuffix}`;
+
+  useEffect(() => {
+    if (!user || user.role === "admin") return;
+    const syncFinanceLists = () => {
+      try {
+        const legacyOwnerKey = "tmm_finance_legacy_owner";
+        const legacyOwner = localStorage.getItem(legacyOwnerKey);
+        if (!localStorage.getItem(budgetsStorageKey) && !localStorage.getItem(accountsStorageKey) && (!legacyOwner || legacyOwner === user.id)) {
+          const legacyBudgets = localStorage.getItem(DEFAULT_BUDGETS_STORAGE_KEY);
+          const legacyAccounts = localStorage.getItem(DEFAULT_ACCOUNTS_STORAGE_KEY);
+          if (legacyBudgets || legacyAccounts) {
+            if (legacyBudgets) localStorage.setItem(budgetsStorageKey, legacyBudgets);
+            if (legacyAccounts) localStorage.setItem(accountsStorageKey, legacyAccounts);
+            localStorage.setItem(legacyOwnerKey, user.id || user.username);
+          }
+        }
+        const budgets = JSON.parse(localStorage.getItem(budgetsStorageKey) || "[]");
+        const accounts = JSON.parse(localStorage.getItem(accountsStorageKey) || "[]");
+        void fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/whatsapp/sync`, {
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ budgets, accounts }),
+        });
+      } catch { /* Ignore unavailable browser storage. */ }
+    };
+    syncFinanceLists();
+    window.addEventListener("tmm:finance-storage", syncFinanceLists);
+    return () => window.removeEventListener("tmm:finance-storage", syncFinanceLists);
+  }, [user, budgetsStorageKey, accountsStorageKey]);
 
   const activeNav: NavSectionId = location.pathname.startsWith("/admin/users")
     ? "admin-users"
@@ -359,7 +392,7 @@ const AppContent: React.FC<AppContentProps> = ({
         <Route
           path="/budgets"
           element={memberOnly(
-            <BudgetsPage transactions={transactions} />
+            <BudgetsPage transactions={transactions} storageKey={budgetsStorageKey} />
           )}
         />
         <Route path="/goals" element={memberOnly(<GoalsPage />)} />
@@ -377,7 +410,7 @@ const AppContent: React.FC<AppContentProps> = ({
         <Route
           path="/accounts"
           element={memberOnly(
-            <AccountsPage transactions={transactions} user={user} />
+            <AccountsPage transactions={transactions} user={user} storageKey={accountsStorageKey} />
           )}
         />
         <Route
