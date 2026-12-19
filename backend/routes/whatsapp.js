@@ -16,13 +16,19 @@ const hashLinkCode = (code) => crypto.createHmac("sha256", process.env.JWT_SECRE
 export async function sendWhatsAppMessage(to, body) {
     const token = process.env.WHATSAPP_ACCESS_TOKEN;
     const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-    if (!token || !phoneId) return;
+    if (!token || !phoneId) {
+        console.error("WhatsApp missing WHATSAPP_ACCESS_TOKEN or WHATSAPP_PHONE_NUMBER_ID");
+        return;
+    }
     const response = await fetch(`https://graph.facebook.com/${graphApiVersion}/${phoneId}/messages`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body } }),
     });
-    if (!response.ok) throw new Error(`WhatsApp send failed (${response.status})`);
+    if (!response.ok) {
+        const details = await response.text().catch(() => "");
+        throw new Error(`WhatsApp send failed (${response.status}): ${details}`);
+    }
 }
 
 export async function sendWhatsAppNotification(to, body) {
@@ -33,9 +39,21 @@ export async function sendWhatsAppNotification(to, body) {
     const response = await fetch(`https://graph.facebook.com/${graphApiVersion}/${phoneId}/messages`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ messaging_product: "whatsapp", to, type: "template", template: { name: templateName, language: { code: process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en" }, components: [{ type: "body", parameters: [{ type: "text", text: body.slice(0, 1024) }] }] } }),
+        body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to,
+            type: "template",
+            template: {
+                name: templateName,
+                language: { code: process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en" },
+                components: [{ type: "body", parameters: [{ type: "text", text: body.slice(0, 1024) }] }],
+            },
+        }),
     });
-    if (!response.ok) throw new Error(`WhatsApp notification failed (${response.status})`);
+    if (!response.ok) {
+        const details = await response.text().catch(() => "");
+        throw new Error(`WhatsApp notification failed (${response.status}): ${details}`);
+    }
 }
 
 function verifySignature(req) {
@@ -77,7 +95,7 @@ async function replyFor(user, text) {
     }
     const rows = await Transaction.find({ userId: user._id }).sort({ date: -1, time: -1, _id: -1 }).lean();
     const today = localDate();
-    const txDate = (tx) => /^\d{4}-\d{2}-\d{2}$/.test(tx.date || "") ? tx.date : "";
+    const txDate = (tx) => (/^\d{4}-\d{2}-\d{2}$/.test(tx.date || "") ? tx.date : "");
     const expenses = (list) => list.filter((tx) => tx.type === "expense" || Number(tx.amount) < 0);
     if (/^(recent|transactions|last transactions)$/.test(command)) {
         const recent = rows.slice(0, 5);
@@ -128,9 +146,10 @@ router.get("/webhook", (req, res) => {
 
 router.post("/webhook", async (req, res) => {
     if (!verifySignature(req)) return res.sendStatus(401);
-    res.sendStatus(200);
     try {
-        const messages = (req.body?.entry || []).flatMap((entry) => (entry.changes || []).flatMap((change) => change.value?.messages || []));
+        const messages = (req.body?.entry || []).flatMap((entry) =>
+            (entry.changes || []).flatMap((change) => change.value?.messages || [])
+        );
         for (const message of messages) {
             if (message.type !== "text") continue;
             const sender = normalizePhone(message.from);
@@ -142,28 +161,35 @@ router.post("/webhook", async (req, res) => {
                     continue;
                 }
                 const hash = hashLinkCode(link[1]);
-                const user = await User.findOne({ whatsappLinkCodeHash: hash, whatsappLinkCodeExpiresAt: { $gt: new Date() } });
-                if (user) {
-                    const alreadyLinked = await User.findOne({ whatsappPhone: sender, _id: { $ne: user._id } });
-                    if (alreadyLinked) {
-                        await sendWhatsAppMessage(sender, "This number is already linked to another TrackMyMoney account. Unlink it there before linking it again.");
-                        continue;
-                    }
-                    user.whatsappPhone = sender;
-                    user.whatsappLinkCodeHash = "";
-                    user.whatsappLinkCodeExpiresAt = null;
-                    await user.save();
-                    await sendWhatsAppMessage(sender, "Your TrackMyMoney account is linked. Send HELP to see what you can ask.");
+                const user = await User.findOne({
+                    whatsappLinkCodeHash: hash,
+                    whatsappLinkCodeExpiresAt: { $gt: new Date() },
+                });
+                if (!user) {
+                    console.error("WhatsApp link mismatch/expired for sender:", sender);
+                    await sendWhatsAppMessage(sender, "That link code is invalid or expired. Generate a new one in TrackMyMoney Settings.");
                     continue;
                 }
-                await sendWhatsAppMessage(sender, "That link code is invalid or expired. Generate a new one in TrackMyMoney Settings.");
+                const alreadyLinked = await User.findOne({ whatsappPhone: sender, _id: { $ne: user._id } });
+                if (alreadyLinked) {
+                    await sendWhatsAppMessage(sender, "This number is already linked to another TrackMyMoney account. Unlink it there before linking it again.");
+                    continue;
+                }
+                user.whatsappPhone = sender;
+                user.whatsappNotifications = true;
+                user.whatsappLinkCodeHash = "";
+                user.whatsappLinkCodeExpiresAt = null;
+                await user.save();
+                await sendWhatsAppMessage(sender, "Your TrackMyMoney account is linked. Send HELP to see what you can ask.");
                 continue;
             }
             const user = await User.findOne({ whatsappPhone: sender });
             if (user) await sendWhatsAppMessage(sender, await replyFor(user, text));
         }
+        return res.sendStatus(200);
     } catch (error) {
         console.error("WhatsApp webhook processing failed:", error.message);
+        return res.sendStatus(200);
     }
 });
 
@@ -175,7 +201,9 @@ router.post("/link-code", requireAuth, async (req, res, next) => {
         user.whatsappLinkCodeExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
         await user.save();
         res.json({ code, expiresInMinutes: 10, businessNumber: process.env.WHATSAPP_DISPLAY_NUMBER || "your TrackMyMoney WhatsApp number" });
-    } catch (error) { next(error); }
+    } catch (error) {
+        next(error);
+    }
 });
 
 router.patch("/preferences", requireAuth, async (req, res, next) => {
@@ -189,21 +217,45 @@ router.patch("/preferences", requireAuth, async (req, res, next) => {
             user.whatsappLinkCodeExpiresAt = null;
         }
         await user.save();
-        res.json({ linked: Boolean(user.whatsappPhone), notifications: user.whatsappNotifications, phone: user.whatsappPhone ? `••••${user.whatsappPhone.slice(-4)}` : "" });
-    } catch (error) { next(error); }
+        res.json({
+            linked: Boolean(user.whatsappPhone),
+            notifications: user.whatsappNotifications,
+            phone: user.whatsappPhone ? `••••${user.whatsappPhone.slice(-4)}` : "",
+        });
+    } catch (error) {
+        next(error);
+    }
 });
 
-router.get("/status", requireAuth, (req, res) => res.json({ linked: Boolean(req.user.whatsappPhone), notifications: req.user.whatsappNotifications, phone: req.user.whatsappPhone ? `••••${req.user.whatsappPhone.slice(-4)}` : "", businessNumber: process.env.WHATSAPP_DISPLAY_NUMBER || "" }));
+router.get("/status", requireAuth, (req, res) =>
+    res.json({
+        linked: Boolean(req.user.whatsappPhone),
+        notifications: req.user.whatsappNotifications,
+        phone: req.user.whatsappPhone ? `••••${req.user.whatsappPhone.slice(-4)}` : "",
+        businessNumber: process.env.WHATSAPP_DISPLAY_NUMBER || "",
+    })
+);
 
 router.post("/sync", requireAuth, async (req, res, next) => {
     try {
         const budgets = Array.isArray(req.body?.budgets) ? req.body.budgets.slice(0, 100) : [];
         const accounts = Array.isArray(req.body?.accounts) ? req.body.accounts.slice(0, 100) : [];
-        const safeBudgets = budgets.map(({ category, limit }) => ({ category: String(category || "").slice(0, 80), limit: Math.max(0, Number(limit) || 0) }));
-        const safeAccounts = accounts.map(({ name, balance, openingBalance }) => ({ name: String(name || "").slice(0, 80), balance: Number.isFinite(Number(balance)) ? Number(balance) : Number(openingBalance) || 0 }));
-        await User.updateOne({ _id: req.user._id }, { $set: { "financeSnapshot.budgets": safeBudgets, "financeSnapshot.accounts": safeAccounts } });
+        const safeBudgets = budgets.map(({ category, limit }) => ({
+            category: String(category || "").slice(0, 80),
+            limit: Math.max(0, Number(limit) || 0),
+        }));
+        const safeAccounts = accounts.map(({ name, balance, openingBalance }) => ({
+            name: String(name || "").slice(0, 80),
+            balance: Number.isFinite(Number(balance)) ? Number(balance) : Number(openingBalance) || 0,
+        }));
+        await User.updateOne(
+            { _id: req.user._id },
+            { $set: { "financeSnapshot.budgets": safeBudgets, "financeSnapshot.accounts": safeAccounts } }
+        );
         res.json({ ok: true });
-    } catch (error) { next(error); }
+    } catch (error) {
+        next(error);
+    }
 });
 
 export default router;
