@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import authRouter from "./routes/auth.js";
 import transactionsRouter from "./routes/transactions.js";
 import adminRouter from "./routes/admin.js";
+import whatsappRouter from "./routes/whatsapp.js";
 import { User } from "./models/User.js";
 import { requireAdmin, requireAuth } from "./middleware/auth.js";
 
@@ -38,6 +39,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/whatsapp", whatsappRouter);
 app.use("/api/transactions", requireAuth, transactionsRouter);
 app.use("/api/admin", requireAuth, requireAdmin, adminRouter);
 

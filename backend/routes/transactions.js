@@ -1,6 +1,8 @@
 import express from "express";
 import mongoose from "mongoose";
 import { Transaction } from "../models/Transaction.js";
+import { User } from "../models/User.js";
+import { sendWhatsAppNotification } from "./whatsapp.js";
 
 const router = express.Router();
 
@@ -136,6 +138,14 @@ router.post("/", async (req, res, next) => {
             amount: signedAmount,
             toAccount,
         });
+
+        if (process.env.WHATSAPP_NOTIFICATION_TEMPLATE) {
+            void User.findById(req.user._id).then((user) => {
+                if (!user?.whatsappPhone || !user.whatsappNotifications) return;
+                return sendWhatsAppNotification(user.whatsappPhone,
+                    `${created.type === "income" ? "Income" : created.type === "expense" ? "Expense" : "Transfer"} recorded: ${created.title} · ₹${Math.round(Math.abs(created.amount)).toLocaleString("en-IN")} · ${created.date}`);
+            }).catch((error) => console.error("WhatsApp transaction notification failed:", error.message));
+        }
 
         res.status(201).json({ transaction: created });
     } catch (err) {

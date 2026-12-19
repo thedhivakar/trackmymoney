@@ -21,6 +21,10 @@ const userSchema = new mongoose.Schema(
         profileDate: { type: String, default: "" },
         lastLoginAt: { type: Date, default: null },
         financeSnapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
+        whatsappPhone: { type: String, default: "", index: true },
+        whatsappLinkCodeHash: { type: String, default: "" },
+        whatsappLinkCodeExpiresAt: { type: Date, default: null },
+        whatsappNotifications: { type: Boolean, default: false },
     },
     { timestamps: true }
 );
