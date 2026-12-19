@@ -46,30 +46,27 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "ACCOUNT",
                 field: "name",
-                minWidth: 260,
-                flex: 1.8,
+                minWidth: 230,
+                flex: 1.5,
                 wrapText: false,
                 cellStyle: {
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "flex-start",
-                    textAlign: "left",
+                    overflow: "hidden",
                 },
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
 
                     return (
-                        <div className="flex h-full w-full min-w-0 items-center justify-start">
-                            <div className="min-w-0 text-left">
-                                <span className="block truncate text-[13px] font-semibold text-[#1C1917]">
-                                    {row.name}
-                                </span>
-                                <span className="block truncate text-[11px] text-[#78716C]">
-                                    {row.institution ||
-                                        (row.manual ? "Manual account" : "Linked account")}
-                                </span>
-                            </div>
+                        <div className="flex h-full w-full min-w-0 flex-col justify-center gap-1 overflow-hidden py-1">
+                            <span className="block truncate text-[13px] font-semibold leading-5 text-[#1C1917]">
+                                {row.name}
+                            </span>
+                            <span className="block truncate text-[11px] leading-4 text-[#78716C]">
+                                {row.institution ||
+                                    (row.manual ? "Manual account" : "Linked account")}
+                            </span>
                         </div>
                     );
                 },
@@ -77,17 +74,18 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "TYPE",
                 field: "type",
-                minWidth: 150,
-                flex: 0.95,
+                minWidth: 125,
+                flex: 0.85,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
+
                     const meta = ACCOUNT_TYPE_META[row.type];
                     const label = row.type === "wallet" ? "UPI/Wallet" : meta.label;
 
                     return (
                         <div className="flex h-full items-center">
-                            <Badge tone="gray" className="min-w-[92px]">
+                            <Badge tone="gray" className="min-w-[92px] whitespace-nowrap">
                                 {label}
                             </Badge>
                         </div>
@@ -97,7 +95,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "NET WORTH",
                 field: "balance",
-                minWidth: 150,
+                minWidth: 145,
                 flex: 1,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
@@ -106,8 +104,10 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                     return (
                         <div className="flex h-full items-center">
                             <span
-                                className={`text-[13.5px] font-bold tabular-nums ${
-                                    row.balance < 0 ? "text-[#A3201A]" : "text-[#1C1917]"
+                                className={`whitespace-nowrap text-[13.5px] font-bold tabular-nums ${
+                                    row.balance < 0
+                                        ? "text-[#A3201A]"
+                                        : "text-[#1C1917]"
                                 }`}
                             >
                                 {row.balance < 0 ? "-" : ""}
@@ -120,16 +120,16 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "MONEY IN",
                 field: "totalIn",
-                minWidth: 130,
-                flex: 0.9,
+                minWidth: 145,
+                flex: 1,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
 
                     return (
-                        <div className="flex h-full items-center gap-1.5">
+                        <div className="flex h-full items-center gap-1.5 whitespace-nowrap">
                             <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-[#0B4F3A]" />
-                            <span className="text-[12.5px] font-semibold tabular-nums text-[#0B4F3A]">
+                            <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#0B4F3A]">
                                 {formatSpacedINR(row.totalIn)}
                             </span>
                         </div>
@@ -139,16 +139,16 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "MONEY OUT",
                 field: "totalOut",
-                minWidth: 130,
-                flex: 0.9,
+                minWidth: 145,
+                flex: 1,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
 
                     return (
-                        <div className="flex h-full items-center gap-1.5">
+                        <div className="flex h-full items-center gap-1.5 whitespace-nowrap">
                             <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#A3201A]" />
-                            <span className="text-[12.5px] font-semibold tabular-nums text-[#A3201A]">
+                            <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#A3201A]">
                                 {formatSpacedINR(row.totalOut)}
                             </span>
                         </div>
@@ -158,7 +158,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "TRANSACTIONS",
                 field: "transactionCount",
-                minWidth: 130,
+                minWidth: 125,
                 flex: 0.8,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
@@ -166,7 +166,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
 
                     return (
                         <div className="flex h-full items-center">
-                            <span className="text-[12.5px] font-semibold tabular-nums text-[#57534E]">
+                            <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#57534E]">
                                 {row.transactionCount}
                             </span>
                         </div>
@@ -176,16 +176,16 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             {
                 headerName: "LAST ACTIVITY",
                 field: "lastActivity",
-                minWidth: 145,
+                minWidth: 155,
                 flex: 1,
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
 
                     return (
-                        <div className="flex h-full items-center gap-1.5 text-[12px] text-[#78716C]">
+                        <div className="flex h-full items-center gap-1.5 whitespace-nowrap text-[12px] text-[#78716C]">
                             <Clock3 className="h-3.5 w-3.5 shrink-0" />
-                            <span className="truncate">
+                            <span className="whitespace-nowrap">
                                 {formatAccountActivity(row.lastActivity)}
                             </span>
                         </div>
@@ -205,6 +205,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                 cellRenderer: (params: ICellRendererParams<AccountSummary>) => {
                     const row = params.data;
                     if (!row) return null;
+
                     const linked = row.transactionCount > 0;
 
                     return (
@@ -214,10 +215,11 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                                 onClick={() => onStartEdit(row)}
                                 aria-label={`Edit ${row.name}`}
                                 title={`Edit ${row.name}`}
-                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[#9A6B0A] transition hover:bg-[#FDF3D7]"
+                                className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[#9A6B0A] transition hover:bg-[#FDF3D7]"
                             >
                                 <Pencil className="h-3.5 w-3.5" />
                             </button>
+
                             <button
                                 type="button"
                                 disabled={linked}
@@ -228,7 +230,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                                         ? "Accounts with transactions cannot be removed"
                                         : `Remove ${row.name}`
                                 }
-                                className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[#A3201A] transition hover:bg-[#FBEAE8] disabled:cursor-not-allowed disabled:opacity-40"
+                                className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[#A3201A] transition hover:bg-[#FBEAE8] disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { MAX_NAME_LENGTH } from "./settingsUtils";
 
 export interface ProfileFieldsProps {
@@ -22,10 +22,7 @@ export const ProfileFields: React.FC<ProfileFieldsProps> = ({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label
-                    htmlFor="settings-name"
-                    className="block text-xs font-semibold text-[#1C1917]"
-                >
+                <label htmlFor="settings-name" className="block text-xs font-semibold text-[#1C1917]">
                     Display name
                 </label>
                 <span className="text-[10.5px] tabular-nums text-[#A8A29E]">
@@ -46,16 +43,11 @@ export const ProfileFields: React.FC<ProfileFieldsProps> = ({
         </div>
 
         <div>
-            <label
-                htmlFor="settings-username"
-                className="mb-1.5 block text-xs font-semibold text-[#1C1917]"
-            >
+            <label htmlFor="settings-username" className="mb-1.5 block text-xs font-semibold text-[#1C1917]">
                 Username
             </label>
             <div className="relative flex items-center">
-                <span className="pointer-events-none absolute left-3.5 text-xs text-[#A8A29E]">
-                    @
-                </span>
+                <span className="pointer-events-none absolute left-3.5 text-xs text-[#A8A29E]">@</span>
                 <input
                     id="settings-username"
                     type="text"
@@ -68,7 +60,7 @@ export const ProfileFields: React.FC<ProfileFieldsProps> = ({
                 />
             </div>
             <p className="mt-1 text-[10.5px] text-[#A8A29E]">
-                3–30 characters · letters, numbers, dots, underscores, hyphens
+                3-30 characters: letters, numbers, dots, underscores, hyphens
             </p>
         </div>
     </div>

@@ -452,7 +452,6 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
     };
 
     const meta = TYPE_META[type];
-    const TypeIcon = meta.icon;
     const actionLabel = mode === "add" ? `Add ${meta.label}` : "Save changes";
 
     return (
@@ -460,20 +459,15 @@ export const TransactionFormModal: React.FC<TransactionFormModalProps> = ({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 backdrop-blur-[2px] sm:p-4"
             onClick={onClose}
         >
-            <div
-                className="font-inter flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white text-[#1C1917] shadow-2xl sm:max-h-[90vh] sm:rounded-3xl"
-                onClick={(e) => e.stopPropagation()}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="transaction-modal-title"
-            >
+<div
+    className="font-inter flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white text-[#1C1917] shadow-2xl sm:max-h-[90vh] sm:rounded-3xl"
+    onClick={(e) => e.stopPropagation()}
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="transaction-modal-title"
+>
                 <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#EFECE4] px-4 py-3.5 sm:px-5 sm:py-4">
                     <div className="flex min-w-0 items-center gap-3">
-                        <span
-                            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${meta.iconBox}`}
-                        >
-                            <TypeIcon className="h-5 w-5" />
-                        </span>
                         <div className="min-w-0">
                             <h2
                                 id="transaction-modal-title"

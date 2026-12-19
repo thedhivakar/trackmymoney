@@ -102,7 +102,7 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({
                             className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white/70 object-cover"
                         />
                     ) : (
-                        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-2 border-white/70 bg-[#9A6B0A] text-xl font-bold text-white">
+                        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-[#E7DFC8] bg-[#ECEAE5] text-xl font-semibold text-[#57534E]">
                             {initials}
                         </span>
                     )}

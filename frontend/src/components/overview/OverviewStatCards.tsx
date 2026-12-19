@@ -1,10 +1,5 @@
-import React from "react";
-import {
-    ArrowDownRight,
-    ArrowUpRight,
-    ReceiptText,
-    Wallet,
-} from "lucide-react";
+﻿import React from "react";
+import { ReceiptText, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import type { AuthUser } from "../../types/finance";
 import { formatSpacedINR } from "../transactions/transactionUtils";
 import type { OverviewStats } from "./overviewUtils";
@@ -19,27 +14,18 @@ interface StatItemProps {
     value: string;
     hint: string;
     icon: React.ReactNode;
-    iconBox: string;
+    iconColor: string;
     valueColor: string;
     align?: "left" | "right";
+    className?: string;
 }
 
 const getInitials = (user?: AuthUser | null): string => {
     const name = user?.name?.trim();
-    if (name) {
-        const parts = name.split(/\s+/).filter(Boolean);
-        if (parts.length >= 2) {
-            return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-        }
-        return name.slice(0, 2).toUpperCase();
-    }
-
+    if (name) return name[0].toUpperCase();
     const username = user?.username?.trim().replace(/^@/, "");
-    if (username) {
-        return username.slice(0, 2).toUpperCase();
-    }
-
-    return "AC";
+    if (username) return username[0].toUpperCase();
+    return "U";
 };
 
 const StatItem: React.FC<StatItemProps> = ({
@@ -47,21 +33,17 @@ const StatItem: React.FC<StatItemProps> = ({
     value,
     hint,
     icon,
-    iconBox,
+    iconColor,
     valueColor,
     align = "left",
+    className = "",
 }) => {
     const alignRight = align === "right";
-
     return (
         <div
-            className={`flex items-center gap-3 ${
-                alignRight ? "sm:flex-row-reverse sm:text-right" : ""
-            }`}
+            className={`flex items-start gap-2.5 ${alignRight ? "sm:flex-row-reverse sm:text-right" : ""} ${className}`}
         >
-            <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconBox}`}
-            >
+            <span className={`mt-0.5 shrink-0 ${iconColor}`}>
                 {icon}
             </span>
             <div className={alignRight ? "sm:items-end" : ""}>
@@ -96,41 +78,42 @@ export const OverviewStatCards: React.FC<OverviewStatCardsProps> = ({
     const year = new Date().getFullYear();
 
     return (
-        <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs sm:p-6">
-            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_auto_1fr]">
-                <div className="order-2 space-y-5 lg:order-1">
+        <section className="mt-14 rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs sm:p-6">
+            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-0">
+                <div className="order-2 lg:order-1 lg:border-r lg:border-[#EAE5DA]/60">
                     <StatItem
                         label="Total Income"
                         value={formatSpacedINR(totalIncome)}
                         hint={`This year · ${transactionCount} transactions`}
-                        icon={<ArrowUpRight className="h-4 w-4" />}
-                        iconBox="bg-[#FEF3C7] text-[#B45309]"
+                        icon={<TrendingUp className="h-4 w-4" />}
+                        iconColor="text-[#0B4F3A]"
                         valueColor="text-[#1C1917]"
                         align="right"
+                        className="lg:pr-8 lg:pb-5"
                     />
-                    <div className="hidden h-px bg-[#F1EDE4] lg:block" />
+                    <div className="my-5 h-px bg-[#EAE5DA]/60 lg:my-0" />
                     <StatItem
                         label="Total Expenses"
                         value={formatSpacedINR(totalExpenses)}
                         hint="This year · across all categories"
-                        icon={<ArrowDownRight className="h-4 w-4" />}
-                        iconBox="bg-[#FEE2E2] text-[#DC2626]"
+                        icon={<TrendingDown className="h-4 w-4" />}
+                        iconColor="text-[#A3201A]"
                         valueColor="text-[#1C1917]"
                         align="right"
+                        className="lg:pt-5 lg:pr-8"
                     />
                 </div>
 
-                <div className="order-1 flex flex-col items-center text-center lg:order-2 lg:px-8">
-                    <div className="relative">
-                        <div className="absolute -inset-1 rounded-full bg-gradient-to-b from-[#F4E3B2] to-[#E7E2D8]" />
+                <div className="order-1 -mt-20 flex flex-col items-center text-center sm:-mt-24 lg:order-2 lg:px-10">
+                    <div className="rounded-full bg-gradient-to-b from-[#F4E3B2] to-[#E7E2D8] p-1 shadow-md">
                         {user?.avatarUrl ? (
                             <img
                                 src={user.avatarUrl}
                                 alt={displayName}
-                                className="relative h-24 w-24 rounded-full border-4 border-white object-cover shadow-sm sm:h-28 sm:w-28"
+                                className="h-24 w-24 rounded-full object-cover sm:h-28 sm:w-28"
                             />
                         ) : (
-                            <span className="relative grid h-24 w-24 place-items-center rounded-full border-4 border-white bg-[#9A6B0A] text-2xl font-bold text-white shadow-sm sm:h-28 sm:w-28">
+                            <span className="grid h-24 w-24 place-items-center rounded-full bg-[#ECEAE5] text-2xl font-semibold text-[#57534E] sm:h-28 sm:w-28">
                                 {initials}
                             </span>
                         )}
@@ -141,12 +124,13 @@ export const OverviewStatCards: React.FC<OverviewStatCardsProps> = ({
                     <p className="mt-0.5 text-[11px] text-[#A8A29E]">
                         {username ? `@${username}` : "Track My Money"}
                     </p>
-                    <span className="mt-3 inline-flex items-center rounded-full border border-[#F4E3B2] bg-[#FDF9EF] px-3 py-1 text-[10px] font-semibold tracking-wide text-[#9A6B0A] uppercase">
+                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#F4E3B2] bg-[#FDF9EF] px-3 py-1 text-[10px] font-semibold tracking-wide text-[#9A6B0A] uppercase">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#9A6B0A]" />
                         {year} overview
                     </span>
                 </div>
 
-                <div className="order-3 space-y-5">
+                <div className="order-3 lg:border-l lg:border-[#EAE5DA]/60">
                     <StatItem
                         label="Net Savings"
                         value={`${netSavings < 0 ? "-" : ""}${formatSpacedINR(netSavings)}`}
@@ -156,19 +140,21 @@ export const OverviewStatCards: React.FC<OverviewStatCardsProps> = ({
                                 : "This year · what you kept"
                         }
                         icon={<Wallet className="h-4 w-4" />}
-                        iconBox="bg-[#DCFCE7] text-[#15803D]"
+                        iconColor="text-[#0B4F3A]"
                         valueColor="text-[#1C1917]"
                         align="left"
+                        className="lg:pb-5 lg:pl-8"
                     />
-                    <div className="hidden h-px bg-[#F1EDE4] lg:block" />
+                    <div className="my-5 h-px bg-[#EAE5DA]/60 lg:my-0" />
                     <StatItem
                         label="Savings Rate"
                         value={`${savingsRate}%`}
                         hint="This year · share of income saved"
                         icon={<ReceiptText className="h-4 w-4" />}
-                        iconBox="bg-[#E0E7FF] text-[#4338CA]"
+                        iconColor="text-[#9A6B0A]"
                         valueColor="text-[#1C1917]"
                         align="left"
+                        className="lg:pt-5 lg:pl-8"
                     />
                 </div>
             </div>

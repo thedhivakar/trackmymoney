@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import Sidebar from "./Sidebar";
 import TopNavbar from "./TopNavbar";
+import AICoachWidget from "./aicoach/AICoachWidget";
 import type { AuthUser, NavSectionId, Transaction } from "../types/finance";
 
 export interface AppShellProps {
@@ -21,7 +22,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     onSearchChange,
     onSelectNav,
     onLogout,
-    transactions: _transactions = [],
+    transactions = [],
     children,
 }) => {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -44,12 +45,15 @@ export const AppShell: React.FC<AppShellProps> = ({
                     onSearchChange={onSearchChange ?? (() => undefined)}
                     onLogout={onLogout}
                     onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+                    transactions={transactions}
                 />
 
                 <div className="app-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
                     {children}
                 </div>
             </main>
+
+            <AICoachWidget transactions={transactions} />
         </div>
     );
 };

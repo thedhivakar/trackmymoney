@@ -1,9 +1,8 @@
-import React from "react";
+﻿import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
     CalendarClock,
     ChartPie,
-    HandCoins,
     Home,
     Landmark,
     ReceiptText,
@@ -60,10 +59,6 @@ const GoalsNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Target className={className} />;
 
-const LoansNavIcon: React.FC<{ className?: string }> = ({
-    className = "h-4 w-4",
-}) => <HandCoins className={className} />;
-
 const AdminUsersNavIcon: React.FC<{ className?: string }> = ({
     className = "h-4 w-4",
 }) => <Users className={className} />;
@@ -110,13 +105,6 @@ const DEFAULT_NAV_ITEMS: SidebarNavItem[] = [
         path: "/accounts",
         sectionId: "accounts",
         icon: <AccountsNavIcon className="h-4 w-4" />,
-    },
-    {
-        id: "loans",
-        label: "Loans",
-        path: "/loans",
-        sectionId: "loans",
-        icon: <LoansNavIcon className="h-4 w-4" />,
     },
 ];
 

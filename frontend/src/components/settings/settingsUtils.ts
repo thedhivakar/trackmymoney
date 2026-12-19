@@ -1,4 +1,4 @@
-import type { AuthUser, ProfilePreferences } from "../../types/finance";
+﻿import type { AuthUser, ProfilePreferences } from "../../types/finance";
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 export const MAX_NAME_LENGTH = 50;
@@ -6,12 +6,15 @@ export const PASSWORD_MIN_LENGTH = 6;
 export const USERNAME_REGEX = /^[a-z0-9._-]{3,30}$/;
 
 export const USERNAME_HINT =
-    "Username must be 3–30 characters (letters, numbers, dots, underscores, or hyphens).";
+    "Username must be 3-30 characters (letters, numbers, dots, underscores, or hyphens).";
 export const PASSWORD_HINT = `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
-export const NAME_HINT = `Display name must be 1–${MAX_NAME_LENGTH} characters.`;
+export const NAME_HINT = `Display name must be 1-${MAX_NAME_LENGTH} characters.`;
 
-export const getInitials = (name: string): string =>
-    (name.trim() || "U").slice(0, 2).toUpperCase();
+export const getInitials = (name: string): string => {
+    const clean = (name || "").trim();
+    if (!clean) return "U";
+    return clean[0].toUpperCase();
+};
 
 export const getAvatarValidationError = (file: File): string | null => {
     if (!file.type.startsWith("image/")) {
@@ -40,34 +43,40 @@ export const buildPreferencesDiff = (
     user: AuthUser,
     values: SettingsFormValues
 ): PreferencesDiff => {
-    const currentName = (user.name || "").trim();
-    const currentUsername = (user.username || "").trim().toLowerCase();
-    const currentAvatar = user.avatarUrl || null;
-    const currentPassword = user.password || "";
-
-    const passwordChanged = values.password !== currentPassword;
-
     const payload: ProfilePreferences = {};
     const changedLabels: string[] = [];
 
-    if (values.name !== currentName) {
-        payload.name = values.name;
-        changedLabels.push("Display Name");
+    const cleanName = values.name.trim();
+    const cleanUsername = values.username.trim().toLowerCase();
+    const cleanPassword = values.password;
+
+    if (cleanName !== (user.name || "")) {
+        payload.name = cleanName;
+        changedLabels.push("Name");
     }
-    if (values.username !== currentUsername) {
-        payload.username = values.username;
+
+    if (cleanUsername !== (user.username || "")) {
+        payload.username = cleanUsername;
         changedLabels.push("Username");
     }
-    if (values.avatarUrl !== currentAvatar) {
-        payload.avatarUrl = values.avatarUrl;
-        changedLabels.push("Profile Photo");
-    }
-    if (passwordChanged) {
-        payload.password = values.password;
+
+    if (cleanPassword) {
+        payload.password = cleanPassword;
         changedLabels.push("Password");
     }
 
-    return { payload, changedLabels, passwordChanged };
+    const nextAvatar = values.avatarUrl || null;
+    const currentAvatar = user.avatarUrl || null;
+    if (nextAvatar !== currentAvatar) {
+        payload.avatarUrl = nextAvatar;
+        changedLabels.push("Photo");
+    }
+
+    return {
+        payload,
+        changedLabels,
+        passwordChanged: Boolean(cleanPassword),
+    };
 };
 
 export interface PasswordStrength {
@@ -173,9 +182,7 @@ export const loadDevicePreferences = (
     }
 };
 
-/**
- * Persists device preferences and returns a human-readable error, if any.
- */
+/** Persists device preferences and returns a human-readable error, if any. */
 export const persistDevicePreferences = (
     storageKey: string,
     preferences: DevicePreferences
@@ -192,33 +199,27 @@ export const formatAccountDate = (
     value?: string | Date | null
 ): string | null => {
     if (!value) return null;
-
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return null;
-
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
         month: "short",
-        day: "numeric",
         year: "numeric",
     }).format(date);
 };
 
-export const getAccountAgeLabel = (
-    profileDate?: string | null
-): string | null => {
-    const created = formatAccountDate(profileDate);
-    if (!created) return null;
+export const getAccountAgeLabel = (value?: string | null): string | null => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
 
-    const start = new Date(profileDate as string);
-    if (Number.isNaN(start.getTime())) return created;
-
-    const days = Math.max(
-        0,
-        Math.floor((Date.now() - start.getTime()) / (1000 * 60 * 60 * 24))
-    );
+    const now = new Date();
+    const diffMs = Math.max(0, now.getTime() - date.getTime());
+    const days = Math.floor(diffMs / 86_400_000);
 
     if (days < 1) return "Joined today";
-    if (days < 30) return `Joined ${days} day${days === 1 ? "" : "s"} ago`;
+    if (days === 1) return "Joined 1 day ago";
+    if (days < 30) return `Joined ${days} days ago`;
 
     const months = Math.floor(days / 30);
     if (months < 12) return `Joined ${months} month${months === 1 ? "" : "s"} ago`;

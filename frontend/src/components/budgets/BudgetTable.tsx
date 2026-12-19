@@ -115,7 +115,7 @@ export const BudgetTable: React.FC<BudgetTableProps> = ({
                     if (!row) return null;
 
                     return (
-                        <span className="text-[13px] font-semibold tabular-nums text-[#A3201A]">
+                        <span className="text-[13px] font-semibold tabular-nums text-black">
                             {formatSpacedINR(row.spent)}
                         </span>
                     );
@@ -129,15 +129,10 @@ export const BudgetTable: React.FC<BudgetTableProps> = ({
                 cellRenderer: (params: ICellRendererParams<BudgetTableRow>) => {
                     const row = params.data;
                     if (!row) return null;
-                    const negative = row.progress.remaining < 0;
-
                     return (
                         <span
-                            className={`text-[13px] font-semibold tabular-nums ${
-                                negative ? "text-[#A3201A]" : "text-[#0B4F3A]"
-                            }`}
+                            className="text-[13px] font-semibold tabular-nums text-black"
                         >
-                            {negative ? "-" : ""}
                             {formatSpacedINR(Math.abs(row.progress.remaining))}
                         </span>
                     );

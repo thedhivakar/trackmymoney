@@ -72,7 +72,7 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                 hint={`${usedPercent}% of budget · ${monthLabel}`}
                 icon={<TrendingDown className="h-4 w-4" />}
                 iconBox="bg-[#FBEAE8] text-[#A3201A]"
-                valueColor="text-[#A3201A]"
+                valueColor="text-black"
             />
             <StatCard
                 label={remaining < 0 ? "Over Budget" : "Remaining"}
@@ -86,7 +86,7 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                 }
                 icon={<PiggyBank className="h-4 w-4" />}
                 iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
-                valueColor={remaining < 0 ? "text-[#A3201A]" : "text-[#0B4F3A]"}
+                valueColor={remaining < 0 ? "text-black" : "text-[#1C1917]"}
             />
             <StatCard
                 label="Over Budget"

@@ -35,19 +35,13 @@ export const ReportPage: React.FC<ReportPageProps> = ({
     user,
 }) => {
     const {
-        availableYears,
-        availableMonths,
         effectiveYear,
-        effectiveMonth,
         monthlySummary,
         filteredTransactions,
         comparisonTransactions,
         comparisonLabel,
         periodLabel,
         hasActiveFilter,
-        handleYearChange,
-        handleMonthChange,
-        resetFilters,
     } = useReportFilters(transactions ?? []);
 
     const {
@@ -183,16 +177,8 @@ export const ReportPage: React.FC<ReportPageProps> = ({
 
             <div className="print:hidden">
                 <ReportHeader
-                    availableYears={availableYears}
-                    availableMonths={availableMonths}
-                    effectiveYear={effectiveYear}
-                    effectiveMonth={effectiveMonth}
-                    hasActiveFilter={hasActiveFilter}
                     exportDisabled={filteredTransactions.length === 0}
-                    onYearChange={handleYearChange}
-                    onMonthChange={handleMonthChange}
-                    onResetFilters={resetFilters}
-                    onExport={handleExport}
+                    onExportPdf={handleExport}
                     onPrint={handlePrint}
                 />
             </div>
