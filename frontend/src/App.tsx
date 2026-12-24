@@ -11,6 +11,7 @@ import AppShell from "./components/AppShell";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import OverviewPage from "./pages/OverviewPage";
 import CalendarPage from "./pages/CalendarPage";
 import TransactionPage from "./pages/TransactionPage";
@@ -36,8 +37,7 @@ import type {
   Transaction,
   UserRole,
 } from "./types/finance";
-import { DEFAULT_BUDGETS_STORAGE_KEY } from "./components/budgets/budgetsUtils";
-import { DEFAULT_ACCOUNTS_STORAGE_KEY } from "./components/accounts/accountsUtils";
+import { restoreUserData, syncFinanceSnapshot } from "./utils/restoreUserData";
 
 interface AppContentProps {
   user: AuthUser | null;
@@ -47,6 +47,7 @@ interface AppContentProps {
     password: string,
     role?: UserRole
   ) => Promise<AuthUser>;
+  onGoogleLogin: (credential: string) => Promise<AuthUser>;
   onRegister: (
     name: string,
     username: string,
@@ -67,6 +68,7 @@ const AppContent: React.FC<AppContentProps> = ({
   user,
   authLoading,
   onLogin,
+  onGoogleLogin,
   onRegister,
   onLogout,
   onUpdatePreferences,
@@ -82,36 +84,16 @@ const AppContent: React.FC<AppContentProps> = ({
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const financeStorageSuffix = encodeURIComponent(user?.id || user?.username || "guest");
-  const budgetsStorageKey = `${DEFAULT_BUDGETS_STORAGE_KEY}_${financeStorageSuffix}`;
-  const accountsStorageKey = `${DEFAULT_ACCOUNTS_STORAGE_KEY}_${financeStorageSuffix}`;
+  const budgetsStorageKey = `tmm_budgets_v1_${financeStorageSuffix}`;
+  const accountsStorageKey = `tmm_accounts_v1_${financeStorageSuffix}`;
 
   useEffect(() => {
     if (!user || user.role === "admin") return;
-    const syncFinanceLists = () => {
-      try {
-        const legacyOwnerKey = "tmm_finance_legacy_owner";
-        const legacyOwner = localStorage.getItem(legacyOwnerKey);
-        if (!localStorage.getItem(budgetsStorageKey) && !localStorage.getItem(accountsStorageKey) && (!legacyOwner || legacyOwner === user.id)) {
-          const legacyBudgets = localStorage.getItem(DEFAULT_BUDGETS_STORAGE_KEY);
-          const legacyAccounts = localStorage.getItem(DEFAULT_ACCOUNTS_STORAGE_KEY);
-          if (legacyBudgets || legacyAccounts) {
-            if (legacyBudgets) localStorage.setItem(budgetsStorageKey, legacyBudgets);
-            if (legacyAccounts) localStorage.setItem(accountsStorageKey, legacyAccounts);
-            localStorage.setItem(legacyOwnerKey, user.id || user.username);
-          }
-        }
-        const budgets = JSON.parse(localStorage.getItem(budgetsStorageKey) || "[]");
-        const accounts = JSON.parse(localStorage.getItem(accountsStorageKey) || "[]");
-        void fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/whatsapp/sync`, {
-          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ budgets, accounts }),
-        });
-      } catch { /* Ignore unavailable browser storage. */ }
-    };
-    syncFinanceLists();
-    window.addEventListener("tmm:finance-storage", syncFinanceLists);
-    return () => window.removeEventListener("tmm:finance-storage", syncFinanceLists);
-  }, [user, budgetsStorageKey, accountsStorageKey]);
+    restoreUserData(user);
+    syncFinanceSnapshot();
+    window.addEventListener("tmm:finance-storage", syncFinanceSnapshot);
+    return () => window.removeEventListener("tmm:finance-storage", syncFinanceSnapshot);
+  }, [user]);
 
   const activeNav: NavSectionId = location.pathname.startsWith("/admin/users")
     ? "admin-users"
@@ -207,10 +189,13 @@ const AppContent: React.FC<AppContentProps> = ({
             />
           }
         />
-        <Route path="/login" element={<LoginPage onLogin={onLogin} />} />
+        <Route
+          path="/login"
+          element={<LoginPage onLogin={onLogin} onGoogleLogin={onGoogleLogin} />}
+        />
         <Route
           path="/admin/login"
-          element={<LoginPage onLogin={onLogin} initialRole="admin" />}
+          element={<LoginPage onLogin={onLogin} onGoogleLogin={onGoogleLogin} initialRole="admin" />}
         />
         <Route
           path="/admin"
@@ -222,8 +207,9 @@ const AppContent: React.FC<AppContentProps> = ({
         />
         <Route
           path="/signup"
-          element={<SignupPage onRegister={onRegister} />}
+          element={<SignupPage onRegister={onRegister} onGoogleLogin={onGoogleLogin} />}
         />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
@@ -476,7 +462,9 @@ export function App() {
       .then((profile) => {
         if (!active) return;
         if (profile) {
-          setUser({ ...profile, password: "" });
+          const normalized = { ...profile, password: "" };
+          restoreUserData(normalized);
+          setUser(normalized);
           if (profile.role === "admin") {
             setTransactions([]);
             setError(null);
@@ -511,6 +499,7 @@ export function App() {
     ): Promise<AuthUser> => {
       const loggedIn = await authApi.login(username, password, role);
       const normalized: AuthUser = { ...loggedIn, password: "" };
+      restoreUserData(normalized);
       setUser(normalized);
       if (normalized.role === "admin") {
         setTransactions([]);
@@ -524,6 +513,21 @@ export function App() {
     [loadTransactions]
   );
 
+  const handleGoogleLogin = useCallback(async (credential: string): Promise<AuthUser> => {
+    const loggedIn = await authApi.google(credential);
+    const normalized: AuthUser = { ...loggedIn, password: "" };
+    restoreUserData(normalized);
+    setUser(normalized);
+    if (normalized.role === "admin") {
+      setTransactions([]);
+      setError(null);
+      setLoading(false);
+    } else {
+      await loadTransactions();
+    }
+    return normalized;
+  }, [loadTransactions]);
+
   const handleRegister = useCallback(
     async (
       name: string,
@@ -532,11 +536,12 @@ export function App() {
     ): Promise<AuthUser> => {
       const created = await authApi.register(name, username, password);
       const normalized: AuthUser = { ...created, password: "" };
+      restoreUserData(normalized);
       setUser(normalized);
-      setTransactions([]);
+      await loadTransactions();
       return normalized;
     },
-    []
+    [loadTransactions]
   );
 
   const handleLogout = useCallback(async () => {
@@ -589,6 +594,7 @@ export function App() {
         user={user}
         authLoading={authLoading}
         onLogin={handleLogin}
+        onGoogleLogin={handleGoogleLogin}
         onRegister={handleRegister}
         onLogout={handleLogout}
         onUpdatePreferences={handleUpdatePreferences}

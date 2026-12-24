@@ -4,9 +4,23 @@ import type {
     UserRole,
 } from "../types/finance";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "";
+export const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
 export const authApi = {
+    async googleConfig(): Promise<{
+        enabled: boolean;
+        mode: "redirect" | "gis" | "none";
+        clientId: string;
+    }> {
+        const res = await fetch(`${API_BASE}/api/auth/google/config`, {
+            credentials: "include",
+        });
+        if (!res.ok) {
+            return { enabled: false, mode: "none", clientId: "" };
+        }
+        return res.json();
+    },
+
     async me(): Promise<AuthUser | null> {
         const res = await fetch(`${API_BASE}/api/auth/me`, {
             credentials: "include",
@@ -65,6 +79,56 @@ export const authApi = {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
             throw new Error(data?.message || "Failed to save settings.");
+        }
+        return data?.user ?? data;
+    },
+
+    async google(credential: string): Promise<AuthUser> {
+        const res = await fetch(`${API_BASE}/api/auth/google`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ credential }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data?.message || "Google sign-in failed.");
+        }
+        return data?.user ?? data;
+    },
+
+    async forgotPassword(identifier: string): Promise<{
+        message: string;
+        delivery?: "email" | "local";
+        recoveryCode?: string;
+    }> {
+        const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ username: identifier }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data?.message || "Could not create a recovery code.");
+        }
+        return data;
+    },
+
+    async resetPassword(
+        identifier: string,
+        code: string,
+        password: string
+    ): Promise<AuthUser> {
+        const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ username: identifier, code, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data?.message || "Could not reset your password.");
         }
         return data?.user ?? data;
     },

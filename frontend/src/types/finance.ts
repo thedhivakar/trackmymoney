@@ -46,6 +46,13 @@ export interface AuthUser {
     profileDate?: string;
     lastLoginAt?: string | Date | null;
     createdAt?: string | Date | null;
+    financeSnapshot?: {
+        budgets?: unknown[];
+        accounts?: unknown[];
+        goals?: unknown[];
+        bills?: unknown[];
+        loans?: unknown[];
+    };
 }
 
 export interface ProfilePreferences {

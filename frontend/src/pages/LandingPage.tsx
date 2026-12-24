@@ -1,16 +1,21 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
     ArrowRight,
+    Bot,
     ChartColumn,
     Check,
     ChevronDown,
     Clapperboard,
-    Coins,
+    Copy,
     Download,
     Filter,
     Gauge,
     HeartPulse,
+    Link2,
+    Loader2,
+    MessageCircle,
     PiggyBank,
     Play,
     Plus,
@@ -24,7 +29,6 @@ import {
     X,
 } from "lucide-react";
 
-const LOGO_SRC = encodeURI("/logo.png");
 const DEMO_VIDEO_SRC = encodeURI("/promo.mp4");
 
 export interface LandingPageProps {
@@ -35,7 +39,7 @@ export interface LandingPageProps {
 const FEATURES = [
     {
         icon: Receipt,
-        title: "Expense tracking",
+        title: "Add your transactions",
         description:
             "Log income and spending in seconds, with categories, accounts, notes and a searchable history.",
     },
@@ -58,37 +62,22 @@ const FEATURES = [
             "Mark any transaction as monthly. Rent, subscriptions and loan EMIs add themselves on time.",
     },
     {
+        icon: Bot,
+        title: "AI savings assistant",
+        description:
+            "An AI bot studies your spending and suggests smarter ways to save more every month.",
+    },
+    {
         icon: ChartColumn,
         title: "Reports & export",
         description:
             "See six months of income vs spending, then export to CSV or print a clean PDF report.",
     },
-    {
-        icon: Coins,
-        title: "Any currency",
-        description:
-            "Switch between INR, USD, EUR, GBP, JPY and more. Light and dark themes included.",
-    },
 ];
 
-const STEPS = [
-    {
-        step: "1",
-        title: "Create your account",
-        description: "Sign up in under a minute, or jump straight in to start tracking.",
-    },
-    {
-        step: "2",
-        title: "Add your transactions",
-        description: "Type them in, or import a CSV file you already have.",
-    },
-    {
-        step: "3",
-        title: "See where you stand",
-        description:
-            "Your overview, budgets and reports update instantly with a health score and tips.",
-    },
-];
+
+
+
 
 const PLANS = [
     {
@@ -166,8 +155,129 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         null
     );
     const [openFaq, setOpenFaq] = useState<string | null>(null);
-    const [logoBroken, setLogoBroken] = useState(false);
     const [isVideoOpen, setIsVideoOpen] = useState(false);
+    const [counterProgress, setCounterProgress] = useState(0);
+
+    useEffect(() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            setCounterProgress(1);
+            return;
+        }
+
+        let frame = 0;
+        const startedAt = performance.now();
+        const duration = 1500;
+        const animate = (now: number) => {
+            const progress = Math.min((now - startedAt) / duration, 1);
+            setCounterProgress(1 - Math.pow(1 - progress, 3));
+            if (progress < 1) frame = requestAnimationFrame(animate);
+        };
+        frame = requestAnimationFrame(animate);
+        return () => cancelAnimationFrame(frame);
+    }, []);
+
+    // Sequential icon-jump flow across all 6 feature cards and the WhatsApp hub.
+    const featureFlowRef = useRef<HTMLDivElement | null>(null);
+    const flowTargetRefs = useRef<(HTMLDivElement | null)[]>([]);
+    const [flowActive, setFlowActive] = useState(false);
+    const [flowIndex, setFlowIndex] = useState(-1);
+
+    const measureFlow = useCallback(() => {
+        const container = featureFlowRef.current;
+        if (!container) return;
+    }, []);
+
+    useEffect(() => {
+        const node = featureFlowRef.current;
+        if (!node) return;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    measureFlow();
+                    setFlowActive(true);
+                } else {
+                    setFlowActive(false);
+                    setFlowIndex(-1);
+                }
+            },
+            { threshold: 0.15 }
+        );
+        observer.observe(node);
+        window.addEventListener("resize", measureFlow);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", measureFlow);
+        };
+    }, [measureFlow]);
+
+    useEffect(() => {
+        if (!flowActive) return;
+        setFlowIndex(0);
+        const timer = window.setInterval(() => {
+            setFlowIndex((prev) => (prev + 1) % (FEATURES.length + 1));
+        }, 1050);
+        return () => window.clearInterval(timer);
+    }, [flowActive]);
+
+    // WhatsApp hub connect state.
+    const [waBusy, setWaBusy] = useState(false);
+    const [waCode, setWaCode] = useState("");
+    const [waBusiness, setWaBusiness] = useState("");
+    const [waLinked, setWaLinked] = useState(false);
+
+    useEffect(() => {
+        fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/whatsapp/status`, {
+            credentials: "include",
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (data?.linked) setWaLinked(true);
+            })
+            .catch(() => {});
+    }, []);
+
+    const handleConnectWhatsApp = async () => {
+        setWaBusy(true);
+        try {
+            const res = await fetch(
+                `${import.meta.env.VITE_API_URL ?? ""}/api/whatsapp/link-code`,
+                { method: "POST", credentials: "include" }
+            );
+            if (res.status === 401) {
+                toast.info("Sign in to connect WhatsApp", {
+                    description: "Log in first, then generate your link code.",
+                });
+                navigate("/login");
+                return;
+            }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data?.message || "Could not create a link code.");
+            }
+            setWaCode(data.code || "");
+            setWaBusiness(data.businessNumber || "");
+            toast.success("Link code ready", {
+                description: "Send it on WhatsApp to finish connecting.",
+            });
+        } catch (err) {
+            toast.error("Could not connect WhatsApp", {
+                description: err instanceof Error ? err.message : "Please try again.",
+            });
+        } finally {
+            setWaBusy(false);
+        }
+    };
+
+    const copyLinkMessage = () => {
+        const text = `LINK ${waCode}`;
+        navigator.clipboard?.writeText(text).then(
+            () => toast.success("Copied", { description: text }),
+            () => toast.info("Copy manually", { description: text })
+        );
+    };
+
+    const formatCounter = (value: number) =>
+        Math.round(value * counterProgress).toLocaleString("en-IN");
 
     const leftFaqs = FAQS.filter((_, idx) => idx % 2 === 0);
     const rightFaqs = FAQS.filter((_, idx) => idx % 2 === 1);
@@ -225,18 +335,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         href="#"
                         className="flex items-center gap-2.5 text-[17px] font-bold whitespace-nowrap text-[#1d1809]"
                     >
-                        {!logoBroken ? (
-                            <img
-                                src={LOGO_SRC}
-                                alt=""
-                                onError={() => setLogoBroken(true)}
-                                className="h-[48px] w-[48px] shrink-0 object-contain"
-                            />
-                        ) : (
-                            <span className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#e1a800] to-[#6f4700] text-[20px] font-extrabold text-white">
-                                ₹
-                            </span>
-                        )}
+                        <span className="relative grid h-[44px] w-[44px] shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#e1a800] to-[#6f4700] text-white shadow-[0_6px_14px_rgba(154,99,0,0.22)]">
+                            <Wallet className="h-[23px] w-[23px]" strokeWidth={2.2} />
+                        </span>
                         <span className="hidden sm:inline">TrackMyMoney</span>
                     </a>
 
@@ -279,22 +380,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <section className="relative overflow-hidden pt-10 pb-[50px]">
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-20 -right-[140px] z-0 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,#ffe599_0%,rgba(255,229,153,0)_70%)]"
+                    className="pointer-events-none absolute -top-20 -right-[140px] z-0 h-[520px] w-[520px] rounded-full"
                 />
 
                 <div className="relative z-10 mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 px-7 lg:grid-cols-[0.9fr_1.1fr]">
                     <div className="min-w-0">
                         <h1 className="text-[44px] leading-[1.06] font-extrabold tracking-[-0.03em] text-[#1d1809] sm:text-[56px]">
-                            Know where your money goes.
-                            <span className="block text-[#9a6300]">
+                            Know where your money goes. 
+                             <span className="block">
                                 Make it grow.
                             </span>
                         </h1>
 
                         <p className="mt-[22px] mb-7 max-w-[520px] text-[17px] leading-relaxed text-[#70674f]">
-                            TrackMyMoney helps you record expenses, set budgets, reach
-                            savings goals and never miss a bill, in any currency and on
-                            any device.
+                           Track expenses, manage budgets, save smarter, and never miss a bill. Get instant reports and AI-powered insights through WhatsApp.
+                    
                         </p>
 
                         <div className="mb-7 flex flex-col gap-3.5 sm:flex-row">
@@ -304,14 +404,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                 className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#9a6300] px-[28px] py-[14px] text-[16px] font-semibold whitespace-nowrap text-white shadow-[0_8px_20px_rgba(154,99,0,0.25)] transition hover:-translate-y-px hover:bg-[#6f4700]"
                             >
                                 <Play className="h-4 w-4" />
-                                Play the 1 min video 
+                                Play the 1:00 video
                             </button>
                         </div>
 
                         <div className="flex flex-col gap-2 text-[13px] text-[#70674f] sm:flex-row sm:gap-[22px]">
                             <span className="inline-flex items-center gap-1.5">
                                 <Check className="h-4 w-4 text-[#9a6300]" />
-                                <span>Track expenses</span>
+                                <span>Add transactions</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <Check className="h-4 w-4 text-[#9a6300]" />
@@ -320,6 +420,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <span className="inline-flex items-center gap-1.5">
                                 <Check className="h-4 w-4 text-[#9a6300]" />
                                 <span>Get reports</span>
+                            </span> <span className="inline-flex items-center gap-1.5">
+                                <Check className="h-4 w-4 text-[#9a6300]" />
+                                <span>Track in whatsapp</span>
                             </span>
                         </div>
                     </div>
@@ -377,7 +480,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                                 Total Income · Dec 2026
                                             </div>
                                             <div className="mt-0.5 text-[12px] font-extrabold tracking-tight text-[#1d1809] sm:text-[14px]">
-                                                ₹ 2,14,174
+                                                ₹ {formatCounter(214174)}
                                             </div>
                                             <div className="mt-0.5 text-[7px] text-[#a09782]">
                                                 No data last month
@@ -394,7 +497,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                                 Total Expenses · Dec 2026
                                             </div>
                                             <div className="mt-0.5 text-[12px] font-extrabold tracking-tight text-[#1d1809] sm:text-[14px]">
-                                                ₹ 81,113
+                                                ₹ {formatCounter(81113)}
                                             </div>
                                             <div className="mt-0.5 text-[7px] text-[#a09782]">
                                                 No data last month
@@ -411,7 +514,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                                                 Net Savings · Dec 2026
                                             </div>
                                             <div className="mt-0.5 text-[12px] font-extrabold tracking-tight text-[#1d1809] sm:text-[14px]">
-                                                ₹ 1,33,061
+                                                ₹ {formatCounter(133061)}
                                             </div>
                                             <div className="mt-0.5 text-[7px] text-[#a09782]">
                                                 No data last month
@@ -556,70 +659,152 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </section>
 
             {/* FEATURES */}
-            <section id="features" className="py-[70px]">
+            <section id="features" className="py-[80px]">
                 <div className="mx-auto max-w-[1180px] px-7 text-center">
-                    <h2 className="mx-auto mb-4 max-w-2xl text-[38px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[#1d1809]">
-                        Everything you need to master your money.
+                    <h2 className="mx-auto mb-5 max-w-4xl text-[42px] leading-[1.14] font-extrabold tracking-[-0.03em] text-[#1d1809] sm:text-[52px] lg:text-[54px]">
+                        Everything you need to{" "}
+                        <span className="tmm-master-circle">
+                           
+                            <span className="relative z-10">master your money</span>
+                        </span>
                     </h2>
-                    <p className="mx-auto max-w-[480px] text-[17px] text-[#70674f]">
-                        Simple tools that fit together, from the first coffee to your
-                        biggest goal.
-                    </p>
+                   
 
-                    <div className="mt-[34px] grid grid-cols-1 gap-5 text-left md:grid-cols-3">
-                        {FEATURES.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <div
-                                    key={item.title}
-                                    className="rounded-2xl border border-[#ece3c6] bg-white p-6 shadow-[0_10px_30px_rgba(154,99,0,0.08)]"
-                                >
-                                    <div className="mb-3.5 grid h-11 w-11 place-items-center rounded-xl bg-[#fff1bd] text-[#9a6300]">
-                                        <Icon className="h-5 w-5" />
+                    <div ref={featureFlowRef} className="tmm-feature-flow relative mt-[38px]">
+                        <div className="grid grid-cols-1 gap-5 text-left md:grid-cols-3">
+                            {FEATURES.map((item, index) => {
+                                const Icon = item.icon;
+                                const active = flowActive && flowIndex === index;
+                                return (
+                                    <div
+                                        key={item.title}
+                                        className={`tmm-feature-card rounded-2xl border bg-white p-6 shadow-[0_10px_30px_rgba(154,99,0,0.08)] ${
+                                            active
+                                                ? "tmm-feature-card-active border-[#d4a017]"
+                                                : "border-[#ece3c6]"
+                                        }`}
+                                    >
+                                        <div
+                                            ref={(el) => {
+                                                flowTargetRefs.current[index] = el;
+                                            }}
+                                            className={`tmm-feature-icon mb-3.5 grid h-11 w-11 place-items-center rounded-xl transition-all duration-300 ${
+                                                active
+                                                    ? "-translate-y-2 scale-110 bg-[#f6d365] text-[#6f4700] shadow-[0_12px_22px_rgba(154,99,0,0.28)]"
+                                                    : "bg-[#fff1bd] text-[#9a6300]"
+                                            }`}
+                                        >
+                                            <Icon className="h-5 w-5" />
+                                        </div>
+                                        <h3 className="mb-1.5 text-[19px] font-bold text-[#1d1809]">
+                                            {item.title}
+                                        </h3>
+                                        <p className="text-[16px] leading-relaxed text-[#70674f]">
+                                            {item.description}
+                                        </p>
                                     </div>
-                                    <h3 className="mb-1.5 text-[19px] font-bold text-[#1d1809]">
-                                        {item.title}
-                                    </h3>
-                                    <p className="text-[16px] leading-relaxed text-[#70674f]">
-                                        {item.description}
-                                    </p>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            </section>
+                                );
+                            })}
+                        </div>
 
-            {/* HOW IT WORKS */}
-            <section id="how" className="bg-[#fdfbf6] py-[70px]">
-                <div className="mx-auto max-w-[1180px] px-7 text-center">
-                    <h2 className="mb-4 text-[38px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[#1d1809]">
-                        Up and running in minutes.
-                    </h2>
-                    <p className="mx-auto max-w-[480px] text-[17px] text-[#70674f]">
-                        Three simple steps to get a clear picture of your finances.
-                    </p>
 
-                    <div className="mt-[40px] grid grid-cols-1 gap-6 text-left md:grid-cols-3">
-                        {STEPS.map((item) => (
+                        {/* Connector lines from every card into the WhatsApp hub */}
+                        <div className="tmm-wa-connectors mt-6 flex justify-center" aria-hidden="true">
+                            <svg viewBox="0 0 600 52" className="h-[52px] w-full max-w-[600px]">
+                                <path
+                                    d="M80,0 L80,24 L300,24 M220,0 L220,24 M380,0 L380,24 M520,0 L520,24 L300,24 M300,24 L300,52"
+                                    fill="none"
+                                    stroke="#c9d9cd"
+                                    strokeWidth="2"
+                                    strokeDasharray="5 6"
+                                    strokeLinecap="round"
+                                />
+                                <circle cx="300" cy="24" r="4" fill="#25D366" />
+                            </svg>
+                        </div>
+
+                        {/* Third row, centered WhatsApp hub connected to all 6 cards */}
+                        <div className="flex justify-center">
                             <div
-                                key={item.step}
-                                className="rounded-2xl border border-[#ece3c6] bg-white p-6 shadow-[0_10px_30px_rgba(154,99,0,0.06)]"
+                                className={`tmm-wa-hub w-full max-w-[680px] rounded-2xl border bg-[#f6fbf7] p-6 shadow-[0_14px_36px_rgba(22,131,74,0.10)] ${
+                                    flowActive && flowIndex === FEATURES.length
+                                        ? "tmm-wa-hub-active border-[#25D366]"
+                                        : "border-[#cfe4d6]"
+                                }`}
                             >
-                                <div className="mb-4 grid h-10 w-10 place-items-center rounded-full bg-[#9a6300] text-[16px] font-bold text-white">
-                                    {item.step}
+                                <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:text-left">
+                                    <div
+                                        ref={(el) => {
+                                            flowTargetRefs.current[FEATURES.length] = el;
+                                        }}
+                                        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#25D366] text-white shadow-[0_8px_18px_rgba(37,211,102,0.3)]"
+                                    >
+                                        <MessageCircle className="h-6 w-6" />
+                                    </div>
+                                    <div className="min-w-0 flex-1 text-center sm:text-left">
+                                        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                                            <h3 className="text-[20px] font-bold text-[#1d1809]">
+                                                Ask WhatsApp anything
+                                            </h3>
+                                            {waLinked && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-[#e2f7e9] px-2.5 py-0.5 text-[11px] font-semibold text-[#16834a]">
+                                                    <Check className="h-3 w-3" /> Connected
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="mt-1 text-[14px] leading-relaxed text-[#55685c]">
+                                            Connect your number and get data from every card right
+                                            in chat — no app switching needed.
+                                        </p>
+
+                                      
+                                        {waCode ? (
+                                            <div className="mt-4 rounded-xl border border-[#cfe4d6] bg-white p-3.5 text-left text-[12px] text-[#3d5346]">
+                                                <p className="font-semibold text-[#1d1809]">
+                                                    Send this message on WhatsApp
+                                                    {waBusiness ? ` to ${waBusiness}` : ""}:
+                                                </p>
+                                                <div className="mt-2 flex items-center gap-2">
+                                                    <code className="rounded-lg bg-[#f0f7f2] px-3 py-1.5 font-mono text-sm font-bold tracking-wider text-[#16834a]">
+                                                        LINK {waCode}
+                                                    </code>
+                                                    <button
+                                                        type="button"
+                                                        onClick={copyLinkMessage}
+                                                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#cfe4d6] px-2.5 py-1.5 font-semibold text-[#16834a] transition hover:bg-[#eef8f1]"
+                                                    >
+                                                        <Copy className="h-3.5 w-3.5" /> Copy
+                                                    </button>
+                                                </div>
+                                                <p className="mt-2 text-[11px] text-[#6c7f72]">
+                                                    Expires in 10 minutes. Try RECENT, BUDGET,
+                                                    GOALS, BILLS, SAVE or REPORT once linked.
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={handleConnectWhatsApp}
+                                                disabled={waBusy}
+                                                className="mt-5 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#16834a] px-5 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(22,131,74,0.22)] transition hover:bg-[#0f6a3a] disabled:opacity-60"
+                                            >
+                                                {waBusy ? (
+                                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                                ) : (
+                                                    <Link2 className="h-4 w-4" />
+                                                )}
+                                                {waLinked ? "Generate a new link code" : "Connect WhatsApp"}
+                                                <ArrowRight className="h-4 w-4" />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
-                                <h3 className="mb-2 text-[19px] font-bold text-[#1d1809]">
-                                    {item.title}
-                                </h3>
-                                <p className="text-[15px] leading-relaxed text-[#70674f]">
-                                    {item.description}
-                                </p>
                             </div>
-                        ))}
+                        </div>
                     </div>
                 </div>
             </section>
+
 
             {/* PRICING */}
             <section id="pricing" className="py-[70px]">
