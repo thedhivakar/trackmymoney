@@ -12,14 +12,24 @@ import { User } from "./models/User.js";
 import { requireAdmin, requireAuth } from "./middleware/auth.js";
 
 const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || "";
+const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/trackmymoney";
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+const ALLOWED_ORIGINS = new Set([
+    CLIENT_ORIGIN,
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]);
 
 const app = express();
 
 app.use(
     cors({
-        origin: CLIENT_ORIGIN,
+        origin(origin, callback) {
+            if (!origin || ALLOWED_ORIGINS.has(origin)) {
+                return callback(null, true);
+            }
+            return callback(null, false);
+        },
         credentials: true,
     })
 );
