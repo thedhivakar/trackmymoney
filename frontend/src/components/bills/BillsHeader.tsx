@@ -9,11 +9,15 @@ export interface BillsHeaderProps {
 
 export const BillsHeader: React.FC<BillsHeaderProps> = ({ onAdd }) => (
     <PageHeader
-        title={<>Bills &amp; Subscriptions</>}
-        subtitle="Keep recurring payments and upcoming dues in one place."
+        title="Recurring Expenses"
+        subtitle="Stay ahead of bills, subscriptions, and upcoming payments."
         action={
-            <PrimaryActionButton onClick={onAdd} icon={<Plus className="h-3.5 w-3.5" />}>
-                Add bill
+            <PrimaryActionButton
+                className="h-10 gap-2 shadow-[0_8px_20px_rgba(154,107,10,0.24)]"
+                onClick={onAdd}
+                icon={<Plus className="h-4 w-4" />}
+            >
+                Add payment
             </PrimaryActionButton>
         }
     />

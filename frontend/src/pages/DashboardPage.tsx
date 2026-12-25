@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { PageHeader } from "../components/ui/PageHeader";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { AuthUser, Transaction } from "../types/finance";
 import { CategoryPieCard } from "../components/reports/CategoryPieCard";
@@ -43,18 +44,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
     return (
         <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                        Dashboard
-                    </h1>
-                    <p className="mt-1 text-xs text-[#78716C]">
-                        A month-focused view of your income, spending and
-                        saving habits.
-                    </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
+            <PageHeader
+                title="Dashboard"
+                subtitle="A month-focused view of your income, spending and saving habits."
+                action={
+                    <>
                     <div className="inline-flex h-9 items-center rounded-full border border-[#EAE5DA] bg-white p-0.5 shadow-2xs">
                         <button
                             type="button"
@@ -98,8 +92,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         Full reports
                         <ArrowRight className="h-3 w-3" />
                     </Link>
-                </div>
-            </div>
+                    </>
+                }
+            />
 
             {showSkeleton ? (
                 <OverviewSkeleton />

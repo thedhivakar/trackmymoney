@@ -89,6 +89,7 @@ export interface DataTableShellProps<T> {
     rowHeight?: number;
     autoFitColumns?: boolean;
     showFooter?: boolean;
+    fillHeight?: boolean;
 }
 
 export function DataTableShell<T>({
@@ -110,6 +111,7 @@ export function DataTableShell<T>({
     rowHeight = 64,
     autoFitColumns = true,
     showFooter = true,
+    fillHeight = false,
 }: DataTableShellProps<T>) {
     const gridRef = useRef<AgGridReact<T>>(null);
 
@@ -152,11 +154,21 @@ export function DataTableShell<T>({
     const pageItems = buildPageItems(currentPage, totalPages);
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs">
+        <div
+            className={`overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white shadow-2xs ${
+                fillHeight ? "flex min-h-0 flex-1 flex-col" : ""
+            }`}
+        >
             {loading ? (
-                <SkeletonRows rows={Math.min(pageSize, 6)} />
+                <div className={fillHeight ? "min-h-0 flex-1 overflow-auto" : ""}>
+                    <SkeletonRows rows={Math.min(pageSize, 6)} />
+                </div>
             ) : rows.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                <div
+                    className={`flex flex-col items-center justify-center gap-3 px-6 py-16 text-center ${
+                        fillHeight ? "min-h-0 flex-1" : ""
+                    }`}
+                >
                     <span className="grid h-12 w-12 place-items-center rounded-full bg-[#FCFBF7] text-[#C8C2B6]">
                         <Inbox className="h-6 w-6" />
                     </span>
@@ -179,14 +191,20 @@ export function DataTableShell<T>({
                     )}
                 </div>
             ) : (
-                <div className="w-full overflow-x-auto">
+                <div
+                    className={
+                        fillHeight
+                            ? "min-h-0 flex-1 w-full overflow-hidden"
+                            : "w-full overflow-x-auto"
+                    }
+                >
                     <AgGridReact<T>
                         ref={gridRef}
                         theme={lightGridTheme}
                         rowData={rows}
                         columnDefs={columnDefs}
                         defaultColDef={defaultColDef}
-                        domLayout="autoHeight"
+                        domLayout={fillHeight ? "normal" : "autoHeight"}
                         rowHeight={rowHeight}
                         headerHeight={46}
                         getRowId={(params) =>

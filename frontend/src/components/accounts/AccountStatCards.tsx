@@ -1,5 +1,5 @@
 import React from "react";
-import { type AccountTotals, formatSpacedINR } from "./accountsUtils";
+import { type AccountTotals, formatAmount } from "./accountsUtils";
 
 export interface AccountStatCardsProps {
     totals: AccountTotals;
@@ -26,7 +26,7 @@ export const AccountStatCards: React.FC<AccountStatCardsProps> = ({
                     }`}
                 >
                     {netWorth < 0 ? "-" : ""}
-                    {formatSpacedINR(Math.abs(netWorth))}
+                    {formatAmount(Math.abs(netWorth))}
                 </p>
             </div>
         </section>
@@ -34,4 +34,3 @@ export const AccountStatCards: React.FC<AccountStatCardsProps> = ({
 };
 
 export default AccountStatCards;
-

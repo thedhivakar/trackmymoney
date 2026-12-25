@@ -178,7 +178,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
     // Sequential icon-jump flow across all 6 feature cards and the WhatsApp hub.
     const featureFlowRef = useRef<HTMLDivElement | null>(null);
-    const flowTargetRefs = useRef<(HTMLDivElement | null)[]>([]);
+    const flowTargetRefs = useRef<(HTMLElement | null)[]>([]);
     const [flowActive, setFlowActive] = useState(false);
     const [flowIndex, setFlowIndex] = useState(-1);
 
@@ -726,22 +726,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         {/* Third row, centered WhatsApp hub connected to all 6 cards */}
                         <div className="flex justify-center">
                             <div
-                                className={`tmm-wa-hub w-full max-w-[680px] rounded-2xl border bg-[#f6fbf7] p-6 shadow-[0_14px_36px_rgba(22,131,74,0.10)] ${
-                                    flowActive && flowIndex === FEATURES.length
-                                        ? "tmm-wa-hub-active border-[#25D366]"
-                                        : "border-[#cfe4d6]"
-                                }`}
+                                className="flex flex-col items-center gap-3"
                             >
-                                <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start sm:text-left">
-                                    <div
+                                <div className="flex flex-col items-center gap-3">
+                                    <button
+                                        type="button"
                                         ref={(el) => {
                                             flowTargetRefs.current[FEATURES.length] = el;
                                         }}
-                                        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#25D366] text-white shadow-[0_8px_18px_rgba(37,211,102,0.3)]"
+                                        aria-label={waLinked ? "Connect WhatsApp again" : "Connect WhatsApp"}
+                                        title="WhatsApp"
+                                        onClick={handleConnectWhatsApp}
+                                        disabled={waBusy}
+                                        className={`grid h-14 w-14 cursor-pointer place-items-center rounded-full bg-[#25D366] text-white shadow-[0_10px_24px_rgba(37,211,102,0.3)] transition hover:scale-105 hover:bg-[#1fbd5b] disabled:opacity-60 ${flowActive && flowIndex === FEATURES.length ? "ring-4 ring-[#25D366]/20" : ""}`}
                                     >
-                                        <MessageCircle className="h-6 w-6" />
-                                    </div>
-                                    <div className="min-w-0 flex-1 text-center sm:text-left">
+                                        {waBusy ? <Loader2 className="h-6 w-6 animate-spin" /> : <MessageCircle className="h-7 w-7" />}
+                                    </button>
+                                    {waCode && (
+                                        <div className="flex items-center gap-2 rounded-full border border-[#cfe4d6] bg-white px-3 py-1.5 text-xs text-[#3d5346] shadow-sm">
+                                            <span className="font-semibold">LINK {waCode}{waBusiness ? ` · ${waBusiness}` : ""}</span>
+                                            <button type="button" onClick={copyLinkMessage} aria-label="Copy WhatsApp link code" className="grid h-7 w-7 cursor-pointer place-items-center rounded-full text-[#16834a] transition hover:bg-[#eef8f1]">
+                                                <Copy className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    )}
+                                    <div className="hidden">
                                         <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                                             <h3 className="text-[20px] font-bold text-[#1d1809]">
                                                 Ask WhatsApp anything
@@ -883,6 +892,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {/* FOOTER */}
             <footer className="border-t border-[#ece3c6] bg-white py-8">
+                <div className="mx-auto mb-6 flex max-w-[1180px] flex-col items-center justify-between gap-4 px-7 sm:flex-row">
+                    <div className="flex items-center gap-3">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#9a6300] text-base font-bold text-white">₹</span>
+                        <div>
+                            <p className="text-sm font-bold tracking-tight text-[#1d1809]">TrackMyMoney</p>
+                            <p className="text-[11px] text-[#847a60]">A clearer picture of your money.</p>
+                        </div>
+                    </div>
+                    <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-5 text-[12px] font-medium text-[#70674f]">
+                        <a href="#features" className="transition hover:text-[#9a6300]">Features</a>
+                        <a href="#pricing" className="transition hover:text-[#9a6300]">Pricing</a>
+                        <a href="#faq" className="transition hover:text-[#9a6300]">FAQ</a>
+                    </nav>
+                </div>
                 <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-between gap-4 px-7 text-[14px] text-[#70674f] sm:flex-row">
                     <span>© {new Date().getFullYear()} TrackMyMoney</span>
                     <div className="flex items-center gap-6">

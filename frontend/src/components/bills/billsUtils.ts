@@ -6,7 +6,7 @@ import {
 } from "../transactions/transactionUtils";
 
 export type BillFrequency = "weekly" | "monthly" | "quarterly" | "yearly";
-export type BillKind = "bill" | "subscription";
+export type BillKind = "bill" | "subscription" | "recurring";
 export type BillStatus = "overdue" | "due-soon" | "upcoming";
 
 export interface BillItem {
@@ -97,6 +97,7 @@ const isBillCategory = (value: unknown): value is TransactionCategory =>
 
 export const loadManualBills = (storageKey: string): BillItem[] => {
     if (typeof window === "undefined") return [];
+    const seededIds = new Set(["bill-rent", "bill-netflix", "bill-broadband"]);
 
     try {
         const raw = window.localStorage.getItem(storageKey);
@@ -107,6 +108,7 @@ export const loadManualBills = (storageKey: string): BillItem[] => {
         return parsed
             .filter((item): item is Record<string, unknown> => {
                 if (!item || typeof item !== "object") return false;
+                if (typeof item.id === "string" && seededIds.has(item.id)) return false;
                 return (
                     typeof item.title === "string" &&
                     typeof item.amount === "number" &&
@@ -134,7 +136,12 @@ export const loadManualBills = (storageKey: string): BillItem[] => {
                     typeof item.nextDue === "string" && item.nextDue
                         ? item.nextDue
                         : toDateInputValue(),
-                kind: item.kind === "subscription" ? "subscription" : "bill",
+                kind:
+                    item.kind === "subscription"
+                        ? "subscription"
+                        : item.kind === "recurring"
+                          ? "recurring"
+                          : "bill",
                 notes: typeof item.notes === "string" ? item.notes : undefined,
                 lastPaid:
                     typeof item.lastPaid === "string"
@@ -162,7 +169,7 @@ export const persistManualBills = (
     }
 };
 
-const addDays = (date: Date, days: number): Date => {
+export const addDays = (date: Date, days: number): Date => {
     const next = new Date(date);
     next.setDate(next.getDate() + days);
     return next;

@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
     DEFAULT_BILLS_STORAGE_KEY,
+    addDays,
+    getFrequencyDays,
     type BillDraft,
     type BillItem,
     loadManualBills,
     persistManualBills,
 } from "./billsUtils";
+import { parseDateToLocalDate, toDateInputValue } from "../transactions/transactionUtils";
 
 export function useBills(storageKey = DEFAULT_BILLS_STORAGE_KEY) {
     const [bills, setBills] = useState<BillItem[]>(() =>
@@ -130,6 +133,24 @@ export function useBills(storageKey = DEFAULT_BILLS_STORAGE_KEY) {
         });
     }, [bills]);
 
+    const markBillPaid = useCallback((billId: string) => {
+        const today = new Date();
+        const todayValue = toDateInputValue(today);
+        setBills((prev) =>
+            prev.map((bill) => {
+                if (bill.id !== billId) return bill;
+                const dueDate = parseDateToLocalDate(bill.nextDue) ?? today;
+                const base = dueDate > today ? dueDate : today;
+                const nextDue = addDays(base, getFrequencyDays(bill.frequency));
+                return {
+                    ...bill,
+                    lastPaid: todayValue,
+                    nextDue: toDateInputValue(nextDue),
+                };
+            })
+        );
+    }, []);
+
     return {
         bills,
         editingBillId,
@@ -138,5 +159,6 @@ export function useBills(storageKey = DEFAULT_BILLS_STORAGE_KEY) {
         createBill,
         updateBill,
         removeBill,
+        markBillPaid,
     };
 }

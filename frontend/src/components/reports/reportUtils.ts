@@ -22,10 +22,16 @@ export const normalizeMonthLabel = (tx: Transaction): string => {
     const trimmedMonth = tx.month?.trim();
 
     if (trimmedMonth && trimmedMonth !== "Unknown") {
-        if (year !== "Unknown" && !trimmedMonth.includes(year)) {
-            return `${trimmedMonth}, ${year}`;
-        }
-        return trimmedMonth;
+        const monthName = trimmedMonth
+            .replace(/\b((?:19|20)\d{2})\b/, "")
+            .replace(/,\s*$/, "")
+            .trim();
+        const monthYear =
+            year !== "Unknown"
+                ? year
+                : /\b((?:19|20)\d{2})\b/.exec(trimmedMonth)?.[1] ?? "";
+        if (!monthName) return "Unknown";
+        return monthYear ? `${monthName}, ${monthYear}` : monthName;
     }
 
     if (tx.date?.trim()) {

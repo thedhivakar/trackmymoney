@@ -1,11 +1,13 @@
 import React, { useCallback, useMemo } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-community";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
 import { DataTableShell } from "../ui/DataTableShell";
 import {
     type CashFlowMonthRow,
-    formatSpacedINR,
+    formatINR,
 } from "./reportUtils";
+
+const formatAmount = (amount: number): string => formatINR(Math.abs(amount));
 
 export interface MonthlyCashFlowTableProps {
     loading: boolean;
@@ -42,67 +44,96 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
     rows,
     effectiveYear,
 }) => {
-    const totals = rows.reduce(
-        (acc, row) => ({
-            income: acc.income + row.income,
-            expense: acc.expense + row.expense,
-            net: acc.net + row.net,
-        }),
-        { income: 0, expense: 0, net: 0 }
-    );
-
     const columnDefs = useMemo<ColDef<CashFlowMonthRow>[]>(
         () => [
-            { field: "month", headerName: "Month", flex: 1.4, minWidth: 140, cellClass: "font-medium text-[#1C1917]" },
+            {
+                field: "month",
+                headerName: "Month",
+                flex: 1.2,
+                minWidth: 100,
+                cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
+                    <div className="flex h-full items-center">
+                        <span className="font-medium text-[#1C1917]">
+                            {p.data?.month ?? ""}
+                        </span>
+                    </div>
+                ),
+            },
             {
                 field: "income",
                 headerName: "Income",
                 flex: 1,
-                minWidth: 140,
+                minWidth: 115,
                 cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
-                    <span className="tabular-nums text-[#0B4F3A]">+{formatSpacedINR(p.data?.income ?? 0)}</span>
+                    <div className="flex h-full items-center">
+                        <span className="inline-flex items-center gap-1.5 font-bold tabular-nums text-[#0B4F3A]">
+                            <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+                            {formatAmount(p.data?.income ?? 0)}
+                        </span>
+                    </div>
                 ),
             },
             {
                 field: "expense",
                 headerName: "Expense",
                 flex: 1,
-                minWidth: 140,
+                minWidth: 115,
                 cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
-                    <span className="tabular-nums text-[#A3201A]">-{formatSpacedINR(p.data?.expense ?? 0)}</span>
+                    <div className="flex h-full items-center">
+                        <span className="inline-flex items-center gap-1.5 font-bold tabular-nums text-[#A3201A]">
+                            <TrendingDown className="h-3.5 w-3.5 shrink-0" />
+                            {formatAmount(p.data?.expense ?? 0)}
+                        </span>
+                    </div>
                 ),
             },
             {
                 field: "net",
                 headerName: "Net",
                 flex: 1,
-                minWidth: 140,
+                minWidth: 115,
                 cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => {
                     const net = p.data?.net ?? 0;
+                    const Icon = net < 0 ? TrendingDown : TrendingUp;
                     return (
-                        <span className={`font-semibold tabular-nums ${net < 0 ? "text-[#A3201A]" : "text-[#1C1917]"}`}>
-                            {net < 0 ? "-" : "+"}{formatSpacedINR(net)}
-                        </span>
+                        <div className="flex h-full items-center">
+                            <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-[#1C1917]">
+                                <Icon className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
+                                {formatAmount(net)}
+                            </span>
+                        </div>
                     );
                 },
             },
             {
                 field: "savingsRate",
-                headerName: "Savings Rate",
-                flex: 0.9,
-                minWidth: 120,
+                headerName: "Rate",
+                flex: 0.8,
+                minWidth: 90,
                 cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => {
                     const rate = p.data?.savingsRate ?? 0;
-                    return <span className={`tabular-nums ${rate < 0 ? "text-[#A3201A]" : "text-[#9A6B0A]"}`}>{rate}%</span>;
+                    return (
+                        <div className="flex h-full items-center">
+                            <span
+                                className={`font-bold tabular-nums ${
+                                    rate < 0 ? "text-[#A3201A]" : "text-[#9A6B0A]"
+                                }`}
+                            >
+                                {rate}%
+                            </span>
+                        </div>
+                    );
                 },
             },
             {
                 field: "expenseChange",
                 headerName: "Vs Prev",
-                flex: 0.8,
-                minWidth: 110,
+                flex: 0.7,
+                minWidth: 80,
                 cellRenderer: (p: ICellRendererParams<CashFlowMonthRow>) => (
-                    <MonthChange change={p.data?.expenseChange ?? null} />
+                    <div className="flex h-full items-center">
+                        <MonthChange change={p.data?.expenseChange ?? null} />
+                    </div>
                 ),
             },
         ],
@@ -113,28 +144,6 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <div>
-                    <h2 className="text-sm font-semibold text-[#1C1917]">Monthly Cash Flow</h2>
-                    <p className="mt-0.5 text-[11px] text-[#78716C]">
-                        {rows.length} month{rows.length === 1 ? "" : "s"} of detailed income and spending
-                    </p>
-                </div>
-                <div className="flex items-center gap-2">
-                    {effectiveYear !== "all" && (
-                        <span className="rounded-full border border-[#F4E3B2] bg-[#FDF3D7] px-2.5 py-0.5 text-[11px] font-semibold text-[#9A6B0A]">
-                            {effectiveYear}
-                        </span>
-                    )}
-                    {rows.length > 0 && (
-                        <span className="rounded-full border border-[#EAE5DA] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#78716C]">
-                            Net {totals.net < 0 ? "-" : "+"}
-                            {formatSpacedINR(totals.net)}
-                        </span>
-                    )}
-                </div>
-            </div>
-
             <DataTableShell<CashFlowMonthRow>
                 rows={rows}
                 columnDefs={columnDefs}
@@ -153,10 +162,8 @@ export const MonthlyCashFlowTable: React.FC<MonthlyCashFlowTableProps> = ({
                 }
                 onPageChange={() => {}}
                 onPageSizeChange={() => {}}
-                rowHeight={52}
-                showFooter={false}
+                rowHeight={64}
             />
-
         </div>
     );
 };

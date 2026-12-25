@@ -1,4 +1,5 @@
 import React from "react";
+import { Toolbar } from "../ui/Toolbar";
 import { type GoalFilter } from "./goalsUtils";
 
 export interface GoalFilterBarProps {
@@ -10,9 +11,9 @@ export interface GoalFilterBarProps {
 }
 
 const FILTER_OPTIONS: Array<{ id: GoalFilter; label: string }> = [
-    { id: "all", label: "All goals" },
-    { id: "in-progress", label: "In progress" },
-    { id: "achieved", label: "Achieved" },
+    { id: "all", label: "All" },
+    { id: "in-progress", label: "In Progress" },
+    { id: "achieved", label: "Complete" },
 ];
 
 export const GoalFilterBar: React.FC<GoalFilterBarProps> = ({
@@ -22,51 +23,50 @@ export const GoalFilterBar: React.FC<GoalFilterBarProps> = ({
     visibleCount,
     totalCount,
 }) => (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-            role="tablist"
-            aria-label="Filter goals"
-            className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[#EAE5DA] bg-white p-1 shadow-2xs"
-        >
-            {FILTER_OPTIONS.map((option) => {
-                const active = value === option.id;
+    <Toolbar
+        left={
+            <div className="no-scrollbar inline-flex w-full max-w-full items-center overflow-x-auto rounded-full border border-[#EAE5DA] bg-white p-1 text-xs sm:w-auto">
+                {FILTER_OPTIONS.map((option) => {
+                    const active = value === option.id;
 
-                return (
-                    <button
-                        key={option.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => onChange(option.id)}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                            active
-                                ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A] shadow-sm"
-                                : "border border-transparent text-[#78716C] hover:bg-[#F5F2EB] hover:text-[#1C1917]"
-                        }`}
-                    >
-                        {option.label}
-                        <span
-                            className={`rounded-full px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
+                    return (
+                        <button
+                            key={option.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => onChange(option.id)}
+                            className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                 active
-                                    ? "bg-[#FCEBBE] text-[#9A6B0A]"
-                                    : "bg-[#F1EDE4] text-[#9A6B0A]"
+                                    ? "bg-[#FDF3D7] font-semibold text-[#9A6B0A]"
+                                    : "text-[#78716C] hover:text-[#1C1917]"
                             }`}
                         >
-                            {counts[option.id]}
-                        </span>
-                    </button>
-                );
-            })}
-        </div>
-
-        <p className="text-[11px] text-[#A8A29E]">
-            Showing{" "}
-            <span className="font-semibold text-[#78716C]">
-                {visibleCount}
-            </span>{" "}
-            of {totalCount} goal{totalCount === 1 ? "" : "s"}
-        </p>
-    </div>
+                            <span>{option.label}</span>
+                            <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10.5px] tabular-nums ${
+                                    active
+                                        ? "bg-[#FCEBBE] text-[#9A6B0A]"
+                                        : "bg-[#F5F2EB] text-[#78716C]"
+                                }`}
+                            >
+                                {counts[option.id]}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+        }
+        right={
+            <p className="text-[11px] text-[#A8A29E]">
+                Showing{" "}
+                <span className="font-semibold text-[#78716C]">
+                    {visibleCount}
+                </span>{" "}
+                of {totalCount} goal{totalCount === 1 ? "" : "s"}
+            </p>
+        }
+    />
 );
 
 export default GoalFilterBar;

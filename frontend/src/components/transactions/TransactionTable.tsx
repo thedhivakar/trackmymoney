@@ -35,6 +35,9 @@ import {
     lightGridTheme,
     parseDateToLocalDate,
 } from "./transactionUtils";
+
+const formatAmount = (amount: number): string =>
+    formatSpacedINR(amount).replace("₹", "").trim();
 import { Badge } from "../ui/batch/Badge";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -451,7 +454,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             <span
                                 className={`text-[13.5px] font-bold tabular-nums ${tone}`}
                             >
-                                {formatSpacedINR(row.amount)}
+                                {formatAmount(row.amount)}
                             </span>
                         </div>
                     );

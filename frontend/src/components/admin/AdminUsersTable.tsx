@@ -42,7 +42,7 @@ const adminGridTheme = themeQuartz.withParams({
     headerColumnBorder: { style: "solid", color: "transparent" },
     headerFontSize: 11,
     headerFontWeight: 700,
-    fontFamily: '"Inter", ui-sans-serif, system-ui, sans-serif',
+    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
     fontSize: 12,
     spacing: 4,
     cellHorizontalPadding: 14,

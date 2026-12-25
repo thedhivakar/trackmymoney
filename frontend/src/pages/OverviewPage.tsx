@@ -58,7 +58,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 <OverviewSkeleton />
             ) : (
                 <>
-                    <OverviewStatCards stats={stats} user={user} />
+                    <OverviewStatCards stats={stats} />
 
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                         <div className="lg:col-span-2">

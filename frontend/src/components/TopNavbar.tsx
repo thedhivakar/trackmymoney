@@ -1,19 +1,24 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
     Activity,
-    AlertTriangle,
+    Banknote,
     Bell,
     CalendarClock,
     CalendarDays,
+    ChartNoAxesCombined,
     ChevronDown,
     ChevronRight,
-    Fuel,
-    HandCoins,
-    Menu,
-    PanelsTopLeft,
+    Compass,
+    Download,
+    Home,
+    Landmark,
+    ReceiptText,
+    Repeat2,
     Search,
     ShieldCheck,
+    Target,
+    TrendingUp,
     Users,
     Wallet,
     X,
@@ -34,24 +39,12 @@ import {
     loadManualBills,
 } from "./bills/billsUtils";
 
-const SPACE_LINKS = [
-    { path: "/personal", label: "Personal Tracker", hint: "Petrol, cab, haircut & more", icon: Fuel },
-    { path: "/calendar", label: "Personal Calendar", hint: "Petrol, cab, food and daily spends", icon: CalendarDays },
-    { path: "/loans", label: "Loans & EMI", hint: "Track loans and repayments", icon: HandCoins },
-] as const;
-
-const ADMIN_SPACE_LINKS = [
-    { path: "/admin", label: "Admin console", hint: "Platform overview and health", icon: ShieldCheck },
-    { path: "/admin/users", label: "Users", hint: "Accounts, roles and activity", icon: Users },
-    { path: "/admin/activity", label: "Activity", hint: "Signups and transaction trends", icon: Activity },
-] as const;
-
 export interface TopNavbarProps {
     user?: AuthUser | null;
     searchQuery: string;
     onSearchChange: (query: string) => void;
     onLogout: () => void | Promise<void>;
-    onOpenMobileSidebar: () => void;
+    onStartTour?: () => void;
     transactions?: Transaction[];
 }
 
@@ -79,32 +72,80 @@ const formatDueLabel = (dateStr: string) => {
     return `Due in ${diffDays} days`;
 };
 
-export const TopNavbar: React.FC<TopNavbarProps> = ({ user, searchQuery, onSearchChange, onLogout, onOpenMobileSidebar, transactions = [] }) => {
+export const TopNavbar: React.FC<TopNavbarProps> = ({ user, searchQuery, onSearchChange, onLogout, onStartTour, transactions = [] }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [profileOpen, setProfileOpen] = useState(false);
-    const [spaceOpen, setSpaceOpen] = useState(false);
+    const [moreOpen, setMoreOpen] = useState(false);
     const [notifTick, setNotifTick] = useState(0);
+    const moreRef = useRef<HTMLDivElement>(null);
 
     const displayName = user?.name?.trim() || user?.username?.trim() || "Account";
     const initials = getInitials(user);
     const isAdmin = user?.role === "admin";
-    const spaceLinks = isAdmin ? ADMIN_SPACE_LINKS : SPACE_LINKS;
+
+    const primaryLinks = isAdmin
+        ? [
+              { path: "/admin", label: "Admin", icon: ShieldCheck },
+              { path: "/admin/users", label: "Users", icon: Users },
+              { path: "/admin/activity", label: "Activity", icon: Activity },
+          ]
+        : [
+              { path: "/overview", label: "Overview", icon: Home },
+              { path: "/transactions", label: "Transactions", icon: ReceiptText },
+              { path: "/budgets", label: "Budgets", icon: Wallet },
+              { path: "/accounts", label: "Accounts", icon: Landmark },
+              { path: "/reports", label: "Reports", icon: ChartNoAxesCombined },
+              
+          ];
+
+    const moreLinks = isAdmin
+        ? []
+        : [
+              { path: "/bills", label: "Recurring Expenses", icon: Repeat2 },
+              { path: "/loans", label: "Loans & EMI", icon: Banknote },
+              { path: "/goals", label: "Goals", icon: Target },
+          ];
+
+    const mobileLinks = [...primaryLinks, ...moreLinks];
     const hasSearch = searchQuery.length > 0;
 
+    const isPathActive = (path: string) =>
+        location.pathname === path || (path !== "/overview" && location.pathname.startsWith(`${path}/`));
+
+    const isMoreActive = moreLinks.some((link) => isPathActive(link.path));
+
     useEffect(() => {
-        if (!profileOpen && !spaceOpen && !notificationsOpen) return;
+        if (!profileOpen && !notificationsOpen && !moreOpen) return;
         const handleKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") { setProfileOpen(false); setSpaceOpen(false); setNotificationsOpen(false); }
+            if (event.key === "Escape") {
+                setProfileOpen(false);
+                setNotificationsOpen(false);
+                setMoreOpen(false);
+            }
+        };
+        const handleOutsideClick = (event: MouseEvent) => {
+            if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+                setMoreOpen(false);
+            }
         };
         window.addEventListener("keydown", handleKey);
-        return () => window.removeEventListener("keydown", handleKey);
-    }, [profileOpen, spaceOpen, notificationsOpen]);
+        document.addEventListener("mousedown", handleOutsideClick);
+        return () => {
+            window.removeEventListener("keydown", handleKey);
+            document.removeEventListener("mousedown", handleOutsideClick);
+        };
+    }, [profileOpen, notificationsOpen, moreOpen]);
 
-    useEffect(() => { if (notificationsOpen) setNotifTick((t) => t + 1); }, [notificationsOpen]);
     useEffect(() => {
-        const onStorage = (e: StorageEvent) => { if (!e.key || e.key.includes("budget") || e.key.includes("bill")) setNotifTick((t) => t + 1); };
+        if (notificationsOpen) setNotifTick((t) => t + 1);
+    }, [notificationsOpen]);
+
+    useEffect(() => {
+        const onStorage = (e: StorageEvent) => {
+            if (!e.key || e.key.includes("budget") || e.key.includes("bill")) setNotifTick((t) => t + 1);
+        };
         window.addEventListener("storage", onStorage);
         return () => window.removeEventListener("storage", onStorage);
     }, []);
@@ -127,113 +168,333 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ user, searchQuery, onSearc
             .map((bill) => ({ bill, status: getBillStatus(bill) }))
             .filter((x) => x.status === "overdue" || x.status === "due-soon")
             .map(({ bill, status }) => ({ id: bill.id, title: bill.title, amount: bill.amount, nextDue: bill.nextDue, frequency: formatFrequency(bill.frequency), status: status as "overdue" | "due-soon" }))
-            .sort((a, b) => { if (a.status !== b.status) return a.status === "overdue" ? -1 : 1; return (a.nextDue || "").localeCompare(b.nextDue || ""); });
+            .sort((a, b) => {
+                if (a.status !== b.status) return a.status === "overdue" ? -1 : 1;
+                return (a.nextDue || "").localeCompare(b.nextDue || "");
+            });
         return { budgetAlerts, billReminders };
     }, [transactions, isAdmin, notifTick]);
 
     const notificationCount = budgetAlerts.length + billReminders.length;
+
     const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") { event.currentTarget.blur(); navigate("/transactions"); }
-        if (event.key === "Escape") { onSearchChange(""); event.currentTarget.blur(); }
+        if (event.key === "Enter") {
+            event.currentTarget.blur();
+            navigate("/transactions");
+        }
+        if (event.key === "Escape") {
+            onSearchChange("");
+            event.currentTarget.blur();
+        }
     };
-    const handleLogout = async () => { setProfileOpen(false); await onLogout(); };
-    const handleNavigate = (path: string) => { setProfileOpen(false); setSpaceOpen(false); setNotificationsOpen(false); navigate(path); };
-    const openProfile = () => { setNotificationsOpen(false); setSpaceOpen(false); setProfileOpen(true); };
-    const toggleSpace = () => { setNotificationsOpen(false); setProfileOpen(false); setSpaceOpen((v) => !v); };
-    const iconButtonClass = "grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl text-[#B5ADA0] transition-all duration-200 hover:bg-[#393229] hover:text-[#F2D49A] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35]";
+
+    const handleLogout = async () => {
+        setProfileOpen(false);
+        setMoreOpen(false);
+        await onLogout();
+    };
+
+    const handleNavigate = (path: string) => {
+        setProfileOpen(false);
+        setNotificationsOpen(false);
+        setMoreOpen(false);
+        navigate(path);
+    };
+
+    const openProfile = () => {
+        setNotificationsOpen(false);
+        setMoreOpen(false);
+        setProfileOpen(true);
+    };
+
+    const iconButtonClass =
+        "grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl text-[#78716C] transition-all duration-200 hover:bg-[#F5F2EB] hover:text-[#9A6B0A] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35]";
 
     return (
-        <header className="app-topbar relative z-[45] flex h-12 shrink-0 items-center gap-3 border-b border-[#393229] bg-[#201C17] px-3 text-[#E7E1D4] shadow-[0_2px_8px_rgba(0,0,0,0.08)] sm:px-4">
-            <button type="button" aria-label="Open navigation menu" onClick={onOpenMobileSidebar} className={`${iconButtonClass} lg:hidden`}>
-                <Menu className="h-[18px] w-[18px]" />
-            </button>
+        <header className="app-topbar relative z-[45] h-14 shrink-0 border-b border-[#EAE5DA] bg-[#FCFBF7] text-[#1C1917] shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+            <div className="mx-auto flex h-full w-full max-w-[1720px] items-center justify-between gap-4 px-4 sm:gap-6 sm:px-6 lg:px-8 min-[1600px]:px-12">
+                <button
+                    type="button"
+                    onClick={() => handleNavigate(isAdmin ? "/admin" : "/overview")}
+                    aria-label="TrackMyMoney home"
+                    className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35]"
+                >
+                   <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#9A6B0A] text-white">
+    <TrendingUp className="h-4 w-4" strokeWidth={2.5} />
+</span>
+                    <span className="hidden text-sm font-bold tracking-tight text-[#1C1917] sm:inline">TrackMyMoney</span>
+                </button>
 
-            {!isAdmin && (
-                <div className="relative">
-                    <button type="button" aria-haspopup="menu" aria-expanded={spaceOpen} title="My Space" onClick={toggleSpace} className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] ${spaceOpen ? "border-[#A87508]/50 bg-[#393229] text-white shadow-inner" : "border-[#453D31] bg-[#2B261F] text-[#E7E1D4] hover:border-[#6A5430] hover:bg-[#393229] hover:text-white"}`}>
-                        <PanelsTopLeft className="h-[17px] w-[17px] text-[#E5BC68]" />
-                        <span className="hidden sm:inline">My Space</span>
-                        <ChevronDown className={`h-3.5 w-3.5 text-[#A8A29E] transition-transform duration-200 ${spaceOpen ? "rotate-180 text-[#E5BC68]" : ""}`} />
-                    </button>
-                    {spaceOpen && (
-                        <div role="menu" aria-label="My Space" className="absolute left-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-[#453D31] bg-[#262019] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] animate-in fade-in slide-in-from-top-1 duration-200">
-                            <p className="px-2.5 pb-2 pt-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-[#A58C5B]">{isAdmin ? "Administration" : "My Space"}</p>
-                            {spaceLinks.map((link) => {
-                                const Icon = link.icon;
-                                const active = location.pathname.startsWith(link.path);
-                                return (
-                                    <button key={link.path} type="button" role="menuitem" onClick={() => { setSpaceOpen(false); navigate(link.path); }} className={`group flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition-all duration-200 ${active ? "bg-[#393229] ring-1 ring-[#51432F]" : "hover:bg-[#342D24]"}`}>
-                                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors duration-200 ${active ? "bg-[#956A18] text-white shadow-sm" : "bg-[#393229] text-[#C4BBAA] group-hover:bg-[#4A3B25] group-hover:text-[#E5BC68]"}`}><Icon className="h-[17px] w-[17px]" /></span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className={`block text-xs font-semibold ${active ? "text-white" : "text-[#E7E1D4]"}`}>{link.label}</span>
-                                            <span className="mt-0.5 block truncate text-[10px] text-[#A8A29E]">{link.hint}</span>
-                                        </span>
-                                        {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5BC68] shadow-[0_0_6px_rgba(229,188,104,0.4)]" />}
-                                    </button>
-                                );
-                            })}
+                <nav aria-label="Primary navigation" className="hidden min-w-0 items-center gap-1.5 lg:flex">
+                    {primaryLinks.map((link) => {
+                        const Icon = link.icon;
+                        const active = isPathActive(link.path);
+                        return (
+                            <button
+                                key={link.path}
+                                type="button"
+                                onClick={() => handleNavigate(link.path)}
+                                aria-current={active ? "page" : undefined}
+                                className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] ${
+                                    active
+                                        ? "bg-[#F5F2EB] text-[#9A6B0A]"
+                                        : "text-[#78716C] hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                                }`}
+                            >
+                                <Icon className="h-4 w-4" />
+                                {link.label}
+                            </button>
+                        );
+                    })}
+
+                    {moreLinks.length > 0 && (
+                        <div ref={moreRef} className="relative shrink-0">
+                            <button
+                                type="button"
+                                aria-expanded={moreOpen}
+                                aria-haspopup="menu"
+                                onClick={() => setMoreOpen((v) => !v)}
+                                className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] ${
+                                    isMoreActive || moreOpen
+                                        ? "bg-[#F5F2EB] text-[#9A6B0A]"
+                                        : "text-[#78716C] hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                                }`}
+                            >
+                                More
+                                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
+                            </button>
+
+                            {moreOpen && (
+                                <div
+                                    role="menu"
+                                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-2xl border border-[#EAE5DA] bg-white p-1.5 shadow-lg"
+                                >
+                                    {moreLinks.map((link) => {
+                                        const Icon = link.icon;
+                                        const active = isPathActive(link.path);
+                                        return (
+                                            <button
+                                                key={link.path}
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={() => handleNavigate(link.path)}
+                                                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                                                    active
+                                                        ? "bg-[#F5F2EB] text-[#9A6B0A]"
+                                                        : "text-[#57534E] hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                                                }`}
+                                            >
+                                                <Icon className="h-4 w-4 shrink-0" />
+                                                {link.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </div>
                     )}
-                </div>
-            )}
+                </nav>
 
-            <div className="ml-auto flex min-w-0 items-center gap-1">
-                {!isAdmin && (
-                    <div className="group relative flex h-9 min-w-0 items-center">
-                        <Search className="pointer-events-none absolute left-2.5 z-10 h-[17px] w-[17px] text-[#A8A29E] transition-colors group-focus-within:text-[#E5BC68]" />
-                        <input type="text" value={searchQuery} onChange={(event) => onSearchChange(event.target.value)} onKeyDown={handleSearchKeyDown} placeholder="Search transactions" aria-label="Search transactions" className={`h-9 rounded-full border border-transparent bg-transparent text-xs text-[#F5F1E8] outline-none transition-all duration-300 ease-out placeholder:text-transparent group-hover:placeholder:text-[#A8A29E] group-focus-within:border-[#51432F] group-focus-within:bg-[#2B261F] group-focus-within:placeholder:text-[#A8A29E] ${hasSearch ? "w-36 border-[#51432F] bg-[#2B261F] pl-8 pr-3 sm:w-56" : "w-9 pl-8 pr-0 group-hover:w-36 group-hover:pr-3 group-focus-within:w-36 group-focus-within:pr-3 sm:group-hover:w-56 sm:group-focus-within:w-56"}`} />
-                    </div>
-                )}
-                <button type="button" aria-label={notificationCount > 0 ? `Notifications (${notificationCount})` : "Notifications"} title="Notifications" aria-expanded={notificationsOpen} onClick={() => { setProfileOpen(false); setSpaceOpen(false); setNotificationsOpen((v) => !v); }} className={`${iconButtonClass} relative`}>
-                    <Bell className="h-[18px] w-[18px]" />
-                    {!isAdmin && notificationCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-[#D45A4A] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-[#201C17]">{notificationCount > 9 ? "9+" : notificationCount}</span>}
-                </button>
-                <button type="button" aria-label="Open profile" title="Profile" onClick={openProfile} className="ml-0.5 grid h-9 w-9 cursor-pointer place-items-center rounded-full transition-all duration-200 hover:bg-[#393229] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] active:scale-95">
-                    {user?.avatarUrl ? <img src={user.avatarUrl} alt={displayName} className="h-[30px] w-[30px] shrink-0 rounded-full border-2 border-[#6A5430] object-cover transition-colors hover:border-[#C99A35]" /> : <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-[#D6D0C4] bg-[#ECEAE5] text-[11px] font-semibold text-[#57534E] transition-colors hover:border-[#C9C2B5]">{initials}</span>}
-                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+    type="button"
+    aria-label="Start website tour"
+    title="Take a website tour"
+    onClick={onStartTour}
+    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#EAE5DA] bg-white px-2.5 text-[11px] font-semibold text-[#57534E] shadow-2xs transition hover:border-[#D9D2C4] hover:bg-[#F5F2EB] hover:text-[#1C1917] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] sm:px-3"
+>
+    <Compass className="h-3.5 w-3.5" />
+    <span className="hidden sm:inline">Tour</span>
+</button>
+
+{!isAdmin && (
+    <button
+        type="button"
+        aria-label="reports PDF"
+        title="reports PDF"
+        onClick={() => navigate("/reports", { state: { downloadReportPdf: true } })}
+        className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#E8D5A8] bg-[#FDF7E7] px-2.5 text-[11px] font-semibold text-[#9A6B0A] shadow-2xs transition hover:border-[#D9C082] hover:bg-[#FAF0D4] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] sm:px-3"
+    >
+        <Download className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Reports</span>
+    </button>
+)}
+
+                    {!isAdmin && (
+                        <div className="group relative flex h-9 min-w-0 items-center">
+                            <Search className="pointer-events-none absolute left-2.5 z-10 h-[17px] w-[17px] text-[#A8A29E] transition-colors group-focus-within:text-[#9A6B0A]" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(event) => onSearchChange(event.target.value)}
+                                onKeyDown={handleSearchKeyDown}
+                                placeholder="Search transactions"
+                                aria-label="Search transactions"
+                                className={`h-9 rounded-full border border-transparent bg-transparent text-xs text-[#1C1917] outline-none transition-all duration-300 ease-out placeholder:text-transparent group-hover:placeholder:text-[#A8A29E] group-focus-within:border-[#EAE5DA] group-focus-within:bg-white group-focus-within:placeholder:text-[#A8A29E] ${
+                                    hasSearch
+                                        ? "w-32 border-[#EAE5DA] bg-white pl-8 pr-3 sm:w-44"
+                                        : "w-9 pl-8 pr-0 group-hover:w-32 group-hover:pr-3 group-focus-within:w-32 group-focus-within:pr-3 sm:group-hover:w-44 sm:group-focus-within:w-44"
+                                }`}
+                            />
+                        </div>
+                    )}
+
+                    {!isAdmin && (
+                        <button
+                            type="button"
+                            aria-label="Open calendar"
+                            title="Calendar"
+                            onClick={() => handleNavigate("/calendar")}
+                            className={`${iconButtonClass} ${isPathActive("/calendar") ? "bg-[#F5F2EB] text-[#9A6B0A]" : ""}`}
+                        >
+                            <CalendarDays className="h-[18px] w-[18px]" />
+                        </button>
+                    )}
+
+                    <button
+                        type="button"
+                        aria-label="Notifications"
+                        title="Notifications"
+                        aria-expanded={notificationsOpen}
+                        onClick={() => {
+                            setProfileOpen(false);
+                            setMoreOpen(false);
+                            setNotificationsOpen((v) => !v);
+                        }}
+                        className={`${iconButtonClass} relative`}
+                    >
+                        <Bell className="h-[18px] w-[18px]" />
+                        {notificationCount > 0 && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#C26A18] ring-2 ring-[#FCFBF7]"
+                            />
+                        )}
+                    </button>
+
+                    <button
+                        type="button"
+                        aria-label="Open profile"
+                        title="Profile"
+                        onClick={openProfile}
+                        className="ml-0.5 grid h-9 w-9 cursor-pointer place-items-center rounded-full transition-all duration-200 hover:bg-[#F5F2EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A35] active:scale-95"
+                    >
+                        {user?.avatarUrl ? (
+                            <img
+                                src={user.avatarUrl}
+                                alt={displayName}
+                                className="h-[30px] w-[30px] shrink-0 rounded-full border-2 border-[#D6D0C4] object-cover transition-colors hover:border-[#C9C2B5]"
+                            />
+                        ) : (
+                            <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full border border-[#D6D0C4] bg-[#ECEAE5] text-[11px] font-semibold text-[#57534E] transition-colors hover:border-[#C9C2B5]">
+                                {initials}
+                            </span>
+                        )}
+                    </button>
+                </div>
             </div>
 
-            {spaceOpen && <div className="fixed inset-0 z-20" aria-hidden="true" onClick={() => setSpaceOpen(false)} />}
             {notificationsOpen && (
                 <>
                     <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" aria-hidden="true" onClick={() => setNotificationsOpen(false)} />
-                    <aside className="slide-in-right fixed right-0 top-0 z-50 flex h-full w-[24rem] max-w-[90vw] flex-col overflow-hidden border-l border-[#EAE5DA] bg-[#FCFBF7] text-[#1C1917] shadow-[-24px_0_60px_rgba(28,25,23,0.22)]">
-                        <div className="flex items-center justify-between border-b border-[#EAE5DA] bg-white px-5 py-4">
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#9A6B0A]">Notifications</p>
-                                <h2 className="mt-1 text-base font-bold tracking-tight text-[#211F1B]">{isAdmin ? "System updates" : notificationCount > 0 ? `${notificationCount} thing${notificationCount === 1 ? "" : "s"} need attention` : "All caught up"}</h2>
-                            </div>
-                            <button type="button" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)} className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#78716C] transition hover:bg-[#F5F2EB] hover:text-[#1C1917]"><X className="h-4 w-4" /></button>
+                    <aside className="slide-in-right fixed right-0 top-0 z-50 flex h-full w-[25rem] max-w-[92vw] flex-col overflow-hidden border-l border-[#E5E2D9] bg-[#F7F6F1] text-[#1C1917] shadow-[-24px_0_60px_rgba(28,25,23,0.2)]">
+                        <div className="flex items-center justify-between border-b border-[#EAE5DA] bg-white px-6 py-5">
+                            <h2 className="text-lg font-bold tracking-tight text-[#211F1B]">Notifications</h2>
+                            <button
+                                type="button"
+                                aria-label="Close notifications"
+                                onClick={() => setNotificationsOpen(false)}
+                                className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl border border-[#EAE5DA] bg-white text-[#78716C] shadow-sm transition hover:border-[#D9D2C4] hover:text-[#1C1917]"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
                         </div>
-                        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+
+                        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-6">
                             {isAdmin ? (
-                                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FDF3D7] text-[#9A6B0A]"><Bell className="h-4 w-4" /></span><div><p className="text-sm font-semibold text-[#211F1B]">No new notifications</p><p className="mt-1 text-[11.5px] leading-relaxed text-[#78716C]">Platform alerts and system notices will appear here.</p></div></div></div>
+                                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
+                                    <div className="flex items-start gap-3">
+                                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0EFEB] text-[#78716C]">
+                                            <Bell className="h-4 w-4" />
+                                        </span>
+                                        <div>
+                                            <p className="text-sm font-semibold text-[#211F1B]">No new notifications</p>
+                                            <p className="mt-1 text-[11.5px] leading-relaxed text-[#78716C]">Platform alerts and system notices will appear here.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             ) : notificationCount === 0 ? (
-                                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E4F1EA] text-[#0B4F3A]"><Bell className="h-4 w-4" /></span><div><p className="text-sm font-semibold text-[#211F1B]">No new notifications</p><p className="mt-1 text-[11.5px] leading-relaxed text-[#78716C]">Budget alerts and bill reminders will appear here when something needs your attention.</p></div></div></div>
+                                <div className="rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs">
+                                    <div className="flex items-start gap-3">
+                                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0EFEB] text-[#78716C]">
+                                            <Bell className="h-4 w-4" />
+                                        </span>
+                                        <div>
+                                            <p className="text-sm font-semibold text-[#211F1B]">No new notifications</p>
+                                            <p className="mt-1 text-[11.5px] leading-relaxed text-[#78716C]">Budget alerts and bill reminders will appear here when something needs your attention.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             ) : (
                                 <>
                                     {budgetAlerts.length > 0 && (
                                         <section>
-                                            <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-lg bg-[#FBEAE8] text-[#A3201A]"><AlertTriangle className="h-3.5 w-3.5" /></span><h3 className="text-xs font-semibold text-[#1C1917]">Budget alerts</h3></div><span className="rounded-full bg-[#FBEAE8] px-2 py-0.5 text-[10px] font-semibold text-[#A3201A]">{budgetAlerts.length}</span></div>
-                                            <div className="space-y-2">{budgetAlerts.map((alert) => (
-                                                <button key={alert.id} type="button" onClick={() => handleNavigate("/budgets")} className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-[#EFECE4] bg-white p-3 text-left transition hover:border-[#E3D8BE] hover:bg-[#FFFCF5]">
-                                                    <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${alert.status === "over" ? "bg-[#FBEAE8] text-[#A3201A]" : "bg-[#FDF3D7] text-[#9A6B0A]"}`}><Wallet className="h-4 w-4" /></span>
-                                                    <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><p className="truncate text-[12px] font-semibold text-[#1C1917]">{alert.category}</p><span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${alert.status === "over" ? "bg-[#FBEAE8] text-[#A3201A]" : "bg-[#FDF3D7] text-[#9A6B0A]"}`}>{alert.status === "over" ? "Over budget" : "Near limit"}</span></div><p className="mt-0.5 text-[10.5px] text-[#78716C]">{formatSpacedINR(alert.spent)} of {formatSpacedINR(alert.limit)} used ({alert.percent}%)</p></div>
-                                                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#C4BBAA]" />
-                                                </button>
-                                            ))}</div>
+                                            <div className="space-y-2">
+                                                {budgetAlerts.map((alert) => (
+                                                    <button
+                                                        key={alert.id}
+                                                        type="button"
+                                                        onClick={() => handleNavigate("/budgets")}
+                                                        className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-[#EFECE4] bg-white p-3 text-left transition hover:border-[#E3D8BE] hover:bg-[#FFFCF5]"
+                                                    >
+                                                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F0EFEB] text-[#78716C]">
+                                                            <Wallet className="h-4 w-4" />
+                                                        </span>
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <p className="truncate text-[12px] font-semibold text-[#1C1917]">{alert.category}</p>
+                                                                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${alert.status === "over" ? "bg-[#FBEAE8] text-[#A3201A]" : "bg-[#FDF3D7] text-[#9A6B0A]"}`}>
+                                                                    {alert.status === "over" ? "Over budget" : "Near limit"}
+                                                                </span>
+                                                            </div>
+                                                            <p className="mt-0.5 text-[10.5px] text-[#78716C]">
+                                                                {formatSpacedINR(alert.spent)} of {formatSpacedINR(alert.limit)} used ({alert.percent}%)
+                                                            </p>
+                                                        </div>
+                                                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#C4BBAA]" />
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </section>
                                     )}
                                     {billReminders.length > 0 && (
                                         <section>
-                                            <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]"><CalendarClock className="h-3.5 w-3.5" /></span><h3 className="text-xs font-semibold text-[#1C1917]">Bill reminders</h3></div><span className="rounded-full bg-[#FDF3D7] px-2 py-0.5 text-[10px] font-semibold text-[#9A6B0A]">{billReminders.length}</span></div>
-                                            <div className="space-y-2">{billReminders.map((bill) => (
-                                                <button key={bill.id} type="button" onClick={() => handleNavigate("/bills")} className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-[#EFECE4] bg-white p-3 text-left transition hover:border-[#E3D8BE] hover:bg-[#FFFCF5]">
-                                                    <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${bill.status === "overdue" ? "bg-[#FBEAE8] text-[#A3201A]" : "bg-[#FDF3D7] text-[#9A6B0A]"}`}><CalendarClock className="h-4 w-4" /></span>
-                                                    <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><p className="truncate text-[12px] font-semibold text-[#1C1917]">{bill.title}</p><span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${bill.status === "overdue" ? "bg-[#FBEAE8] text-[#A3201A]" : "bg-[#FDF3D7] text-[#9A6B0A]"}`}>{bill.status === "overdue" ? "Overdue" : "Due soon"}</span></div><p className="mt-0.5 text-[10.5px] text-[#78716C]">{formatSpacedINR(bill.amount)} · {bill.frequency} · {formatDueLabel(bill.nextDue)}</p></div>
-                                                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#C4BBAA]" />
-                                                </button>
-                                            ))}</div>
+                                            <div className="space-y-2">
+                                                {billReminders.map((bill) => (
+                                                    <button
+                                                        key={bill.id}
+                                                        type="button"
+                                                        onClick={() => handleNavigate("/bills")}
+                                                        className="flex w-full cursor-pointer items-start gap-3 rounded-xl border border-[#EFECE4] bg-white p-3 text-left transition hover:border-[#E3D8BE] hover:bg-[#FFFCF5]"
+                                                    >
+                                                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#F0EFEB] text-[#78716C]">
+                                                            <CalendarClock className="h-4 w-4" />
+                                                        </span>
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <p className="truncate text-[12px] font-semibold text-[#1C1917]">{bill.title}</p>
+                                                                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${bill.status === "overdue" ? "bg-[#FBEAE8] text-[#A3201A]" : "bg-[#FDF3D7] text-[#9A6B0A]"}`}>
+                                                                    {bill.status === "overdue" ? "Overdue" : "Due soon"}
+                                                                </span>
+                                                            </div>
+                                                            <p className="mt-0.5 text-[10.5px] text-[#78716C]">
+                                                                {formatSpacedINR(bill.amount)} · {bill.frequency} · {formatDueLabel(bill.nextDue)}
+                                                            </p>
+                                                        </div>
+                                                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#C4BBAA]" />
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </section>
                                     )}
                                 </>
@@ -249,6 +510,34 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ user, searchQuery, onSearc
                     <ProfilePanel user={user} initials={initials} onClose={() => setProfileOpen(false)} onLogout={handleLogout} onNavigate={handleNavigate} />
                 </>
             )}
+
+            <nav
+                aria-label="Mobile navigation"
+                className="no-scrollbar fixed inset-x-0 bottom-0 z-[45] flex h-[68px] w-full items-center justify-between gap-1 overflow-x-auto border-t border-[#E7E2D8] bg-[#FCFBF7]/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(28,25,23,0.08)] backdrop-blur-xl lg:hidden"
+            >
+                {mobileLinks.map((link) => {
+                    const Icon = link.icon;
+                    const active = isPathActive(link.path);
+                    return (
+                        <button
+                            key={link.path}
+                            type="button"
+                            onClick={() => handleNavigate(link.path)}
+                            aria-label={link.label}
+                            title={link.label}
+                            aria-current={active ? "page" : undefined}
+                            className={`flex h-full min-w-[64px] flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-[10px] font-medium transition ${
+                                active ? "text-[#9A6B0A]" : "text-[#8B867D] hover:text-[#57534E]"
+                            }`}
+                        >
+                            <span className={`grid h-8 w-8 place-items-center rounded-xl transition ${active ? "bg-[#F5F0E4]" : ""}`}>
+                                <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.9} />
+                            </span>
+                            <span className="truncate">{link.label === "Recurring Expenses" ? "Recurring" : link.label === "Loans & EMI" ? "Loans" : link.label}</span>
+                        </button>
+                    );
+                })}
+            </nav>
         </header>
     );
 };

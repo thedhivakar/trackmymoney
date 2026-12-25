@@ -59,22 +59,7 @@ export const GOAL_ICON_OPTIONS: { key: GoalIconKey; label: string }[] = [
 
 export const DEFAULT_GOAL_ICON: GoalIconKey = "target";
 
-export const DEFAULT_GOALS: FinancialGoal[] = [
-    {
-        id: "goal-emergency-fund",
-        title: "Emergency Fund",
-        targetAmount: 100000,
-        savedAmount: 35000,
-        icon: "shield",
-    },
-    {
-        id: "goal-travel",
-        title: "Trip & Travel Fund",
-        targetAmount: 40000,
-        savedAmount: 12000,
-        icon: "plane",
-    },
-];
+export const DEFAULT_GOALS: FinancialGoal[] = [];
 
 export const GOAL_INPUT_CLASSES =
     "h-9 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-xs text-stone-800 placeholder:text-[#78716C] focus:border-[#9A6B0A] focus:outline-none";

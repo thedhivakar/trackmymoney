@@ -2,7 +2,7 @@
 import type { AuthUser, ProfilePreferences } from "../types/finance";
 import { ProfileSummaryCard } from "../components/settings/ProfileSummaryCard";
 import { SettingsForm } from "../components/settings/SettingsForm";
-import { SettingsHeader } from "../components/settings/SettingsHeader";
+import { PageHeader } from "../components/ui/PageHeader";
 import { useSettingsForm } from "../components/settings/useSettingsForm";
 import { WhatsAppSettings } from "../components/settings/WhatsAppSettings";
 
@@ -20,7 +20,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
-            <SettingsHeader />
+            <PageHeader
+                title="Settings"
+                subtitle="Manage your profile photo and account details."
+            />
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
                 <ProfileSummaryCard

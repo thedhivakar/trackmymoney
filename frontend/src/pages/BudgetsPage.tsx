@@ -1,21 +1,18 @@
 import React, { useMemo, useState } from "react";
 import { Pencil, Wallet } from "lucide-react";
-import type { Transaction, TransactionCategory } from "../types/finance";
+import type { Transaction } from "../types/finance";
 import { AddBudgetForm } from "../components/budgets/AddBudgetForm";
 import { BudgetEditForm } from "../components/budgets/BudgetEditForm";
-import { BudgetStatCards } from "../components/budgets/BudgetStatCards";
+import { BudgetSummaryStrip } from "../components/budgets/BudgetSummaryStrip";
 import { BudgetTable, type BudgetTableRow } from "../components/budgets/BudgetTable";
 import { BudgetsEmptyState } from "../components/budgets/BudgetsEmptyState";
-import { BudgetUnbudgeted } from "../components/budgets/BudgetUnbudgeted";
 import { BudgetsHeader } from "../components/budgets/BudgetsHeader";
 import {
     BUDGETABLE_CATEGORIES,
     DEFAULT_BUDGETS_STORAGE_KEY,
     getBudgetProgress,
     getBudgetStats,
-    getCurrentMonthLabel,
     getMonthlySpendingByCategory,
-    getUnbudgetedSpending,
 } from "../components/budgets/budgetsUtils";
 import { useBudgets } from "../components/budgets/useBudgets";
 import { FormModal } from "../components/ui/FormModal";
@@ -40,8 +37,6 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
     } = useBudgets(storageKey);
 
     const [showAddForm, setShowAddForm] = useState(false);
-    const [suggestedCategory, setSuggestedCategory] =
-        useState<TransactionCategory | null>(null);
     const [pageSize, setPageSize] = useState(10);
     const [page, setPage] = useState(1);
 
@@ -53,11 +48,6 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
         () => getBudgetStats(budgets, spending),
         [budgets, spending]
     );
-    const unbudgeted = useMemo(
-        () => getUnbudgetedSpending(budgets, spending),
-        [budgets, spending]
-    );
-
     const tableRows = useMemo<BudgetTableRow[]>(
         () =>
             budgets.map((budget) => {
@@ -102,15 +92,7 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
         [budgets, editingBudgetId]
     );
 
-    const closeAddForm = () => {
-        setShowAddForm(false);
-        setSuggestedCategory(null);
-    };
-
-    const handleQuickAdd = (category: TransactionCategory) => {
-        setSuggestedCategory(category);
-        setShowAddForm(true);
-    };
+    const closeAddForm = () => setShowAddForm(false);
 
     const handlePageSizeChange = (size: number) => {
         setPageSize(size);
@@ -119,9 +101,10 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
 
     return (
         <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
-            <BudgetsHeader onAdd={() => setShowAddForm(true)} />
-
-            <BudgetStatCards stats={stats} monthLabel={getCurrentMonthLabel()} />
+            <div className="space-y-2">
+                <BudgetsHeader onAdd={() => setShowAddForm(true)} />
+                <BudgetSummaryStrip stats={stats} />
+            </div>
 
             {budgets.length === 0 ? (
                 <BudgetsEmptyState />
@@ -139,23 +122,16 @@ export const BudgetsPage: React.FC<BudgetsPageProps> = ({
                 />
             )}
 
-            <BudgetUnbudgeted items={unbudgeted} onQuickAdd={handleQuickAdd} />
-
             <FormModal
                 open={showAddForm}
                 title="Add budget"
-                subtitle={
-                    suggestedCategory
-                        ? `Set a monthly limit for ${suggestedCategory}.`
-                        : "Set a monthly limit for a category."
-                }
+                subtitle="Set a monthly limit for a category."
                 icon={<Wallet className="h-5 w-5" />}
                 onClose={closeAddForm}
             >
                 <AddBudgetForm
-                    key={suggestedCategory ?? "new-budget"}
+                    key="new-budget"
                     availableCategories={availableCategories}
-                    defaultCategory={suggestedCategory ?? undefined}
                     onCreate={(draft) => {
                         const created = createBudget(draft);
                         if (created) closeAddForm();

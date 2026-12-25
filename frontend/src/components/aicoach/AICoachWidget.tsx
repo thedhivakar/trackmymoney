@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Sparkles, X } from "lucide-react";
+import { Bot, ChevronRight, Sparkles, X } from "lucide-react";
 import type { Transaction } from "../../types/finance";
 import {
     buildAiCoachData,
@@ -154,7 +154,7 @@ export const AICoachWidget: React.FC<AICoachWidgetProps> = ({
                 {open ? (
                     <X className="h-6 w-6" />
                 ) : (
-                    <p className="text-lg font-bold">AI</p>
+                    <Bot className="h-6 w-6" />
                 )}
             </button>
         </>

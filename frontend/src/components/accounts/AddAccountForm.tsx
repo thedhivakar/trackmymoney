@@ -73,9 +73,6 @@ export const AddAccountForm: React.FC<AddAccountFormProps> = ({
                         Opening balance
                     </label>
                     <div className="relative">
-                        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[11px] font-semibold text-[#A8A29E]">
-                            ₹
-                        </span>
                         <input
                             id="new-account-opening"
                             type="number"
@@ -85,7 +82,7 @@ export const AddAccountForm: React.FC<AddAccountFormProps> = ({
                                 setOpeningInput(event.target.value)
                             }
                             placeholder="0"
-                            className={`${inputClasses} pl-7`}
+                            className={inputClasses}
                         />
                     </div>
                     <p className="mt-1 text-[10px] leading-relaxed text-[#A8A29E]">

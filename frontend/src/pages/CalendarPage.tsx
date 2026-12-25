@@ -1,22 +1,19 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { PageHeader } from "../components/ui/PageHeader";
 import {
-    ArrowDownRight,
     ArrowLeftRight,
-    ArrowUpRight,
-    CalendarDays,
     ChevronLeft,
     ChevronRight,
     Inbox,
-    ReceiptText,
-    Wallet,
+    TrendingDown,
+    TrendingUp,
 } from "lucide-react";
 import type { Transaction } from "../types/finance";
 import {
     buildCalendarCells,
     formatDayLabel,
     formatMonthYear,
-    formatTodayLabel,
     groupTransactionsByDate,
     summarizeMonth,
     summarizeTransactions,
@@ -25,7 +22,6 @@ import {
     type CalendarView,
 } from "../components/calendar/calendarUtils";
 import {
-    CATEGORY_META,
     formatDisplayTime,
     formatSpacedINR,
     normalizeTransaction,
@@ -35,40 +31,8 @@ export interface CalendarPageProps {
     transactions?: Transaction[];
 }
 
-interface SummaryMetricProps {
-    label: string;
-    value: string;
-    hint: string;
-    icon: React.ReactNode;
-    iconBox: string;
-    valueColor: string;
-}
-
-const SummaryMetric: React.FC<SummaryMetricProps> = ({
-    label,
-    value,
-    hint,
-    icon,
-    iconBox,
-    valueColor,
-}) => (
-    <div className="flex items-start gap-3">
-        <span
-            className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${iconBox}`}
-        >
-            {icon}
-        </span>
-        <div className="min-w-0">
-            <p className="text-[11px] font-medium tracking-wide text-[#78716C] uppercase">
-                {label}
-            </p>
-            <p className={`mt-1 text-xl font-bold tabular-nums ${valueColor}`}>
-                {value}
-            </p>
-            <p className="mt-0.5 text-[10.5px] text-[#A8A29E]">{hint}</p>
-        </div>
-    </div>
-);
+const formatAmount = (amount: number): string =>
+    formatSpacedINR(amount).replace("₹", "").trim();
 
 export const CalendarPage: React.FC<CalendarPageProps> = ({
     transactions = [],
@@ -93,6 +57,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     );
 
     const cells = useMemo(() => buildCalendarCells(view), [view]);
+    const weekRows = Math.ceil(cells.length / 7);
 
     const monthSummary = useMemo(
         () => summarizeMonth(normalized, view),
@@ -124,103 +89,19 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     };
 
     return (
-        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                        Personal Calendar
-                    </h1>
-                    <p className="mt-1 text-xs text-[#78716C]">
-                        Petrol, cab, food, shopping and other personal spends — day by day.
-                    </p>
-                </div>
+        <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6 lg:flex lg:h-[calc(100dvh-56px)] lg:flex-col lg:space-y-3 lg:overflow-hidden">
+            <PageHeader
+                title="Calendar"
+                subtitle="Track your income and expenses by day."
+                className="shrink-0"
+            />
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE5DA] bg-white px-3 py-1.5 text-[11px] font-medium text-[#78716C]">
-                        <CalendarDays className="h-3.5 w-3.5 text-[#9A6B0A]" />
-                        {formatTodayLabel(now)}
-                    </span>
-                    <Link
-                        to="/transactions"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#9A6B0A] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#825806]"
-                    >
-                        Manage transactions
-                        <ChevronRight className="h-3 w-3" />
-                    </Link>
-                </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p className="text-[11px] font-semibold tracking-[0.12em] text-[#78716C] uppercase">
-                            Month summary
-                        </p>
-                        <p className="mt-1 text-xs text-[#A8A29E]">{monthLabel}</p>
-                    </div>
-                    <span className="inline-flex items-center rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2.5 py-1 text-[10px] font-semibold text-[#57534E]">
-                        {monthSummary.count} transactions
-                    </span>
-                </div>
-
-                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                    <SummaryMetric
-                        label="Income"
-                        value={formatSpacedINR(monthSummary.income)}
-                        hint={`For ${monthLabel}`}
-                        icon={<ArrowUpRight className="h-4 w-4" />}
-                        iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
-                        valueColor="text-[#0B4F3A]"
-                    />
-                    <SummaryMetric
-                        label="Expenses"
-                        value={formatSpacedINR(monthSummary.expense)}
-                        hint={`For ${monthLabel}`}
-                        icon={<ArrowDownRight className="h-4 w-4" />}
-                        iconBox="bg-[#FBEAE8] text-[#A3201A]"
-                        valueColor="text-[#A3201A]"
-                    />
-                    <SummaryMetric
-                        label="Net"
-                        value={`${monthSummary.net < 0 ? "-" : ""}${formatSpacedINR(monthSummary.net)}`}
-                        hint={
-                            monthSummary.net < 0
-                                ? "Spending exceeds income"
-                                : "Kept this month"
-                        }
-                        icon={<Wallet className="h-4 w-4" />}
-                        iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
-                        valueColor={monthSummary.net < 0 ? "text-[#A3201A]" : "text-[#1C1917]"}
-                    />
-                    <SummaryMetric
-                        label="Transactions"
-                        value={String(monthSummary.count)}
-                        hint="Including transfers"
-                        icon={<ReceiptText className="h-4 w-4" />}
-                        iconBox="bg-[#EFECE4] text-[#736E5E]"
-                        valueColor="text-[#1C1917]"
-                    />
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <section className="rounded-2xl border border-[#EAE5DA] bg-white p-3 shadow-2xs sm:p-4 lg:col-span-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
-                                <CalendarDays className="h-4 w-4" />
-                            </span>
-                            <div>
-                                <h2 className="text-sm font-semibold text-[#1C1917]">
-                                    Month view
-                                </h2>
-                                <p className="text-[11px] text-[#78716C]">
-                                    {monthLabel} · {monthSummary.count}{" "}
-                                    transaction
-                                    {monthSummary.count === 1 ? "" : "s"}
-                                </p>
-                            </div>
-                        </div>
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_310px]">
+                <section className="flex min-h-0 flex-col rounded-2xl border border-[#EAE5DA] bg-white p-3 shadow-2xs sm:p-4">
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-sm font-semibold text-[#1C1917]">
+                            {monthLabel}
+                        </h2>
 
                         <div className="flex items-center gap-1">
                             <button
@@ -249,7 +130,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                         </div>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-1.5">
+                    <div className="mt-2 shrink-0 grid grid-cols-7 gap-1 sm:gap-1.5 lg:mt-3">
                         {WEEKDAY_LABELS.map((day) => (
                             <span
                                 key={day}
@@ -260,13 +141,16 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                         ))}
                     </div>
 
-                    <div className="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
+                    <div
+                        className="mt-1 grid min-h-0 flex-1 grid-cols-7 gap-1 sm:gap-1.5"
+                        style={{ gridTemplateRows: `repeat(${weekRows}, minmax(0, 1fr))` }}
+                    >
                         {cells.map((cell) => {
                             if (!cell.date) {
                                 return (
                                     <div
                                         key={cell.key}
-                                        className="min-h-[58px] min-w-0 rounded-lg bg-[#FAF8F3]/70 sm:min-h-[84px] sm:rounded-xl"
+                                        className="h-full min-h-[54px] min-w-0 rounded-lg bg-[#FAF8F3]/70 sm:rounded-xl lg:min-h-0"
                                     />
                                 );
                             }
@@ -281,7 +165,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                                     key={cell.key}
                                     type="button"
                                     onClick={() => setSelectedKey(cell.key)}
-                                    className={`flex min-h-[58px] min-w-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border p-1 text-left transition sm:min-h-[84px] sm:rounded-xl sm:p-1.5 ${
+                                    className={`flex h-full min-h-[54px] min-w-0 cursor-pointer flex-col gap-1 overflow-hidden rounded-lg border p-1 text-left transition sm:rounded-xl sm:p-1.5 lg:min-h-0 ${
                                         isSelected
                                             ? "border-[#9A6B0A] ring-2 ring-[#F4E3B2]"
                                             : "border-[#EFECE4] hover:border-[#D9D2C4] hover:bg-[#FCFBF7]"
@@ -309,27 +193,27 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                                     {(summary.income > 0 ||
                                         summary.expense > 0) && (
                                         <>
-                                            <div className="flex flex-wrap gap-0.5 sm:hidden">
+                                            <div className="flex flex-wrap gap-1 sm:hidden">
                                                 {summary.income > 0 && (
-                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#0B4F3A]" />
+                                                    <TrendingUp className="h-2.5 w-2.5 text-[#0B4F3A]" />
                                                 )}
                                                 {summary.expense > 0 && (
-                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#A3201A]" />
+                                                    <TrendingDown className="h-2.5 w-2.5 text-[#A3201A]" />
                                                 )}
                                             </div>
                                             <div className="hidden flex-wrap gap-x-1.5 text-[9px] font-semibold tabular-nums sm:flex">
                                                 {summary.income > 0 && (
-                                                    <span className="text-[#0B4F3A]">
-                                                        +
-                                                        {formatSpacedINR(
+                                                    <span className="inline-flex items-center gap-0.5 text-[#0B4F3A]">
+                                                        <TrendingUp className="h-2.5 w-2.5" />
+                                                        {formatAmount(
                                                             summary.income
                                                         )}
                                                     </span>
                                                 )}
                                                 {summary.expense > 0 && (
-                                                    <span className="text-[#A3201A]">
-                                                        -
-                                                        {formatSpacedINR(
+                                                    <span className="inline-flex items-center gap-0.5 text-[#A3201A]">
+                                                        <TrendingDown className="h-2.5 w-2.5" />
+                                                        {formatAmount(
                                                             summary.expense
                                                         )}
                                                     </span>
@@ -347,7 +231,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                                                         ? "bg-[#FDF3D7] text-[#9A6B0A]"
                                                         : tx.type === "income"
                                                           ? "bg-[#E4F1EA] text-[#0B4F3A]"
-                                                          : "bg-[#F6F1E4] text-[#70674F]"
+                                                          : "bg-[#F9E9E7] text-[#A3201A]"
                                                 }`}
                                             >
                                                 {tx.title}
@@ -365,124 +249,157 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                     </div>
                 </section>
 
-                <section className="flex h-full flex-col rounded-2xl border border-[#EAE5DA] bg-white p-4 shadow-2xs sm:p-5">
-                    <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
-                                <ReceiptText className="h-4 w-4" />
-                            </span>
+                <div className="flex min-h-0 flex-col gap-3">
+                    <section className="shrink-0 rounded-xl border border-[#EAE5DA] bg-white p-3 shadow-2xs">
+                        <div className="flex items-start justify-between gap-2">
                             <div>
-                                <h2 className="text-sm font-semibold text-[#1C1917]">
+                                <h2 className="text-xs font-semibold text-[#1C1917]">Monthly summary</h2>
+                                <p className="mt-0.5 text-[10px] text-[#78716C]">{monthLabel}</p>
+                            </div>
+                            <span className="rounded-full border border-[#EAE5DA] bg-[#FCFBF7] px-2 py-0.5 text-[9px] font-semibold text-[#57534E]">
+                                {monthSummary.count} transactions
+                            </span>
+                        </div>
+                        <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2">
+                            <div>
+                                <p className="text-[9px] font-medium uppercase tracking-wide text-[#78716C]">Income</p>
+                                <p className="mt-0.5 text-xs font-bold tabular-nums text-[#0B4F3A]">{formatAmount(monthSummary.income)}</p>
+                            </div>
+                            <div>
+                                <p className="text-[9px] font-medium uppercase tracking-wide text-[#78716C]">Expense</p>
+                                <p className="mt-0.5 text-xs font-bold tabular-nums text-[#A3201A]">{formatAmount(monthSummary.expense)}</p>
+                            </div>
+                            <div className="border-t border-[#EFECE4] pt-2">
+                                <p className="text-[9px] font-medium uppercase tracking-wide text-[#78716C]">Net</p>
+                                <p className={`mt-0.5 text-xs font-bold tabular-nums ${monthSummary.net < 0 ? "text-[#A3201A]" : "text-[#0B4F3A]"}`}>
+                                    {formatAmount(Math.abs(monthSummary.net))}
+                                </p>
+                            </div>
+                            <div className="border-t border-[#EFECE4] pt-2">
+                                <p className="text-[9px] font-medium uppercase tracking-wide text-[#78716C]">Savings</p>
+                                <p className="mt-0.5 text-xs font-bold tabular-nums text-[#0B4F3A]">{formatAmount(Math.max(0, monthSummary.net))}</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-[#EAE5DA] bg-white p-3 shadow-2xs">
+                        <div className="flex shrink-0 items-start justify-between gap-2">
+                            <div>
+                                <h2 className="text-xs font-semibold text-[#1C1917]">
                                     {selectedLabel}
                                 </h2>
-                                <p className="text-[11px] text-[#78716C]">
+                                <p className="text-[10px] text-[#78716C]">
                                     {selectedItems.length} transaction
                                     {selectedItems.length === 1 ? "" : "s"}
                                 </p>
                             </div>
+                            {selectedItems.length > 0 && (
+                                <span
+                                    className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold tabular-nums ${
+                                        selectedSummary.net < 0
+                                            ? "text-[#A3201A]"
+                                            : "text-[#0B4F3A]"
+                                    }`}
+                                >
+                                    {selectedSummary.net < 0 ? (
+                                        <TrendingDown className="h-3 w-3" />
+                                    ) : (
+                                        <TrendingUp className="h-3 w-3" />
+                                    )}
+                                    {formatAmount(selectedSummary.net)}
+                                </span>
+                            )}
                         </div>
-                        {selectedItems.length > 0 && (
-                            <span
-                                className={`shrink-0 text-xs font-semibold tabular-nums ${
-                                    selectedSummary.net < 0
-                                        ? "text-[#A3201A]"
-                                        : "text-[#0B4F3A]"
-                                }`}
-                            >
-                                {selectedSummary.net < 0 ? "-" : "+"}
-                                {formatSpacedINR(selectedSummary.net)}
-                            </span>
+
+                        {selectedItems.length === 0 ? (
+                            <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-4 text-[11px] text-[#78716C]">
+                                <Inbox className="h-4 w-4 text-[#C8C2B6]" />
+                                <span>No transactions on this day.</span>
+                            </div>
+                        ) : (
+                            <ul className="mt-2.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+                                {selectedItems.map((tx) => {
+                                    const isTransfer = tx.type === "transaction";
+                                    const isIncome =
+                                        !isTransfer &&
+                                        (tx.amount > 0 || tx.type === "income");
+                                    const Icon = isTransfer
+                                        ? ArrowLeftRight
+                                        : isIncome
+                                          ? TrendingUp
+                                          : TrendingDown;
+                                    const iconBox = isTransfer
+                                        ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
+                                        : isIncome
+                                          ? "bg-[#E4F1EA] text-[#0B4F3A]"
+                                          : "bg-[#F9E9E7] text-[#A3201A]";
+                                    const detail = isTransfer
+                                        ? tx.toAccount
+                                            ? `${tx.account} → ${tx.toAccount}`
+                                            : "Transfer"
+                                        : tx.category;
+
+                                    return (
+                                        <li key={tx.id}>
+                                            <Link
+                                                to={`/transactions/${tx.id}`}
+                                                state={{ transaction: tx }}
+                                                className="flex items-center gap-2 rounded-lg px-1 py-1.5 transition hover:bg-[#FCFBF7]"
+                                            >
+                                                <span
+                                                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-md ${iconBox}`}
+                                                >
+                                                    <Icon className="h-3 w-3" />
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-[11px] font-semibold text-[#1C1917]">
+                                                        {tx.title}
+                                                    </p>
+                                                    <p className="truncate text-[9.5px] text-[#78716C]">
+                                                        {detail} ·{" "}
+                                                        {formatDisplayTime(tx.time)}
+                                                    </p>
+                                                </div>
+                                                <span
+                                                    className={`shrink-0 text-[11px] font-semibold tabular-nums ${
+                                                        isTransfer
+                                                            ? "text-[#9A6B0A]"
+                                                            : isIncome
+                                                              ? "text-[#0B4F3A]"
+                                                              : "text-[#A3201A]"
+                                                    }`}
+                                                >
+                                                    {formatAmount(tx.amount)}
+                                                </span>
+                                            </Link>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         )}
-                    </div>
 
-                    {selectedItems.length === 0 ? (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-xs text-[#78716C]">
-                            <Inbox className="h-5 w-5 text-[#C8C2B6]" />
-                            <span>No transactions on this day.</span>
+                        <div className="mt-2.5 grid shrink-0 grid-cols-2 gap-2 rounded-lg border border-[#EFECE4] bg-[#FCFBF7] p-2">
+                            <div>
+                                <p className="inline-flex items-center gap-1 text-[9px] text-[#A8A29E]">
+                                    <TrendingUp className="h-3 w-3 text-[#0B4F3A]" />
+                                    Income
+                                </p>
+                                <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[#0B4F3A]">
+                                    {formatAmount(selectedSummary.income)}
+                                </p>
+                            </div>
+                            <div className="border-l border-[#EFECE4] pl-2">
+                                <p className="inline-flex items-center gap-1 text-[9px] text-[#A8A29E]">
+                                    <TrendingDown className="h-3 w-3 text-[#A3201A]" />
+                                    Expense
+                                </p>
+                                <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[#A3201A]">
+                                    {formatAmount(selectedSummary.expense)}
+                                </p>
+                            </div>
                         </div>
-                    ) : (
-                        <ul className="mt-4 max-h-80 space-y-1 overflow-y-auto">
-                            {selectedItems.map((tx) => {
-                                const isTransfer = tx.type === "transaction";
-                                const isIncome =
-                                    !isTransfer &&
-                                    (tx.amount > 0 || tx.type === "income");
-                                const meta = CATEGORY_META[tx.category];
-                                const Icon = isTransfer
-                                    ? ArrowLeftRight
-                                    : meta.icon;
-                                const iconBox = isTransfer
-                                    ? "border border-[#F4E3B2] bg-[#FDF3D7] text-[#9A6B0A]"
-                                    : meta.iconBox;
-                                const detail = isTransfer
-                                    ? tx.toAccount
-                                        ? `${tx.account} → ${tx.toAccount}`
-                                        : "Transfer"
-                                    : tx.category;
-
-                                return (
-                                    <li key={tx.id}>
-                                        <Link
-                                            to={`/transactions/${tx.id}`}
-                                            state={{ transaction: tx }}
-                                            className="flex items-center gap-2.5 rounded-xl px-1.5 py-2 transition hover:bg-[#FCFBF7]"
-                                        >
-                                            <span
-                                                className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${iconBox}`}
-                                            >
-                                                <Icon className="h-3.5 w-3.5" />
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-xs font-semibold text-[#1C1917]">
-                                                    {tx.title}
-                                                </p>
-                                                <p className="truncate text-[10.5px] text-[#78716C]">
-                                                    {detail} ·{" "}
-                                                    {formatDisplayTime(tx.time)}
-                                                </p>
-                                            </div>
-                                            <span
-                                                className={`shrink-0 text-[11.5px] font-semibold tabular-nums ${
-                                                    isTransfer
-                                                        ? "text-[#9A6B0A]"
-                                                        : isIncome
-                                                          ? "text-[#0B4F3A]"
-                                                          : "text-[#A3201A]"
-                                                }`}
-                                            >
-                                                {isTransfer
-                                                    ? ""
-                                                    : isIncome
-                                                      ? "+"
-                                                      : "-"}
-                                                {formatSpacedINR(tx.amount)}
-                                            </span>
-                                        </Link>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    )}
-
-                    <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-[#EFECE4] bg-[#FCFBF7] p-3">
-                        <div>
-                            <p className="text-[10px] text-[#A8A29E]">
-                                Income
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] font-semibold tabular-nums text-[#0B4F3A]">
-                                {formatSpacedINR(selectedSummary.income)}
-                            </p>
-                        </div>
-                        <div className="border-l border-[#EFECE4] pl-3">
-                            <p className="text-[10px] text-[#A8A29E]">
-                                Expense
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] font-semibold tabular-nums text-[#A3201A]">
-                                {formatSpacedINR(selectedSummary.expense)}
-                            </p>
-                        </div>
-                    </div>
-                </section>
+                    </section>
+                </div>
             </div>
         </div>
     );

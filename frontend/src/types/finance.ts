@@ -46,6 +46,7 @@ export interface AuthUser {
     profileDate?: string;
     lastLoginAt?: string | Date | null;
     createdAt?: string | Date | null;
+    demoSeedVersion?: string;
     financeSnapshot?: {
         budgets?: unknown[];
         accounts?: unknown[];

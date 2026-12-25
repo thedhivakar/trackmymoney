@@ -84,7 +84,9 @@ export const BillCard: React.FC<BillCardProps> = ({
                             <span className="rounded-full border border-[#E7E2D8] bg-[#F5F2EB] px-2 py-0.5 text-[10px] font-medium text-[#57534E]">
                                 {bill.kind === "subscription"
                                     ? "Subscription"
-                                    : "Bill"}
+                                    : bill.kind === "recurring"
+                                      ? "Recurring"
+                                      : "Bill"}
                             </span>
                         </div>
                     </div>

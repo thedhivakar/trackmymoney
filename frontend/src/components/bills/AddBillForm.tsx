@@ -130,6 +130,7 @@ export const AddBillForm: React.FC<AddBillFormProps> = ({
                     >
                         <option value="bill">Bill</option>
                         <option value="subscription">Subscription</option>
+                        <option value="recurring">Recurring</option>
                     </select>
                 </div>
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { Inbox, TrendingUp } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { formatSpacedINR } from "../transactions/transactionUtils";
 import type { YearlyCashFlowRow } from "./overviewUtils";
 
@@ -17,10 +17,7 @@ export const OverviewCashFlow: React.FC<OverviewCashFlowProps> = ({ rows }) => {
     return (
         <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
-                        <TrendingUp className="h-4 w-4" />
-                    </span>
+                <div>
                     <div>
                         <h2 className="text-sm font-semibold text-[#1C1917]">
                             Cash Flow

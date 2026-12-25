@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeftRight, ArrowRight, ReceiptText } from "lucide-react";
+import { ArrowLeftRight, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Transaction } from "../../types/finance";
 import {
@@ -17,10 +17,7 @@ export const OverviewRecentTransactions: React.FC<
 > = ({ items }) => (
     <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
         <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
-                    <ReceiptText className="h-4 w-4" />
-                </span>
+            <div>
                 <div>
                     <h2 className="text-sm font-semibold text-[#1C1917]">
                         Recent Transactions

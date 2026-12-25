@@ -18,7 +18,7 @@ export const FormModal: React.FC<FormModalProps> = ({
     icon,
     onClose,
     children,
-    maxWidthClass = "max-w-lg",
+    maxWidthClass = "max-w-4xl",
 }) => {
     const titleId = useId();
 
@@ -44,32 +44,32 @@ export const FormModal: React.FC<FormModalProps> = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-3 backdrop-blur-[2px] sm:p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-3 backdrop-blur-sm sm:p-5"
             onClick={onClose}
         >
             <div
-                className={`font-inter max-h-[calc(100dvh-1.5rem)] w-full ${maxWidthClass} overflow-y-auto rounded-2xl border border-[#EAE5DA] bg-white text-[#1C1917] shadow-2xl sm:max-h-[90vh] sm:rounded-3xl`}
+                className={`font-inter flex max-h-[92vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-3xl border border-stone-200/90 bg-white text-stone-900 shadow-2xl`}
                 onClick={(event) => event.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
             >
-                <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#EFECE4] bg-white px-4 py-3.5 sm:px-5 sm:py-4">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-stone-100 bg-white px-5 py-4 sm:px-7">
                     <div className="flex min-w-0 items-center gap-3">
                         {icon && (
-                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FDF3D7] text-[#9A6B0A]">
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-stone-100 text-stone-700">
                                 {icon}
                             </span>
                         )}
                         <div className="min-w-0">
                             <h2
                                 id={titleId}
-                                className="truncate text-sm font-semibold text-[#1C1917]"
+                                className="truncate text-lg font-semibold tracking-tight text-stone-900"
                             >
                                 {title}
                             </h2>
                             {subtitle && (
-                                <p className="mt-0.5 truncate text-[11px] text-[#78716C]">
+                                <p className="mt-0.5 truncate text-xs text-stone-500">
                                     {subtitle}
                                 </p>
                             )}
@@ -80,13 +80,13 @@ export const FormModal: React.FC<FormModalProps> = ({
                         type="button"
                         onClick={onClose}
                         aria-label="Close dialog"
-                        className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[#78716C] transition hover:bg-[#F5F2EB] hover:text-[#1C1917]"
+                        className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-xl text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
                     >
                         <X className="h-4 w-4" />
                     </button>
                 </div>
 
-                <div className="px-4 py-4 sm:px-5">{children}</div>
+                <div className="min-h-0 flex-1 overflow-y-auto bg-stone-50/40 px-5 py-5 sm:px-7 sm:py-6">{children}</div>
             </div>
         </div>
     );

@@ -1,9 +1,8 @@
 import React, { useMemo } from "react";
-import { ChartPie, Inbox } from "lucide-react";
-import {
-    type CategoryBreakdownRow,
-    formatSpacedINR,
-} from "./reportUtils";
+import { Inbox } from "lucide-react";
+import { type CategoryBreakdownRow, formatINR } from "./reportUtils";
+
+const formatAmount = (amount: number): string => formatINR(Math.abs(amount));
 
 export interface CategoryPieCardProps {
     categories: CategoryBreakdownRow[];
@@ -55,11 +54,8 @@ export const CategoryPieCard: React.FC<CategoryPieCardProps> = ({
     }, [categories, total]);
 
     return (
-        <section className="flex h-full flex-col rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
-            <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
-                    <ChartPie className="h-4 w-4" />
-                </span>
+        <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
+            <div className="shrink-0">
                 <div>
                     <h2 className="text-sm font-semibold text-[#1C1917]">
                         Spending by Category
@@ -77,7 +73,7 @@ export const CategoryPieCard: React.FC<CategoryPieCardProps> = ({
                 </div>
             ) : (
                 <>
-                    <div className="relative mx-auto mt-5 h-40 w-40 shrink-0">
+                    <div className="relative mx-auto mt-4 h-44 w-44 shrink-0 sm:h-52 sm:w-52">
                         <svg
                             viewBox="0 0 120 120"
                             className="h-full w-full -rotate-90"
@@ -106,7 +102,7 @@ export const CategoryPieCard: React.FC<CategoryPieCardProps> = ({
                                     strokeLinecap="butt"
                                 >
                                     <title>
-                                        {`${slice.category}: ${formatSpacedINR(
+                                        {`${slice.category}: ${formatAmount(
                                             slice.amount
                                         )} (${slice.percent}%)`}
                                     </title>
@@ -118,12 +114,12 @@ export const CategoryPieCard: React.FC<CategoryPieCardProps> = ({
                                 Total spend
                             </span>
                             <span className="mt-0.5 text-sm font-bold tabular-nums text-[#1C1917]">
-                                {formatSpacedINR(total)}
+                                {formatAmount(total)}
                             </span>
                         </div>
                     </div>
 
-                    <ul className="mt-5 max-h-52 space-y-2 overflow-y-auto pr-0.5">
+                    <ul className="mt-3 min-h-0 max-h-52 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
                         {slices.map((slice) => (
                             <li
                                 key={slice.category}
@@ -140,7 +136,7 @@ export const CategoryPieCard: React.FC<CategoryPieCardProps> = ({
                                 </span>
                                 <span className="flex shrink-0 items-center gap-2 tabular-nums">
                                     <span className="font-semibold text-[#1C1917]">
-                                        {formatSpacedINR(slice.amount)}
+                                        {formatAmount(slice.amount)}
                                     </span>
                                     <span className="w-9 text-right text-[#78716C]">
                                         {slice.percent}%

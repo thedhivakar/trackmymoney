@@ -1,7 +1,7 @@
-﻿import React, { useState } from "react";
-import Sidebar from "./Sidebar";
+import React, { useState } from "react";
 import TopNavbar from "./TopNavbar";
 import AICoachWidget from "./aicoach/AICoachWidget";
+import WebsiteTour from "./WebsiteTour";
 import type { AuthUser, NavSectionId, Transaction } from "../types/finance";
 
 export interface AppShellProps {
@@ -16,44 +16,34 @@ export interface AppShellProps {
 }
 
 export const AppShell: React.FC<AppShellProps> = ({
-    activeNav,
     user,
     searchQuery = "",
     onSearchChange,
-    onSelectNav,
     onLogout,
     transactions = [],
     children,
 }) => {
-    const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    const [tourOpen, setTourOpen] = useState(false);
 
     return (
         <div className="app-shell font-inter flex h-dvh w-full overflow-hidden bg-[#FAF8F3] text-[#1d1809] antialiased">
-            <Sidebar
-                activeNav={activeNav}
-                user={user}
-                onSelectNav={onSelectNav}
-                mobileOpen={mobileSidebarOpen}
-                onCloseMobile={() => setMobileSidebarOpen(false)}
-                onLogout={onLogout}
-            />
-
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <TopNavbar
                     user={user}
                     searchQuery={searchQuery}
                     onSearchChange={onSearchChange ?? (() => undefined)}
                     onLogout={onLogout}
-                    onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+                    onStartTour={() => setTourOpen(true)}
                     transactions={transactions}
                 />
 
-                <div className="app-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                <div className="app-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-0">
                     {children}
                 </div>
             </main>
 
             <AICoachWidget transactions={transactions} />
+            {tourOpen && <WebsiteTour isAdmin={user?.role === "admin"} onClose={() => setTourOpen(false)} />}
         </div>
     );
 };

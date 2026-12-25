@@ -6,7 +6,7 @@ import type { Transaction } from "../types/finance";
 
 import { AddBillForm } from "../components/bills/AddBillForm";
 import { BillCard } from "../components/bills/BillCard";
-import { BillSummaryCards } from "../components/bills/BillSummaryCards";
+import { BillSummaryStrip } from "../components/bills/BillSummaryStrip";
 import { BillsHeader } from "../components/bills/BillsHeader";
 import {
     type BillDraft,
@@ -17,6 +17,7 @@ import {
     formatFrequency,
     getBillSummary,
     getBillStatus,
+    isPaidThisMonth,
     normalizeBillTitle,
 } from "../components/bills/billsUtils";
 import { useBills } from "../components/bills/useBills";
@@ -42,12 +43,13 @@ export interface BillsAndSubscriptionsPageProps {
 }
 
 type KindFilter = "all" | BillKind;
-type StatusFilter = "all" | BillStatus;
+type StatusFilter = "all" | "paid" | BillStatus;
 
 const KIND_TABS: { id: KindFilter; label: string }[] = [
     { id: "all", label: "All" },
     { id: "bill", label: "Bills" },
     { id: "subscription", label: "Subscriptions" },
+    { id: "recurring", label: "Recurring" },
 ];
 
 const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
@@ -55,6 +57,7 @@ const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
     { id: "overdue", label: "Overdue" },
     { id: "due-soon", label: "Due soon" },
     { id: "upcoming", label: "Upcoming" },
+    { id: "paid", label: "Paid this month" },
 ];
 
 export const BillsAndSubscriptionsPage: React.FC<
@@ -80,6 +83,7 @@ export const BillsAndSubscriptionsPage: React.FC<
         createBill,
         updateBill,
         removeBill,
+        markBillPaid,
     } = useBills();
 
     const detectedBills = useMemo(
@@ -118,6 +122,7 @@ export const BillsAndSubscriptionsPage: React.FC<
             subscription: allBills.filter(
                 (bill) => bill.kind === "subscription"
             ).length,
+            recurring: allBills.filter((bill) => bill.kind === "recurring").length,
         }),
         [allBills]
     );
@@ -129,17 +134,27 @@ export const BillsAndSubscriptionsPage: React.FC<
             .filter((bill) => {
                 if (kindFilter !== "all" && bill.kind !== kindFilter)
                     return false;
-                if (
+                if (statusFilter === "paid") {
+                    if (!isPaidThisMonth(bill)) return false;
+                } else if (
                     statusFilter !== "all" &&
                     getBillStatus(bill) !== statusFilter
-                )
+                ) {
                     return false;
+                }
                 if (!search) return true;
                 return `${bill.title} ${bill.category} ${bill.account} ${bill.notes ?? ""}`
                     .toLowerCase()
                     .includes(search);
             })
             .sort((a, b) => {
+                if (statusFilter === "paid") {
+                    const paidA =
+                        parseDateToLocalDate(a.lastPaid ?? "")?.getTime() ?? 0;
+                    const paidB =
+                        parseDateToLocalDate(b.lastPaid ?? "")?.getTime() ?? 0;
+                    return paidB - paidA;
+                }
                 const dateA = parseDateToLocalDate(a.nextDue)?.getTime() ?? 0;
                 const dateB = parseDateToLocalDate(b.nextDue)?.getTime() ?? 0;
                 return dateA - dateB;
@@ -171,6 +186,7 @@ export const BillsAndSubscriptionsPage: React.FC<
                     notes: bill.notes,
                     tags: ["recurring", bill.kind],
                 });
+                markBillPaid(bill.id);
                 await onReloadTransactions();
                 toast.success(`${bill.title} marked as paid`, {
                     description: formatSpacedINR(bill.amount),
@@ -223,11 +239,13 @@ export const BillsAndSubscriptionsPage: React.FC<
 
     return (
         <div className="page-container font-inter space-y-5 text-stone-900 sm:space-y-6">
-            <BillsHeader onAdd={() => setShowAddForm(true)} />
-
-            <BillSummaryCards summary={summary} />
+            <div className="space-y-2">
+                <BillsHeader onAdd={() => setShowAddForm(true)} />
+                <BillSummaryStrip summary={summary} />
+            </div>
 
             <Toolbar
+                className="gap-3"
                 left={
                     <div className="no-scrollbar inline-flex w-full max-w-full items-center overflow-x-auto rounded-full border border-[#EAE5DA] bg-white p-1 text-xs sm:w-auto">
                         {KIND_TABS.map((tab) => {
@@ -259,11 +277,12 @@ export const BillsAndSubscriptionsPage: React.FC<
                     </div>
                 }
                 right={
-                    <>
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <SearchInput
                             value={query}
                             onChange={setQuery}
                             placeholder="Search bills..."
+                            containerClassName="min-w-[180px] sm:min-w-[220px]"
                         />
                         <SelectDropdown
                             aria-label="Filter by status"
@@ -274,7 +293,7 @@ export const BillsAndSubscriptionsPage: React.FC<
                                 label: option.label,
                             }))}
                         />
-                    </>
+                    </div>
                 }
             />
 
@@ -319,7 +338,8 @@ export const BillsAndSubscriptionsPage: React.FC<
                     </button>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+                <section className="space-y-3">
+                    <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                     {visibleBills.map((bill) => (
                         <BillCard
                             key={bill.id}
@@ -331,7 +351,8 @@ export const BillsAndSubscriptionsPage: React.FC<
                             onViewTransactions={handleViewTransactions}
                         />
                     ))}
-                </div>
+                    </div>
+                </section>
             )}
 
             <FormModal

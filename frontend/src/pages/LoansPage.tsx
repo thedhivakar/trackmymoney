@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarClock, CircleDollarSign, HandCoins, Landmark, Lay
 import { toast } from "sonner";
 import type { Transaction } from "../types/finance";
 import { FormModal } from "../components/ui/FormModal";
+import { PageHeader } from "../components/ui/PageHeader";
 import { PrimaryActionButton } from "../components/ui/PrimaryActionButton";
 import { formatSpacedINR, normalizeTransaction, toDateInputValue, parseDateToLocalDate } from "../components/transactions/transactionUtils";
 
@@ -28,7 +29,10 @@ const STORAGE_KEY = "track-my-money:loans";
 const readSavedLoans = (): LoanEntry[] => {
     try {
         const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        return Array.isArray(parsed) ? parsed : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter((loan): loan is LoanEntry =>
+            Boolean(loan && typeof loan === "object" && loan.id !== "loan-education" && typeof loan.name === "string")
+        );
     } catch { return []; }
 };
 const emptyDraft = (): LoanDraft => ({ name: "", principal: "", emi: "", months: "", startDate: toDateInputValue() });
@@ -44,8 +48,8 @@ const labelClass = "mb-1.5 block text-xs font-semibold text-[#596252]";
 
 function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
     return <div className="flex items-center gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 text-[#C4D9C8]">{icon}</span>
-        <div><p className="text-xs text-[#C4D9C8]">{label}</p><p className="mt-0.5 text-lg font-semibold tabular-nums">{value}</p></div>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E8F0E3] text-[#315B40]">{icon}</span>
+        <div><p className="text-[11px] text-[#78716C]">{label}</p><p className="mt-0.5 text-lg font-semibold tabular-nums text-[#1C1917]">{value}</p></div>
     </div>;
 }
 
@@ -94,28 +98,23 @@ export function LoansPage({ transactions }: LoansPageProps) {
         closeForm();
     };
 
-    return <div className="page-container font-inter space-y-6 text-[#24251F]">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#66715D]">
-                    <span className="h-1.5 w-6 rounded-full bg-[#76916B]" /> Finance workspace
-                </div>
-                <h1 className="text-3xl font-bold tracking-[-0.045em] sm:text-4xl">Loans & repayment</h1>
-                <p className="mt-1.5 text-sm text-[#66685D]">Your borrowing overview and monthly commitments.</p>
-            </div>
-            <PrimaryActionButton icon={<Plus className="h-4 w-4" />} onClick={openAdd}>Add loan</PrimaryActionButton>
-        </header>
+    return <div className="page-container font-inter space-y-5 text-[#24251F] sm:space-y-6">
+        <PageHeader
+            title="Loans & EMI"
+            subtitle="See balances, monthly installments, and repayment progress."
+            action={<PrimaryActionButton className="h-10 gap-2 shadow-[0_8px_20px_rgba(154,107,10,0.24)]" icon={<Plus className="h-4 w-4" />} onClick={openAdd}>Add loan</PrimaryActionButton>}
+        />
 
-        <section className="relative overflow-hidden rounded-[28px] bg-[#183D32] px-6 py-7 text-white shadow-[0_12px_28px_rgba(24,61,50,0.14)] sm:px-8 sm:py-8" aria-label="Loan overview">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-36 h-80 w-80 rounded-full border border-[#B8D8A6]/20 shadow-[0_0_0_28px_rgba(184,216,166,0.045),0_0_0_56px_rgba(184,216,166,0.04),0_0_0_84px_rgba(184,216,166,0.035)]" />
+        <section className="relative overflow-hidden rounded-3xl border border-[#EAE5DA] bg-gradient-to-br from-white via-white to-[#EEF4E9] px-5 py-6 shadow-[0_8px_28px_rgba(57,45,20,0.05)] sm:px-7 sm:py-7" aria-label="Loan overview">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-36 h-80 w-80 rounded-full border border-[#83A576]/20 shadow-[0_0_0_28px_rgba(131,165,118,0.045),0_0_0_56px_rgba(131,165,118,0.035),0_0_0_84px_rgba(131,165,118,0.025)]" />
             <div className="relative">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#C4D9C8]">
-                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/10"><Layers3 className="h-4 w-4" /></span>
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#315B40]">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#E8F0E3]"><Layers3 className="h-4 w-4" /></span>
                     Borrowing overview
                 </div>
-                <p className="mt-5 text-xs font-medium text-[#C4D9C8]">Total original principal</p>
-                <p className="mt-1 text-4xl font-semibold tracking-[-0.05em] tabular-nums sm:text-5xl">{formatSpacedINR(principal)}</p>
-                <div className="mt-6 grid gap-4 border-t border-white/15 pt-5 sm:grid-cols-3">
+                <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">Total original principal</p>
+                <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums text-[#1C1917] sm:text-5xl">{formatSpacedINR(principal)}</p>
+                <div className="mt-6 grid gap-4 border-t border-[#EAE5DA] pt-5 sm:grid-cols-3">
                     <Metric icon={<CircleDollarSign className="h-4 w-4" />} label="Monthly EMI" value={formatSpacedINR(monthly)} />
                     <Metric icon={<HandCoins className="h-4 w-4" />} label="Tracked loans" value={String(loans.length)} />
                     <Metric icon={<ReceiptIndianRupee className="h-4 w-4" />} label="Detected payments" value={formatSpacedINR(paid)} />

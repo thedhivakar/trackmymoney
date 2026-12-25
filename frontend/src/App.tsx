@@ -20,7 +20,6 @@ import ReportPage from "./pages/ReportPage";
 import GoalsPage from "./pages/GoalsPage";
 import BudgetsPage from "./pages/BudgetsPage";
 import BillsAndSubscriptionsPage from "./pages/BillsAndSubscriptionsPage";
-import PersonalTrackerPage from "./pages/PersonalTrackerPage";
 import AccountsPage from "./pages/AccountsPage";
 import LoansPage from "./pages/LoansPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -148,7 +147,7 @@ const AppContent: React.FC<AppContentProps> = ({
         return;
       }
       if (id === "personal") {
-        navigate("/personal");
+        navigate("/bills");
         return;
       }
       if (id === "transactions") {
@@ -297,7 +296,7 @@ const AppContent: React.FC<AppContentProps> = ({
         />
         <Route
           path="/dashboard"
-          element={<Navigate to="/personal" replace />}
+          element={<Navigate to="/bills" replace />}
         />
         <Route
           path="/calendar"
@@ -307,14 +306,7 @@ const AppContent: React.FC<AppContentProps> = ({
         />
         <Route
           path="/personal"
-          element={memberOnly(
-            <PersonalTrackerPage
-              transactions={transactions}
-              loading={loading}
-              onAddTransaction={onAddTransaction}
-              onReloadTransactions={onReloadTransactions}
-            />
-          )}
+          element={<Navigate to="/bills" replace />}
         />
         <Route
           path="/transactions"

@@ -13,16 +13,16 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     action,
     className = "",
 }) => (
-    <div className={`flex flex-wrap items-end justify-between gap-4 ${className}`.trim()}>
-        <div>
-            <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
+    <div className={`flex flex-wrap items-center justify-between gap-4 ${className}`.trim()}>
+        <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-[#1C1917] sm:text-2xl">
                 {title}
             </h1>
             {subtitle ? (
                 <p className="mt-0.5 text-xs text-[#78716C]">{subtitle}</p>
             ) : null}
         </div>
-        {action ? <div className="flex items-center gap-2">{action}</div> : null}
+        {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
     </div>
 );
 

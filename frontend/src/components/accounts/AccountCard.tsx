@@ -1,7 +1,7 @@
 import React from "react";
 import {
-    ArrowDownLeft,
-    ArrowUpRight,
+    ChartNoAxesColumnDecreasing,
+    ChartNoAxesColumnIncreasing,
     Clock3,
     Pencil,
     Trash2,
@@ -10,7 +10,7 @@ import {
     ACCOUNT_TYPE_META,
     type AccountSummary,
     formatAccountActivity,
-    formatSpacedINR,
+    formatAmount,
 } from "./accountsUtils";
 
 export interface AccountCardProps {
@@ -104,13 +104,13 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                                 }`}
                             >
                                 {negative ? "-" : ""}
-                                {formatSpacedINR(account.balance)}
+                                {formatAmount(account.balance)}
                             </p>
                         </div>
                         <span className="shrink-0 pb-0.5 text-[10px] text-[#A8A29E]">
                             Opening{" "}
                             {account.openingBalance < 0 ? "-" : ""}
-                            {formatSpacedINR(account.openingBalance)}
+                            {formatAmount(account.openingBalance)}
                         </span>
                     </div>
                 </div>
@@ -118,20 +118,20 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 <div className="mt-3 grid grid-cols-3 divide-x divide-[#EFECE4] rounded-xl border border-[#EFECE4] bg-white text-center">
                     <div className="min-w-0 px-1.5 py-2">
                         <span className="flex items-center justify-center gap-1 text-[9px] font-medium text-[#78716C]">
-                            <ArrowDownLeft className="h-2.5 w-2.5 text-[#0B4F3A]" />
+                            <ChartNoAxesColumnIncreasing className="h-2.5 w-2.5 text-[#0B4F3A]" />
                             In
                         </span>
                         <span className="mt-0.5 block truncate text-[10.5px] font-semibold tabular-nums text-[#0B4F3A] sm:text-[11px]">
-                            {formatSpacedINR(account.totalIn)}
+                            {formatAmount(account.totalIn)}
                         </span>
                     </div>
                     <div className="min-w-0 px-1.5 py-2">
                         <span className="flex items-center justify-center gap-1 text-[9px] font-medium text-[#78716C]">
-                            <ArrowUpRight className="h-2.5 w-2.5 text-[#A3201A]" />
+                            <ChartNoAxesColumnDecreasing className="h-2.5 w-2.5 text-[#A3201A]" />
                             Out
                         </span>
                         <span className="mt-0.5 block truncate text-[10.5px] font-semibold tabular-nums text-[#A3201A] sm:text-[11px]">
-                            {formatSpacedINR(account.totalOut)}
+                            {formatAmount(account.totalOut)}
                         </span>
                     </div>
                     <div className="min-w-0 px-1.5 py-2">

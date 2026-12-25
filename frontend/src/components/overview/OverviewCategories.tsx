@@ -1,5 +1,4 @@
 import React from "react";
-import { PieChart } from "lucide-react";
 import { CATEGORY_META, formatSpacedINR } from "../transactions/transactionUtils";
 import type { CategorySpend } from "./overviewUtils";
 
@@ -20,10 +19,7 @@ export const OverviewCategories: React.FC<OverviewCategoriesProps> = ({
     items,
 }) => (
     <section className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
-        <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDF3D7] text-[#9A6B0A]">
-                <PieChart className="h-4 w-4" />
-            </span>
+        <div>
             <div>
                 <h2 className="text-sm font-semibold text-[#1C1917]">
                     Spending by Category

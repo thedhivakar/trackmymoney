@@ -22,7 +22,6 @@ export interface AccountsPageProps {
 
 export const AccountsPage: React.FC<AccountsPageProps> = ({
     transactions,
-    user,
     storageKey = DEFAULT_ACCOUNTS_STORAGE_KEY,
 }) => {
     const {
@@ -61,8 +60,6 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
         [accounts, editingAccountId]
     );
 
-    const displayName = user?.name?.trim() || user?.username?.trim();
-
     const handlePageSizeChange = (size: number) => {
         setPageSize(size);
         setPage(1);
@@ -76,7 +73,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
                 <AccountsEmptyState onAdd={() => setShowAddForm(true)} />
             ) : (
                 <>
-                    <AccountStatCards totals={totals} userName={displayName} />
+                    <AccountStatCards totals={totals} />
 
                     <AccountTable
                         accounts={pageRows}

@@ -117,6 +117,9 @@ export const ACCOUNT_INPUT_CLASSES =
 
 export { formatSpacedINR };
 
+export const formatAmount = (amount: number): string =>
+    formatSpacedINR(amount).replace("₹", "").trim();
+
 export const normalizeAccountName = (name: string): string =>
     name.trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -141,6 +144,12 @@ const isAccountType = (value: unknown): value is AccountType =>
     ACCOUNT_TYPES.includes(value as AccountType);
 
 export const loadStoredAccounts = (storageKey: string): StoredAccount[] => {
+    const seededAccountIds = new Set([
+        "account-hdfc-savings",
+        "account-upi-wallet",
+        "account-cash",
+        "account-sip",
+    ]);
     try {
         const raw = localStorage.getItem(storageKey);
         if (!raw) return [];
@@ -152,6 +161,12 @@ export const loadStoredAccounts = (storageKey: string): StoredAccount[] => {
             .map((item): StoredAccount | null => {
                 if (!item || typeof item !== "object") return null;
                 const record = item as Record<string, unknown>;
+                if (
+                    typeof record.id === "string" &&
+                    seededAccountIds.has(record.id)
+                ) {
+                    return null;
+                }
                 const name =
                     typeof record.name === "string" ? record.name.trim() : "";
                 if (!name) return null;
@@ -282,10 +297,9 @@ export const buildAccountSummaries = (
         storedByKey.set(normalizeAccountName(account.name), account);
     }
 
-    const keys = new Set<string>([
-        ...storedByKey.keys(),
-        ...txAggregates.keys(),
-    ]);
+    // Only explicitly added accounts belong in the Accounts page. Transactions
+    // enrich their balances without creating implicit account rows.
+    const keys = new Set<string>(storedByKey.keys());
 
     const summaries: AccountSummary[] = [];
 
@@ -312,7 +326,7 @@ export const buildAccountSummaries = (
             balance:
                 openingBalance + totalIn - totalOut + transferIn - transferOut,
             lastActivity: aggregate?.lastActivity ?? null,
-            manual: !aggregate,
+            manual: true,
         });
     }
 

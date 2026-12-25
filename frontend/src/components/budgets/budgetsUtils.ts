@@ -34,19 +34,11 @@ export interface BudgetStats {
 }
 
 export const DEFAULT_BUDGETS_STORAGE_KEY = "tmm_budgets_v1";
+export const DEFAULT_BUDGETS: Budget[] = [];
 
 export const BUDGETABLE_CATEGORIES: TransactionCategory[] = ALL_CATEGORIES.filter(
     (category) => category !== "Income" && category !== "Freelance"
 );
-
-export const DEFAULT_BUDGETS: Budget[] = [
-    { id: "budget-food-dining", category: "Food & Dining", limit: 12000 },
-    { id: "budget-groceries", category: "Groceries", limit: 8000 },
-    { id: "budget-bills-utilities", category: "Bills & Utilities", limit: 7000 },
-    { id: "budget-travel", category: "Travel", limit: 5000 },
-    { id: "budget-shopping", category: "Shopping", limit: 6000 },
-    { id: "budget-entertainment", category: "Entertainment", limit: 3000 },
-];
 
 export const BUDGET_INPUT_CLASSES =
     "h-9 rounded-xl border border-[#EAE5DA] bg-[#FCFBF7] px-3 text-xs text-stone-800 placeholder:text-[#78716C] focus:border-[#9A6B0A] focus:outline-none";
@@ -165,10 +157,10 @@ export const getUnbudgetedSpending = (
 export const loadBudgets = (storageKey: string): Budget[] => {
     try {
         const raw = localStorage.getItem(storageKey);
-        if (!raw) return DEFAULT_BUDGETS;
+        if (!raw) return [];
 
         const parsed = JSON.parse(raw) as unknown;
-        if (!Array.isArray(parsed)) return DEFAULT_BUDGETS;
+        if (!Array.isArray(parsed)) return [];
 
         const budgets = parsed
             .map((item) => {
@@ -201,7 +193,7 @@ export const loadBudgets = (storageKey: string): Budget[] => {
 
         return budgets;
     } catch {
-        return DEFAULT_BUDGETS;
+        return [];
     }
 };
 

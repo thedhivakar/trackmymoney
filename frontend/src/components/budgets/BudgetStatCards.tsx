@@ -19,6 +19,7 @@ interface StatCardProps {
     icon: React.ReactNode;
     iconBox: string;
     valueColor: string;
+    periodLabel?: string;
 }
 
 const StatCard: React.FC<StatCardProps> = ({
@@ -28,20 +29,34 @@ const StatCard: React.FC<StatCardProps> = ({
     icon,
     iconBox,
     valueColor,
+    periodLabel,
 }) => (
-    <div className="rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs">
-        <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#78716C]">{label}</span>
+    <div className="group rounded-2xl border border-[#EAE5DA] bg-white p-5 shadow-2xs transition hover:-translate-y-0.5 hover:border-[#E0D9C9] hover:shadow-md">
+        <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="text-xs font-medium text-[#78716C]">
+                        {label}
+                    </span>
+                    {periodLabel && (
+                        <span className="text-[10px] font-medium text-[#A8A29E]">
+                            · {periodLabel}
+                        </span>
+                    )}
+                </div>
+                <p
+                    className={`mt-1.5 truncate text-[26px] leading-none font-bold tracking-tight tabular-nums ${valueColor}`}
+                >
+                    {value}
+                </p>
+                <p className="mt-2 text-[10.5px] text-[#A8A29E]">{hint}</p>
+            </div>
             <span
-                className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${iconBox}`}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${iconBox}`}
             >
                 {icon}
             </span>
         </div>
-        <p className={`mt-2 text-xl font-bold tabular-nums ${valueColor}`}>
-            {value}
-        </p>
-        <p className="mt-1 text-[11px] text-[#A8A29E]">{hint}</p>
     </div>
 );
 
@@ -62,17 +77,19 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                 hint={`${categoryCount} categor${
                     categoryCount === 1 ? "y" : "ies"
                 } budgeted`}
-                icon={<Wallet className="h-4 w-4" />}
+                icon={<Wallet className="h-5 w-5" />}
                 iconBox="bg-[#FDF3D7] text-[#9A6B0A]"
                 valueColor="text-[#1C1917]"
+                periodLabel={monthLabel}
             />
             <StatCard
                 label="Spent"
                 value={formatSpacedINR(totalSpent)}
-                hint={`${usedPercent}% of budget · ${monthLabel}`}
-                icon={<TrendingDown className="h-4 w-4" />}
+                hint={`${usedPercent}% of budget`}
+                icon={<TrendingDown className="h-5 w-5" />}
                 iconBox="bg-[#FBEAE8] text-[#A3201A]"
-                valueColor="text-black"
+                valueColor="text-[#1C1917]"
+                periodLabel={monthLabel}
             />
             <StatCard
                 label={remaining < 0 ? "Over Budget" : "Remaining"}
@@ -84,12 +101,13 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                         ? "Reduce spending to get back on track"
                         : "Still available this month"
                 }
-                icon={<PiggyBank className="h-4 w-4" />}
+                icon={<PiggyBank className="h-5 w-5" />}
                 iconBox="bg-[#E4F1EA] text-[#0B4F3A]"
-                valueColor={remaining < 0 ? "text-black" : "text-[#1C1917]"}
+                valueColor="text-[#1C1917]"
+                periodLabel={monthLabel}
             />
             <StatCard
-                label="Over Budget"
+                label="Over Budget Categories"
                 value={String(overCount)}
                 hint={
                     overCount === 0
@@ -98,7 +116,7 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                               overCount === 1 ? "y has" : "ies have"
                           } exceeded the limit`
                 }
-                icon={<AlertTriangle className="h-4 w-4" />}
+                icon={<AlertTriangle className="h-5 w-5" />}
                 iconBox={
                     overCount > 0
                         ? "bg-[#FBEAE8] text-[#A3201A]"
@@ -107,6 +125,7 @@ export const BudgetStatCards: React.FC<BudgetStatCardsProps> = ({
                 valueColor={
                     overCount > 0 ? "text-[#A3201A]" : "text-[#1C1917]"
                 }
+                periodLabel={monthLabel}
             />
         </div>
     );

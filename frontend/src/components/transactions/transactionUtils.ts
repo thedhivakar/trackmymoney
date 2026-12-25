@@ -95,8 +95,7 @@ export const CATEGORY_META: Record<TransactionCategory, CategoryMeta> = {
 };
 
 export const lightGridTheme = themeQuartz.withParams({
-    fontFamily:
-        '"Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
     fontSize: 13,
     headerFontSize: 11.5,
     headerFontWeight: 600,
@@ -112,6 +111,7 @@ export const lightGridTheme = themeQuartz.withParams({
     cellHorizontalPadding: 14,
     rowHeight: 64,
     headerHeight: 46,
+    autoHeightMinBodyHeight: "0px",
 });
 
 export const HEADER_BASE_CLASS =

@@ -1,17 +1,17 @@
 import React, { useMemo } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-community";
 import {
-    ArrowDownLeft,
-    ArrowUpRight,
     Clock3,
     Pencil,
     Trash2,
+    TrendingDown,
+    TrendingUp,
 } from "lucide-react";
 import {
     ACCOUNT_TYPE_META,
     type AccountSummary,
     formatAccountActivity,
-    formatSpacedINR,
+    formatAmount,
 } from "./accountsUtils";
 import { DataTableShell } from "../ui/DataTableShell";
 import { Badge } from "../ui/batch/Badge";
@@ -111,7 +111,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
                                 }`}
                             >
                                 {row.balance < 0 ? "-" : ""}
-                                {formatSpacedINR(Math.abs(row.balance))}
+                                {formatAmount(Math.abs(row.balance))}
                             </span>
                         </div>
                     );
@@ -128,9 +128,9 @@ export const AccountTable: React.FC<AccountTableProps> = ({
 
                     return (
                         <div className="flex h-full items-center gap-1.5 whitespace-nowrap">
-                            <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-[#0B4F3A]" />
+                            <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#0B4F3A]" />
                             <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#0B4F3A]">
-                                {formatSpacedINR(row.totalIn)}
+                                {formatAmount(row.totalIn)}
                             </span>
                         </div>
                     );
@@ -147,9 +147,9 @@ export const AccountTable: React.FC<AccountTableProps> = ({
 
                     return (
                         <div className="flex h-full items-center gap-1.5 whitespace-nowrap">
-                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#A3201A]" />
+                            <TrendingDown className="h-3.5 w-3.5 shrink-0 text-[#A3201A]" />
                             <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-[#A3201A]">
-                                {formatSpacedINR(row.totalOut)}
+                                {formatAmount(row.totalOut)}
                             </span>
                         </div>
                     );
@@ -258,6 +258,7 @@ export const AccountTable: React.FC<AccountTableProps> = ({
             onPageChange={onPageChange}
             onPageSizeChange={onPageSizeChange}
             autoFitColumns={false}
+            showFooter={false}
         />
     );
 };
