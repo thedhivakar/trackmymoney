@@ -1,176 +1,399 @@
 import { Transaction } from "../models/Transaction.js";
+import { User } from "../models/User.js";
+import { cleanLegacySeedForUser } from "./legacySeedCleanup.js";
 
-const MONTH_NAMES = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-];
+const REFERENCE_PREFIX = "demo-seed-";
 
-const monthLabel = (date) => `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
-const datePart = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const pad2 = (value) => String(value).padStart(2, "0");
+const toISODate = (date) =>
+    `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 
-const DEFAULT_BUDGETS = [
-    { id: "budget-food-dining", category: "Food & Dining", limit: 12000 },
-    { id: "budget-groceries", category: "Groceries", limit: 8000 },
-    { id: "budget-bills-utilities", category: "Bills & Utilities", limit: 7000 },
-    { id: "budget-travel", category: "Travel", limit: 5000 },
-    { id: "budget-shopping", category: "Shopping", limit: 6000 },
-    { id: "budget-entertainment", category: "Entertainment", limit: 3000 },
-    { id: "budget-health", category: "Health", limit: 4000 },
-];
+const addDays = (date, days) => {
+    const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    next.setDate(next.getDate() + days);
+    return next;
+};
 
-const DEFAULT_ACCOUNTS = [
-    { id: "account-hdfc-savings", name: "HDFC Savings", type: "bank", institution: "HDFC Bank", openingBalance: 145000 },
-    { id: "account-upi-wallet", name: "UPI Wallet", type: "wallet", institution: "PhonePe", openingBalance: 12000 },
-    { id: "account-cash", name: "Cash", type: "cash", openingBalance: 4500 },
-    { id: "account-sip", name: "SIP Investments", type: "investment", institution: "Zerodha", openingBalance: 85000 },
-];
+// Deterministic pseudo-random amount variation so charts show realistic trends
+// while staying stable on every re-seed.
+const jitter = (seed, min, max) => {
+    const raw = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    const fraction = raw - Math.floor(raw);
+    return Math.round((min + fraction * (max - min)) / 10) * 10;
+};
 
-const DEFAULT_GOALS = [
-    { id: "goal-emergency-fund", title: "Emergency fund", targetAmount: 200000, savedAmount: 125000 },
-    { id: "goal-goa-trip", title: "Goa trip", targetAmount: 65000, savedAmount: 28000 },
-    { id: "goal-new-laptop", title: "New laptop", targetAmount: 90000, savedAmount: 34500 },
-];
+const ACCOUNTS = {
+    bank: "HDFC Savings",
+    wallet: "UPI Wallet",
+    cash: "Cash",
+    investment: "SIP Investments",
+    credit: "ICICI Credit Card",
+};
 
-const DEFAULT_BILLS = [
-    { id: "bill-rent", title: "House rent", amount: 18000, category: "Bills & Utilities", account: "HDFC Savings", frequency: "monthly", nextDue: "", kind: "bill", source: "manual" },
-    { id: "bill-netflix", title: "Netflix", amount: 649, category: "Entertainment", account: "UPI Wallet", frequency: "monthly", nextDue: "", kind: "subscription", source: "manual" },
-    { id: "bill-broadband", title: "Broadband", amount: 999, category: "Bills & Utilities", account: "HDFC Savings", frequency: "monthly", nextDue: "", kind: "bill", source: "manual" },
-];
+export function buildDemoSnapshot(year, now = new Date()) {
+    const due = (days) => toISODate(addDays(now, days));
 
-const DEFAULT_LOANS = [
-    { id: "loan-education", title: "Education loan", principal: 240000, outstanding: 132000, interestRate: 8.5, emi: 5400, dueDate: "", account: "HDFC Savings" },
-];
+    return {
+        accounts: [
+            {
+                id: "demo-account-hdfc",
+                name: ACCOUNTS.bank,
+                type: "bank",
+                institution: "HDFC Bank",
+                openingBalance: 185000,
+            },
+            {
+                id: "demo-account-upi",
+                name: ACCOUNTS.wallet,
+                type: "wallet",
+                institution: "PhonePe",
+                openingBalance: 12500,
+            },
+            {
+                id: "demo-account-cash",
+                name: ACCOUNTS.cash,
+                type: "cash",
+                institution: "",
+                openingBalance: 4500,
+            },
+            {
+                id: "demo-account-sip",
+                name: ACCOUNTS.investment,
+                type: "investment",
+                institution: "Zerodha",
+                openingBalance: 240000,
+            },
+            {
+                id: "demo-account-credit",
+                name: ACCOUNTS.credit,
+                type: "credit",
+                institution: "ICICI Bank",
+                openingBalance: -8200,
+            },
+        ],
+        budgets: [
+            { id: "demo-budget-bills", category: "Bills & Utilities", limit: 30000 },
+            { id: "demo-budget-groceries", category: "Groceries", limit: 8000 },
+            { id: "demo-budget-food", category: "Food & Dining", limit: 7000 },
+            { id: "demo-budget-shopping", category: "Shopping", limit: 12000 },
+            { id: "demo-budget-health", category: "Health", limit: 6000 },
+            { id: "demo-budget-travel", category: "Travel", limit: 5000 },
+            { id: "demo-budget-entertainment", category: "Entertainment", limit: 3500 },
+            { id: "demo-budget-learning", category: "Learning", limit: 4500 },
+        ],
+        goals: [
+            {
+                id: "demo-goal-emergency",
+                title: "Emergency Fund",
+                targetAmount: 200000,
+                savedAmount: 142500,
+                icon: "shield",
+            },
+            {
+                id: "demo-goal-goa",
+                title: "Goa Trip",
+                targetAmount: 75000,
+                savedAmount: 75000,
+                icon: "plane",
+            },
+            {
+                id: "demo-goal-laptop",
+                title: "MacBook Pro",
+                targetAmount: 160000,
+                savedAmount: 92500,
+                icon: "laptop",
+            },
+            {
+                id: "demo-goal-home",
+                title: "Home Down Payment",
+                targetAmount: 500000,
+                savedAmount: 210000,
+                icon: "home",
+            },
+            {
+                id: "demo-goal-certification",
+                title: "Professional Certification",
+                targetAmount: 45000,
+                savedAmount: 12000,
+                icon: "graduation",
+            },
+        ],
+        bills: [
+            {
+                id: "demo-bill-rent",
+                title: "House rent",
+                amount: 18000,
+                category: "Bills & Utilities",
+                account: ACCOUNTS.bank,
+                frequency: "monthly",
+                nextDue: due(-3),
+                kind: "bill",
+                notes: "Monthly apartment rent",
+                source: "manual",
+            },
+            {
+                id: "demo-bill-electricity",
+                title: "Electricity bill",
+                amount: 2200,
+                category: "Bills & Utilities",
+                account: ACCOUNTS.wallet,
+                frequency: "monthly",
+                nextDue: due(2),
+                kind: "bill",
+                notes: "BESCOM",
+                source: "manual",
+            },
+            {
+                id: "demo-bill-broadband",
+                title: "Broadband",
+                amount: 999,
+                category: "Bills & Utilities",
+                account: ACCOUNTS.bank,
+                frequency: "monthly",
+                nextDue: due(5),
+                kind: "bill",
+                notes: "Fiber plan",
+                source: "manual",
+            },
+            {
+                id: "demo-bill-netflix",
+                title: "Netflix",
+                amount: 649,
+                category: "Entertainment",
+                account: ACCOUNTS.wallet,
+                frequency: "monthly",
+                nextDue: due(8),
+                kind: "subscription",
+                notes: "Premium plan",
+                source: "manual",
+            },
+            {
+                id: "demo-bill-spotify",
+                title: "Spotify Premium",
+                amount: 119,
+                category: "Entertainment",
+                account: ACCOUNTS.wallet,
+                frequency: "monthly",
+                nextDue: due(12),
+                kind: "subscription",
+                source: "manual",
+            },
+            {
+                id: "demo-bill-gym",
+                title: "Gym membership",
+                amount: 2200,
+                category: "Health",
+                account: ACCOUNTS.bank,
+                frequency: "monthly",
+                nextDue: due(15),
+                kind: "subscription",
+                source: "manual",
+            },
+            {
+                id: "demo-bill-insurance",
+                title: "Health insurance",
+                amount: 1450,
+                category: "Health",
+                account: ACCOUNTS.bank,
+                frequency: "quarterly",
+                nextDue: due(22),
+                kind: "bill",
+                source: "manual",
+            },
+        ],
+        loans: [
+            {
+                id: "demo-loan-education",
+                name: "Education loan",
+                principal: 320000,
+                emi: 5400,
+                months: 72,
+                startDate: `${year - 2}-06-01`,
+            },
+            {
+                id: "demo-loan-two-wheeler",
+                name: "Two-wheeler loan",
+                principal: 95000,
+                emi: 3200,
+                months: 36,
+                startDate: `${year - 1}-03-10`,
+            },
+        ],
+    };
+}
 
-const MONTHLY_TEMPLATE = [
-    { day: 1, title: "Salary credit", subtitle: "Monthly salary", category: "Income", account: "HDFC Savings", amount: 92000, type: "income", paymentMode: "Bank transfer" },
-    { day: 2, title: "House rent", subtitle: "Monthly rent", category: "Bills & Utilities", account: "HDFC Savings", amount: 18000, type: "expense", paymentMode: "Bank transfer" },
-    { day: 3, title: "Freelance project", subtitle: "UI redesign", category: "Freelance", account: "HDFC Savings", amount: 18000, type: "income", paymentMode: "Bank transfer" },
-    { day: 4, title: "BigBasket groceries", subtitle: "Weekly groceries", category: "Groceries", account: "UPI Wallet", amount: 3450, type: "expense", paymentMode: "UPI" },
-    { day: 5, title: "Electricity bill", subtitle: "BESCOM", category: "Bills & Utilities", account: "UPI Wallet", amount: 2150, type: "expense", paymentMode: "UPI" },
-    { day: 6, title: "Swiggy dinner", subtitle: "Food delivery", category: "Food & Dining", account: "UPI Wallet", amount: 680, type: "expense", paymentMode: "UPI" },
-    { day: 8, title: "SIP investment", subtitle: "Index fund SIP", category: "Income", account: "SIP Investments", amount: 10000, type: "transaction", toAccount: "SIP Investments", paymentMode: "Bank transfer" },
-    { day: 9, title: "Metro card recharge", subtitle: "Commute", category: "Travel", account: "UPI Wallet", amount: 800, type: "expense", paymentMode: "UPI" },
-    { day: 11, title: "Cafe coffee", subtitle: "Weekend catch-up", category: "Food & Dining", account: "Cash", amount: 420, type: "expense", paymentMode: "Cash" },
-    { day: 12, title: "Netflix subscription", subtitle: "Entertainment", category: "Entertainment", account: "UPI Wallet", amount: 649, type: "expense", paymentMode: "UPI" },
-    { day: 14, title: "Pharmacy", subtitle: "Medicines", category: "Health", account: "UPI Wallet", amount: 1250, type: "expense", paymentMode: "UPI" },
-    { day: 15, title: "Online course", subtitle: "Skill upgrade", category: "Learning", account: "HDFC Savings", amount: 2999, type: "expense", paymentMode: "Card" },
-    { day: 17, title: "Amazon shopping", subtitle: "Home essentials", category: "Shopping", account: "HDFC Savings", amount: 4350, type: "expense", paymentMode: "Card" },
-    { day: 19, title: "Fresh vegetables", subtitle: "Local market", category: "Groceries", account: "Cash", amount: 980, type: "expense", paymentMode: "Cash" },
-    { day: 21, title: "Movie tickets", subtitle: "Weekend outing", category: "Entertainment", account: "UPI Wallet", amount: 900, type: "expense", paymentMode: "UPI" },
-    { day: 23, title: "Broadband bill", subtitle: "Fiber plan", category: "Bills & Utilities", account: "HDFC Savings", amount: 999, type: "expense", paymentMode: "UPI" },
-    { day: 24, title: "Uber rides", subtitle: "City travel", category: "Travel", account: "UPI Wallet", amount: 740, type: "expense", paymentMode: "UPI" },
-    { day: 26, title: "Lunch with team", subtitle: "Office lunch", category: "Food & Dining", account: "UPI Wallet", amount: 1350, type: "expense", paymentMode: "UPI" },
-    { day: 28, title: "Gym membership", subtitle: "Monthly plan", category: "Health", account: "HDFC Savings", amount: 2200, type: "expense", paymentMode: "UPI" },
-];
-
-function buildDemoTransactions(userId) {
-    const now = new Date();
-    const today = now.getDate();
+export function buildDemoTransactions(userId, year) {
     const rows = [];
+    const referenceId = `${REFERENCE_PREFIX}${year}`;
 
-    for (let offset = 5; offset >= 0; offset -= 1) {
-        const monthDate = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-        const maxDay = offset === 0 ? today : new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
-        const label = monthLabel(monthDate);
+    const add = (month, day, title, subtitle, category, account, amount, type, extras = {}) => {
+        const date = `${year}-${pad2(month + 1)}-${pad2(day)}`;
+        const monthLabel = new Intl.DateTimeFormat("en-US", {
+            month: "long",
+            year: "numeric",
+        }).format(new Date(year, month, 1));
 
-        for (const item of MONTHLY_TEMPLATE) {
-            if (item.day > maxDay) continue;
-            const date = new Date(monthDate.getFullYear(), monthDate.getMonth(), item.day, 10, 30);
-            rows.push({
-                userId,
-                date: datePart(date),
-                time: "10:30",
-                month: label,
-                title: item.title,
-                subtitle: item.subtitle,
-                category: item.category,
-                account: item.account,
-                toAccount: item.toAccount || "",
-                amount: item.amount,
-                type: item.type,
-                notes: "",
-                paymentMode: item.paymentMode,
-                tags: [],
-            });
+        rows.push({
+            userId,
+            date,
+            time: "10:30",
+            month: monthLabel,
+            title,
+            subtitle,
+            category,
+            account,
+            toAccount: extras.toAccount ?? "",
+            amount: type === "expense" ? -Math.abs(amount) : Math.abs(amount),
+            type,
+            referenceId,
+            notes: extras.notes ?? "",
+            paymentMode: extras.paymentMode ?? "UPI",
+            location: "",
+            tags: extras.tags ?? [],
+        });
+    };
+
+    for (let month = 0; month < 12; month += 1) {
+        const seed = year * 100 + month;
+        const seasonal = month >= 9 ? 1.25 : month === 3 || month === 10 ? 1.15 : 1;
+
+        // Income
+        add(month, 1, "Salary credit", "Monthly salary", "Income", ACCOUNTS.bank,
+            88000 + month * 900 + jitter(seed + 1, -1500, 2500), "income",
+            { paymentMode: "Bank transfer" });
+        if ([0, 1, 3, 4, 6, 7, 9, 10].includes(month)) {
+            add(month, 6, "Freelance project", "UI redesign & prototyping", "Freelance",
+                ACCOUNTS.bank, jitter(seed + 2, 12000, 24000), "income",
+                { paymentMode: "Bank transfer" });
         }
-    }
+        if (month === 2) {
+            add(month, 21, "Annual bonus", "Performance payout", "Income", ACCOUNTS.bank,
+                35000, "income", { paymentMode: "Bank transfer" });
+        }
+        if (month === 5) {
+            add(month, 19, "Dividend payout", "Index fund distribution", "Income",
+                ACCOUNTS.investment, 4200, "income", { paymentMode: "Bank transfer" });
+        }
+        if (month === 8) {
+            add(month, 27, "Cashback reward", "Credit card cashback", "Income",
+                ACCOUNTS.credit, 1850, "income");
+        }
 
-    // A couple of recent entries on the current date for TODAY / RECENT views.
-    if (today >= 2) {
-        rows.push({
-            userId,
-            date: datePart(now),
-            time: "09:15",
-            month: monthLabel(now),
-            title: "Morning coffee",
-            subtitle: "Cafe",
-            category: "Food & Dining",
-            account: "UPI Wallet",
-            amount: 180,
-            type: "expense",
-            paymentMode: "UPI",
-            tags: [],
-        });
-    }
-    if (today >= 1) {
-        rows.push({
-            userId,
-            date: datePart(now),
-            time: "08:00",
-            month: monthLabel(now),
-            title: "Freelance consultation",
-            subtitle: "Advisory call",
-            category: "Freelance",
-            account: "HDFC Savings",
-            amount: 4500,
-            type: "income",
-            paymentMode: "Bank transfer",
-            tags: [],
-        });
+        // Housing & utilities
+        add(month, 2, "House rent", "Monthly rent", "Bills & Utilities", ACCOUNTS.bank,
+            18000, "expense", { paymentMode: "Bank transfer" });
+        add(month, 5, "Electricity bill", "BESCOM", "Bills & Utilities", ACCOUNTS.wallet,
+            jitter(seed + 3, 1750, 2650), "expense");
+        add(month, 9, "Broadband bill", "Fiber plan", "Bills & Utilities", ACCOUNTS.bank,
+            999, "expense");
+        add(month, 11, "Mobile bill", "Postpaid plan", "Bills & Utilities", ACCOUNTS.wallet,
+            jitter(seed + 4, 599, 799), "expense");
+
+        // Groceries
+        add(month, 4, "BigBasket groceries", "Weekly groceries", "Groceries", ACCOUNTS.wallet,
+            jitter(seed + 5, 2800, 4200), "expense", { paymentMode: "UPI" });
+        add(month, 18, "Fresh vegetables", "Local market", "Groceries", ACCOUNTS.cash,
+            jitter(seed + 6, 750, 1250), "expense", { paymentMode: "Cash" });
+
+        // Food & dining
+        add(month, 6, "Swiggy dinner", "Food delivery", "Food & Dining", ACCOUNTS.wallet,
+            jitter(seed + 7, 520, 980), "expense");
+        add(month, 14, "Lunch with team", "Office lunch", "Food & Dining", ACCOUNTS.wallet,
+            jitter(seed + 8, 950, 1650), "expense");
+        add(month, 22, "Cafe coffee", "Weekend catch-up", "Food & Dining", ACCOUNTS.cash,
+            jitter(seed + 9, 320, 620), "expense", { paymentMode: "Cash" });
+
+        // Travel
+        add(month, 8, "Metro card recharge", "Commute", "Travel", ACCOUNTS.wallet,
+            jitter(seed + 10, 700, 950), "expense");
+        add(month, 20, "Uber rides", "City travel", "Travel", ACCOUNTS.wallet,
+            jitter(seed + 11, 620, 1100), "expense");
+        if ([1, 4, 10].includes(month)) {
+            add(month, 26, "Weekend getaway", "Train & stay", "Travel", ACCOUNTS.credit,
+                jitter(seed + 12, 4500, 8500), "expense", { paymentMode: "Card" });
+        }
+
+        // Entertainment
+        add(month, 12, "Netflix subscription", "Entertainment", "Entertainment",
+            ACCOUNTS.wallet, 649, "expense");
+        add(month, 23, "Movie tickets", "Weekend outing", "Entertainment", ACCOUNTS.wallet,
+            jitter(seed + 13, 800, 1400), "expense");
+
+        // Health
+        add(month, 13, "Pharmacy", "Medicines", "Health", ACCOUNTS.wallet,
+            jitter(seed + 14, 850, 1750), "expense");
+        add(month, 25, "Gym membership", "Monthly plan", "Health", ACCOUNTS.bank,
+            2200, "expense");
+        if ([2, 5, 8, 11].includes(month)) {
+            add(month, 24, "Health insurance premium", "Quarterly", "Health",
+                ACCOUNTS.bank, 1450, "expense", { paymentMode: "Bank transfer" });
+        }
+
+        // Learning & shopping
+        if ([1, 4, 7, 10].includes(month)) {
+            add(month, 16, "Online course", "Skill upgrade", "Learning", ACCOUNTS.bank,
+                jitter(seed + 15, 2499, 3999), "expense", { paymentMode: "Card" });
+        }
+        add(month, 17, "Amazon shopping", "Home essentials", "Shopping", ACCOUNTS.credit,
+            Math.round((jitter(seed + 16, 2200, 5200) * seasonal) / 10) * 10,
+            "expense", { paymentMode: "Card" });
+        if ([9, 10].includes(month)) {
+            add(month, 27, "Festive shopping", "Gifts & decor", "Shopping",
+                ACCOUNTS.credit, jitter(seed + 17, 6500, 9500), "expense",
+                { paymentMode: "Card" });
+        }
+
+        // Loan EMIs (detected by Loans & EMI page)
+        add(month, 10, "Education loan EMI", "Monthly installment", "Bills & Utilities",
+            ACCOUNTS.bank, 5400, "expense",
+            { paymentMode: "Bank transfer", notes: "Education loan repayment", tags: ["loan", "emi"] });
+        add(month, 21, "Two-wheeler loan EMI", "Monthly installment", "Bills & Utilities",
+            ACCOUNTS.bank, 3200, "expense",
+            { paymentMode: "Bank transfer", notes: "Two-wheeler loan repayment", tags: ["loan", "emi"] });
+
+        // Internal transfer
+        add(month, 15, "SIP investment", "Index fund SIP", "Income", ACCOUNTS.bank,
+            10000, "transaction",
+            { toAccount: ACCOUNTS.investment, paymentMode: "Bank transfer" });
     }
 
     return rows;
 }
 
-function defaultSnapshot() {
-    const today = datePart(new Date());
-    return {
-        budgets: DEFAULT_BUDGETS,
-        accounts: DEFAULT_ACCOUNTS,
-        goals: DEFAULT_GOALS,
-        bills: DEFAULT_BILLS.map((bill) => ({ ...bill, nextDue: bill.nextDue || today })),
-        loans: DEFAULT_LOANS,
-    };
-}
-
 /**
- * Restores a usable starter dataset for a member whose account is empty.
- * Runs once per user (guarded by user.demoSeeded) and can be disabled with
- * SEED_DEMO_DATA=false.
+ * Replaces previously generated demo data for a member with a fresh,
+ * full-year dataset across every page. User-created rows are left intact.
  */
-export async function ensureDemoDataForUser(user) {
-    if (!user || user.role !== "user") return user;
-    if (process.env.SEED_DEMO_DATA === "false") return user;
-    if (user.demoSeeded) return user;
-
-    try {
-        const count = await Transaction.countDocuments({ userId: user._id });
-        if (count === 0) {
-            await Transaction.insertMany(buildDemoTransactions(user._id));
-        }
-        const snapshot = user.financeSnapshot || {};
-        const defaults = defaultSnapshot();
-        for (const key of Object.keys(defaults)) {
-            if (!Array.isArray(snapshot[key]) || snapshot[key].length === 0) {
-                snapshot[key] = defaults[key];
-            }
-        }
-        user.financeSnapshot = snapshot;
-        user.demoSeeded = true;
-        await user.save();
-    } catch (err) {
-        console.error("Demo data bootstrap failed:", err.message);
+export async function seedDemoDataForUser(user, year = new Date().getFullYear()) {
+    if (!user || user.role !== "user") {
+        throw new Error("Demo data can only be seeded for a member account.");
     }
-    return user;
+
+    let currentUser = await cleanLegacySeedForUser(user);
+
+    // Remove any earlier rows created by this seeder.
+    await Transaction.deleteMany({
+        userId: currentUser._id,
+        referenceId: { $regex: `^${REFERENCE_PREFIX}` },
+    });
+
+    const transactions = buildDemoTransactions(currentUser._id, year);
+    if (transactions.length) {
+        await Transaction.insertMany(transactions, { ordered: false });
+    }
+
+    const snapshot = buildDemoSnapshot(year);
+    currentUser.financeSnapshot = snapshot;
+    currentUser.profileDate = `${year}-01-01`;
+    currentUser.demoSeedVersion = `${REFERENCE_PREFIX}${year}-${Date.now()}`;
+    currentUser.demoSeeded = false;
+    await currentUser.save();
+
+    return {
+        userId: currentUser._id.toString(),
+        year,
+        transactionCount: transactions.length,
+        snapshot,
+        demoSeedVersion: currentUser.demoSeedVersion,
+    };
 }

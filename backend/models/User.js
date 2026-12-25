@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema(
         lastLoginAt: { type: Date, default: null },
         financeSnapshot: { type: mongoose.Schema.Types.Mixed, default: {} },
         demoSeeded: { type: Boolean, default: false },
+        demoSeedVersion: { type: String, default: "" },
         passwordResetCodeHash: { type: String, default: "" },
         passwordResetExpiresAt: { type: Date, default: null },
         whatsappPhone: { type: String, default: "", index: true },

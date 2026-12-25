@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { createHash, randomBytes } from "crypto";
 import { User } from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
-import { ensureDemoDataForUser } from "../services/demoSeed.js";
+import { cleanLegacySeedForUser } from "../services/legacySeedCleanup.js";
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
@@ -53,6 +53,7 @@ function serializeUser(userDoc, sessionRole) {
         lastLoginAt: userDoc.lastLoginAt || null,
         createdAt: userDoc.createdAt || null,
         financeSnapshot: userDoc.financeSnapshot || {},
+        demoSeedVersion: userDoc.demoSeedVersion || "",
     };
 }
 
@@ -183,7 +184,6 @@ router.post("/register", async (req, res, next) => {
             lastLoginAt: now,
         });
 
-        await ensureDemoDataForUser(user);
         setAuthCookie(res, signToken(user._id));
         return res.status(201).json({ user: serializeUser(user) });
     } catch (err) {
@@ -205,7 +205,7 @@ router.post("/login", async (req, res, next) => {
                 .json({ message: "Username and password are required." });
         }
 
-        const user = await User.findOne({ username });
+        let user = await User.findOne({ username });
         if (!user) {
             return res.status(401).json({ message: "Invalid username or password." });
         }
@@ -221,6 +221,8 @@ router.post("/login", async (req, res, next) => {
             return res.status(401).json({ message: "Invalid username or password." });
         }
 
+        user = await cleanLegacySeedForUser(user);
+
         if (req.body?.role === "admin" && user.role !== "admin") {
             return res.status(403).json({
                 message:
@@ -235,8 +237,6 @@ router.post("/login", async (req, res, next) => {
 
         user.lastLoginAt = new Date();
         await user.save();
-        await ensureDemoDataForUser(user);
-
         setAuthCookie(res, signToken(user._id, sessionRole));
         return res.json({ user: serializeUser(user, sessionRole) });
     } catch (err) {
@@ -314,7 +314,7 @@ router.get("/google/callback", async (req, res, next) => {
         }
 
         const payload = await verifyGoogleCredential(tokens.id_token);
-        const user = await ensureDemoDataForUser(await upsertGoogleUser(payload));
+        const user = await cleanLegacySeedForUser(await upsertGoogleUser(payload));
         setAuthCookie(res, signToken(user._id, "user"));
         return res.redirect(`${CLIENT_ORIGIN}/overview`);
     } catch (err) {
@@ -331,7 +331,7 @@ router.post("/google", async (req, res, next) => {
         }
 
         const payload = await verifyGoogleCredential(credential);
-        const user = await ensureDemoDataForUser(await upsertGoogleUser(payload));
+        const user = await cleanLegacySeedForUser(await upsertGoogleUser(payload));
         setAuthCookie(res, signToken(user._id, "user"));
         return res.json({ user: serializeUser(user, "user") });
     } catch (err) {
@@ -348,7 +348,7 @@ router.post("/logout", (_req, res) => {
 // GET /api/auth/me
 router.get("/me", requireAuth, async (req, res, next) => {
     try {
-        const user = await ensureDemoDataForUser(req.user);
+        const user = await cleanLegacySeedForUser(req.user);
         return res.json({ user: serializeUser(user, req.authRole) });
     } catch (err) {
         next(err);
